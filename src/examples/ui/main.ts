@@ -3,7 +3,9 @@ import '@fortawesome/fontawesome-free/css/solid.min.css';
 import '@/ui/buttons';
 import '@/ui/switch';
 import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
+import { MapUIShell } from '@/ui/mapShell';
 import { Overlay } from '@/ui/overlay';
+import { Toolbar } from '@/ui/toolbar';
 import type { Switch } from '@/ui/switch';
 
 type Attrs = Record<string, string>;
@@ -252,6 +254,73 @@ const buildOverlayDemo = (): void => {
 };
 
 buildOverlayDemo();
+
+/**
+ * A map shell with two toolbars. The left one is the composer's job: for each
+ * tool it makes a button and an overlay, and opens the overlay on click.
+ */
+const buildToolbarDemo = (): void => {
+    const shell = new MapUIShell();
+    const left = new Toolbar();
+    left.label = 'Panels';
+    const right = new Toolbar();
+    right.label = 'View';
+    right.orientation = 'horizontal';
+
+    const tools = [
+        { label: 'Layers', icon: 'fa-layer-group', text: 'Roads, rivers' },
+        { label: 'Legend', icon: 'fa-list', text: 'Primary, secondary' },
+        { label: 'Search', icon: 'fa-magnifying-glass', text: 'Find a place' },
+    ];
+
+    const overlays: Overlay[] = [];
+    for (const { label, icon, text } of tools) {
+        const button = create('button-component', {
+            icon: `fa-solid ${icon}`,
+            title: label,
+        });
+        const overlay = new Overlay();
+        overlay.label = label;
+        const content = document.createElement('p');
+        content.textContent = text;
+        overlay.content = content;
+
+        button.addEventListener('click', () => overlay.toggle());
+        overlays.push(overlay);
+        left.addContent(button);
+        shell.addContent(overlay);
+    }
+
+    for (const [icon, title, attrs] of [
+        ['fa-plus', 'Zoom in', {}],
+        ['fa-minus', 'Zoom out', {}],
+        ['fa-house', 'Home (disabled)', DISABLED],
+        ['fa-expand', 'Full screen', {}],
+    ] as const) {
+        right.addContent(
+            create('button-component', {
+                icon: `fa-solid ${icon}`,
+                title,
+                ...attrs,
+            })
+        );
+    }
+
+    shell.addContent(left, 'topLeft');
+    shell.addContent(right, 'topRight');
+
+    shell.addEventListener('openchange', (event) => {
+        const opened = event.target as Overlay;
+        if (!opened.open) return;
+        for (const overlay of overlays) {
+            if (overlay !== opened) overlay.open = false;
+        }
+    });
+
+    document.getElementById('toolbar-shell')!.append(shell);
+};
+
+buildToolbarDemo();
 
 // One delegated listener: `change` bubbles from every toggle, disclosure and switch.
 document.addEventListener('openchange', (event) => {

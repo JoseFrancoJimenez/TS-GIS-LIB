@@ -1,0 +1,81 @@
+toolbar-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a consumer class that positions or
+   sizes a toolbar wins whatever the order of the stylesheets. */
+:where(.toolbar-component) {
+    display: block;
+    width: fit-content;
+}
+
+.toolbar-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to size and restyle the toolbar:
+       --toolbar-item-size     minimum width and height of each button
+       --toolbar-background / --toolbar-border-color
+       --toolbar-radius / --toolbar-shadow
+    ── */
+    .toolbar__items {
+        --toolbar-inner-radius: calc(var(--toolbar-radius, 0.3rem) - 1px);
+
+        /* The items are borderless and square: the toolbar draws the frame
+           and the dividers. */
+        --button-component-border-color: transparent;
+        --button-component-radius: 0;
+        --button-component-padding: 0;
+        --button-component-min-width: var(--toolbar-item-size, 2.5rem);
+        --button-component-min-height: var(--toolbar-item-size, 2.5rem);
+
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        border: 1px solid var(--toolbar-border-color, #d5dce6);
+        border-radius: var(--toolbar-radius, 0.3rem);
+        background: var(--toolbar-background, #ffffff);
+        box-shadow: var(
+            --toolbar-shadow,
+            0 1px 3px rgb(15 23 42 / 0.1),
+            0 4px 12px rgb(15 23 42 / 0.06)
+        );
+
+        /* Round the outer corners of the first and last items so their hover
+           background follows the frame. */
+        > :first-child:last-child {
+            --button-component-radius: var(--toolbar-inner-radius);
+        }
+
+        > :first-child:not(:last-child) {
+            --button-component-radius: var(--toolbar-inner-radius)
+                var(--toolbar-inner-radius) 0 0;
+        }
+
+        > :last-child:not(:first-child) {
+            --button-component-radius: 0 0 var(--toolbar-inner-radius)
+                var(--toolbar-inner-radius);
+        }
+
+        > * + * {
+            border-top: 1px solid var(--toolbar-border-color, #d5dce6);
+        }
+    }
+
+    &[orientation='horizontal'] .toolbar__items {
+        flex-direction: row;
+
+        > :first-child:not(:last-child) {
+            --button-component-radius: var(--toolbar-inner-radius) 0 0
+                var(--toolbar-inner-radius);
+        }
+
+        > :last-child:not(:first-child) {
+            --button-component-radius: 0 var(--toolbar-inner-radius)
+                var(--toolbar-inner-radius) 0;
+        }
+
+        > * + * {
+            border-top: 0;
+            border-left: 1px solid var(--toolbar-border-color, #d5dce6);
+        }
+    }
+}
