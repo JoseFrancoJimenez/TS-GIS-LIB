@@ -1,17 +1,17 @@
 import type { ElemsRecord } from '@/components';
 
 /** Payload of the `openchange` event. */
-type OverlayOpenChangeDetail = { open: boolean };
+type PanelOpenChangeDetail = { open: boolean };
 
 /**
- * DOM elements managed by the Overlay component.
+ * DOM elements managed by the Panel component.
  * Elements are discovered by their `data-elem` attributes.
  */
-interface OverlayElements extends ElemsRecord {
-    panel: HTMLElement;
+interface PanelElements extends ElemsRecord {
+    body: HTMLElement;
     label: HTMLElement;
     close: HTMLElement;
     content: HTMLElement;
 }
 
-export type { OverlayOpenChangeDetail, OverlayElements };
+export type { PanelOpenChangeDetail, PanelElements };

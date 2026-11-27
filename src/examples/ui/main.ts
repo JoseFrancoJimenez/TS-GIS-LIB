@@ -4,7 +4,7 @@ import '@/ui/buttons';
 import '@/ui/switch';
 import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
 import { MapUIShell } from '@/ui/mapShell';
-import { Overlay } from '@/ui/overlay';
+import { Panel } from '@/ui/panel';
 import { Toolbar } from '@/ui/toolbar';
 import type { Switch } from '@/ui/switch';
 
@@ -204,10 +204,10 @@ buildMatrix(
     SWITCH_CONTENTS
 );
 
-/** Two overlays, each opened by a button. Opening one closes the other. */
-const buildOverlayDemo = (): void => {
-    const controls = document.getElementById('overlay-controls')!;
-    const stage = document.getElementById('overlay-stage')!;
+/** Two panels, each opened by a button. Opening one closes the other. */
+const buildPanelDemo = (): void => {
+    const controls = document.getElementById('panel-controls')!;
+    const stage = document.getElementById('panel-stage')!;
 
     const list = (items: string[]): HTMLElement => {
         const element = document.createElement('ul');
@@ -223,41 +223,41 @@ const buildOverlayDemo = (): void => {
         return element;
     };
 
-    const overlays: Overlay[] = [];
+    const panels: Panel[] = [];
     const demos = [
         { label: 'Layers', items: ['Roads', 'Rivers', 'Buildings'] },
         { label: 'Legend', items: ['Primary', 'Secondary', 'Tertiary'] },
     ];
 
     for (const { label, items } of demos) {
-        const overlay = new Overlay();
-        overlay.label = label;
-        overlay.content = list(items);
-        overlay.open = label === 'Layers';
-        overlays.push(overlay);
-        stage.append(overlay);
-        overlay.style.setProperty('--overlay-width', '14rem');
+        const panel = new Panel();
+        panel.label = label;
+        panel.content = list(items);
+        panel.open = label === 'Layers';
+        panels.push(panel);
+        stage.append(panel);
+        panel.style.setProperty('--panel-width', '14rem');
 
         const button = create('button-component', { text: label });
-        button.addEventListener('click', () => overlay.toggle());
+        button.addEventListener('click', () => panel.toggle());
         controls.append(button);
     }
 
-    // Whoever manages the overlays decides how they relate to each other.
+    // Whoever manages the panels decides how they relate to each other.
     stage.addEventListener('openchange', (event) => {
-        const opened = event.target as Overlay;
+        const opened = event.target as Panel;
         if (!opened.open) return;
-        for (const overlay of overlays) {
-            if (overlay !== opened) overlay.open = false;
+        for (const panel of panels) {
+            if (panel !== opened) panel.open = false;
         }
     });
 };
 
-buildOverlayDemo();
+buildPanelDemo();
 
 /**
  * A map shell with two toolbars. The left one is the composer's job: for each
- * tool it makes a button and an overlay, and opens the overlay on click.
+ * tool it makes a button and a panel, and opens the panel on click.
  */
 const buildToolbarDemo = (): void => {
     const shell = new MapUIShell();
@@ -273,22 +273,22 @@ const buildToolbarDemo = (): void => {
         { label: 'Search', icon: 'fa-magnifying-glass', text: 'Find a place' },
     ];
 
-    const overlays: Overlay[] = [];
+    const panels: Panel[] = [];
     for (const { label, icon, text } of tools) {
         const button = create('button-component', {
             icon: `fa-solid ${icon}`,
             title: label,
         });
-        const overlay = new Overlay();
-        overlay.label = label;
+        const panel = new Panel();
+        panel.label = label;
         const content = document.createElement('p');
         content.textContent = text;
-        overlay.content = content;
+        panel.content = content;
 
-        button.addEventListener('click', () => overlay.toggle());
-        overlays.push(overlay);
+        button.addEventListener('click', () => panel.toggle());
+        panels.push(panel);
         left.addContent(button);
-        shell.addContent(overlay);
+        shell.addContent(panel);
     }
 
     for (const [icon, title, attrs] of [
@@ -310,10 +310,10 @@ const buildToolbarDemo = (): void => {
     shell.addContent(right, 'topRight');
 
     shell.addEventListener('openchange', (event) => {
-        const opened = event.target as Overlay;
+        const opened = event.target as Panel;
         if (!opened.open) return;
-        for (const overlay of overlays) {
-            if (overlay !== opened) overlay.open = false;
+        for (const panel of panels) {
+            if (panel !== opened) panel.open = false;
         }
     });
 
@@ -324,8 +324,8 @@ buildToolbarDemo();
 
 // One delegated listener: `change` bubbles from every toggle, disclosure and switch.
 document.addEventListener('openchange', (event) => {
-    const overlay = event.target as Overlay;
-    write(`overlay "${overlay.label}": open=${overlay.open}`);
+    const panel = event.target as Panel;
+    write(`panel "${panel.label}": open=${panel.open}`);
 });
 
 document.addEventListener('change', (event) => {

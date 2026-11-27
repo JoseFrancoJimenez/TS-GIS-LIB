@@ -1,45 +1,49 @@
-import './overlay.css';
-import * as OverlayConstants from './overlay.constants';
-import type { OverlayElements, OverlayOpenChangeDetail } from './overlay.types';
+import './panel.css';
+import * as PanelConstants from './panel.constants';
+import type { PanelElements, PanelOpenChangeDetail } from './panel.types';
 import { WebComponent } from '@/components';
 import { Button } from '@/ui/buttons';
 
-const css = OverlayConstants.CSS_CLASSES;
+const css = PanelConstants.CSS_CLASSES;
 
 /**
- * Overlay component: a closable panel with a header label that holds any
- * content. Meant to sit on a positioned element (like the map). It does not
- * position itself: place it with CSS or add it to a container such as the map
- * shell.
+ * Panel component: a closable panel with a header label that holds any
+ * content. It does not position itself, so it works as a card in the normal
+ * flow of a page, or placed with CSS on a positioned element (like the map)
+ * to float over it. A container such as the map shell can also hold it.
  *
  * ```typescript
- * const overlay = new Overlay();
- * overlay.label = 'Layers';
- * overlay.content = tableOfContents;
- * overlay.open = true;
- * shell.addContent(overlay, 'topLeft');
+ * const panel = new Panel();
+ * panel.label = 'Layers';
+ * panel.content = tableOfContents;
+ * panel.open = true;
+ * shell.addContent(panel, 'topLeft');
  * ```
  *
- * - `open` attribute: the state. A closed overlay is hidden.
+ * Formerly `Overlay`. Its names changed with it: the tag was
+ * `overlay-component`, the CSS variables `--overlay-*`, and the classes
+ * `overlay__*` (`overlay__panel` is now `panel__body`).
+ *
+ * - `open` attribute: the state. A closed panel is hidden.
  * - `label` attribute: the header text, also the panel's accessible name.
  * - Children of the host go into the panel when it renders. `content`
  *   replaces the panel content and `addContent()` appends to it.
  * - The close button and Escape close it. Every change of state dispatches a
  *   bubbling `openchange` event with `{ open }` as detail.
  *
- * CSS variables on the host: `--overlay-width`, `--overlay-content-max-height`,
- * `--overlay-padding`, `--overlay-background`, `--overlay-color`,
- * `--overlay-border-color`, `--overlay-radius` and `--overlay-shadow`.
+ * CSS variables on the host: `--panel-width`, `--panel-content-max-height`,
+ * `--panel-padding`, `--panel-background`, `--panel-color`,
+ * `--panel-border-color`, `--panel-radius` and `--panel-shadow`.
  */
-class Overlay extends WebComponent<OverlayElements> {
-    static readonly tagName: string = OverlayConstants.tagName;
+class Panel extends WebComponent<PanelElements> {
+    static readonly tagName: string = PanelConstants.tagName;
     static readonly rootClass: string = css.root;
 
     static get observedAttributes(): string[] {
-        return [...OverlayConstants.OBSERVED_ATTRIBUTES];
+        return [...PanelConstants.OBSERVED_ATTRIBUTES];
     }
 
-    /** Whether the overlay is open. */
+    /** Whether the panel is open. */
     get open(): boolean {
         return this.hasAttribute('open');
     }
@@ -100,8 +104,8 @@ class Overlay extends WebComponent<OverlayElements> {
                 // Changing the attribute value is not a change of state.
                 if (open === (oldValue !== null)) break;
                 this.dispatchEvent(
-                    new CustomEvent<OverlayOpenChangeDetail>(
-                        OverlayConstants.OPEN_CHANGE_EVENT,
+                    new CustomEvent<PanelOpenChangeDetail>(
+                        PanelConstants.OPEN_CHANGE_EVENT,
                         { detail: { open }, bubbles: true }
                     )
                 );
@@ -113,7 +117,7 @@ class Overlay extends WebComponent<OverlayElements> {
     /** The label is set with `textContent`, never parsed as HTML. */
     html(): string {
         return `
-            <div class="${css.panel}" role="region" data-elem="panel">
+            <div class="${css.body}" role="region" data-elem="body">
                 <div class="${css.header}">
                     <span class="${css.label}" data-elem="label"></span>
                     <${Button.tagName} class="${css.close}" icon="fa-solid fa-xmark" title="Close" data-elem="close"></${Button.tagName}>
@@ -125,14 +129,14 @@ class Overlay extends WebComponent<OverlayElements> {
 
     /** Shows the label in the header and names the panel with it. */
     #syncLabel(): void {
-        const { label, panel } = this.elems;
+        const { label, body } = this.elems;
         label.textContent = this.label;
-        if (this.label) panel.setAttribute('aria-label', this.label);
-        else panel.removeAttribute('aria-label');
+        if (this.label) body.setAttribute('aria-label', this.label);
+        else body.removeAttribute('aria-label');
     }
 }
 
-/** Registers the overlay as a custom element. */
-customElements.define(Overlay.tagName, Overlay);
+/** Registers the panel as a custom element. */
+customElements.define(Panel.tagName, Panel);
 
-export { Overlay };
+export { Panel };
