@@ -84,6 +84,21 @@
                 box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
             }
 
+            /* Stand-in for the map the overlays sit on. */
+            .stage {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+                height: 18rem;
+                padding: 0.5rem;
+                box-sizing: border-box;
+                border: 1px dashed #bbb;
+                border-radius: 6px;
+                background: #e8eef3;
+            }
+
             #log {
                 height: 8rem;
                 overflow: auto;
@@ -140,6 +155,16 @@
         <section>
             <h2>Switch</h2>
             <div id="switch-matrix"></div>
+        </section>
+
+        <section>
+            <h2>Overlay</h2>
+            <p>
+                Opening one overlay closes the other (the demo does it, not the overlay).
+                Escape or the close button closes the open one.
+            </p>
+            <div class="row" id="overlay-controls"></div>
+            <div class="stage" id="overlay-stage"></div>
         </section>
 
         <section>

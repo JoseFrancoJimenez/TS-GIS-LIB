@@ -9,6 +9,10 @@ class TestComponent extends WebComponent<{ item: HTMLElement }> {
     // Overridden so render() is only triggered explicitly in each test.
     override connectedCallback(): void {}
 
+    run(task: () => void): void {
+        this.whenRendered(task);
+    }
+
     override beforeRender(): void {
         this.beforeRenderSpy();
     }
@@ -19,6 +23,42 @@ class TestComponent extends WebComponent<{ item: HTMLElement }> {
 }
 
 customElements.define('wc-test-component', TestComponent);
+
+/** Has a named slot and a default slot. */
+class SlotComponent extends WebComponent<{ body: HTMLElement }> {
+    idsInBodyAfterRender: string[] = [];
+
+    override afterRender(): void {
+        this.idsInBodyAfterRender = Array.from(
+            this.elems.body.children,
+            (child) => child.id
+        );
+    }
+
+    override html(): string {
+        return `
+            <header data-elem="title" data-slot="title"></header>
+            <main data-elem="body" data-slot></main>
+        `;
+    }
+}
+
+/** Has no slots at all. */
+class PlainComponent extends WebComponent {
+    override html(): string {
+        return '<div></div>';
+    }
+}
+
+customElements.define('wc-slot-component', SlotComponent);
+customElements.define('wc-plain-component', PlainComponent);
+
+const el = (id: string, slot?: string): HTMLElement => {
+    const element = document.createElement('p');
+    element.id = id;
+    if (slot !== undefined) element.slot = slot;
+    return element;
+};
 
 const create = (): TestComponent =>
     document.body.appendChild(new TestComponent());
@@ -57,18 +97,6 @@ describe('WebComponent', () => {
         expect(element.elems.item.textContent).toBe('first');
     });
 
-    it('rebuilds the DOM when forceRender is true', () => {
-        const element = create();
-
-        element.render('<div data-elem="item">first</div>');
-        const firstItem = element.elems.item;
-
-        element.render('<div data-elem="item">second</div>', true);
-
-        expect(element.elems.item).not.toBe(firstItem);
-        expect(element.elems.item.textContent).toBe('second');
-    });
-
     it('calls beforeRender() and afterRender() around an actual render, in order', () => {
         const element = create();
         const calls: string[] = [];
@@ -92,15 +120,171 @@ describe('WebComponent', () => {
         expect(element.afterRenderSpy).not.toHaveBeenCalled();
     });
 
-    it('calls beforeRender()/afterRender() again on a forced render()', () => {
+    it('aborts the signal on cleanup() and then hands out a new live one', () => {
         const element = create();
-        element.render('<div data-elem="item">first</div>');
-        element.beforeRenderSpy.mockClear();
-        element.afterRenderSpy.mockClear();
+        const first = element.abortSignal;
 
-        element.render('<div data-elem="item">second</div>', true);
+        element.cleanup();
 
-        expect(element.beforeRenderSpy).toHaveBeenCalledTimes(1);
-        expect(element.afterRenderSpy).toHaveBeenCalledTimes(1);
+        expect(first.aborted).toBe(true);
+        expect(element.abortSignal.aborted).toBe(false);
+        expect(element.abortSignal).not.toBe(first);
+    });
+
+    it('releases listeners registered with abortSignal on cleanup()', () => {
+        const element = create();
+        const onClick = vi.fn();
+        element.addEventListener('click', onClick, {
+            signal: element.abortSignal,
+        });
+
+        element.cleanup();
+        element.click();
+
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    describe('whenRendered', () => {
+        it('runs the task right away once rendered', () => {
+            const element = create();
+            element.render('<div data-elem="item"></div>');
+            const task = vi.fn();
+
+            element.run(task);
+
+            expect(task).toHaveBeenCalledTimes(1);
+        });
+
+        it('waits for the first render and runs tasks in call order', () => {
+            const element = create();
+            const calls: string[] = [];
+            element.afterRenderSpy.mockImplementation(() =>
+                calls.push('afterRender')
+            );
+
+            element.run(() => calls.push('first'));
+            element.run(() => calls.push('second'));
+            expect(calls).toEqual([]);
+
+            element.render('<div data-elem="item"></div>');
+
+            expect(calls).toEqual(['afterRender', 'first', 'second']);
+        });
+
+        it('can use elems and runs each task only once', () => {
+            const element = create();
+            const task = vi.fn(() => element.elems.item);
+
+            element.run(task);
+            element.render('<div data-elem="item"></div>');
+            element.render('<div data-elem="item"></div>');
+
+            expect(task).toHaveBeenCalledTimes(1);
+            expect(task).toHaveReturnedWith(element.elems.item);
+        });
+    });
+
+    describe('slots', () => {
+        const mount = (...children: Node[]): SlotComponent => {
+            const element = new SlotComponent();
+            element.append(...children);
+            return document.body.appendChild(element);
+        };
+
+        const bodyIds = (element: SlotComponent): string[] =>
+            Array.from(element.elems.body.children, (child) => child.id);
+
+        it('sends each child to the slot it names, or to the default slot', () => {
+            const element = mount(
+                el('a'),
+                el('t', 'title'),
+                document.createTextNode('text'),
+                el('b', '')
+            );
+
+            expect(
+                Array.from(element.elems.body.childNodes, (node) =>
+                    node instanceof Element ? node.id : node.textContent
+                )
+            ).toEqual(['a', 'text', 'b']);
+            expect(element.querySelector('header')!.children[0].id).toBe('t');
+            expect(element.children).toHaveLength(2);
+        });
+
+        it('has the slots filled when afterRender() runs', () => {
+            const element = mount(el('a'), el('b'));
+
+            expect(element.idsInBodyAfterRender).toEqual(['a', 'b']);
+        });
+
+        it('removes a child that asks for a slot that does not exist, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const lost = el('lost', 'footer');
+
+            const element = mount(lost);
+
+            expect(element.contains(lost)).toBe(false);
+            expect(lost.isConnected).toBe(false);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toContain('slot "footer"');
+            warn.mockRestore();
+        });
+
+        it('removes the children of a component without a default slot, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const element = new PlainComponent();
+            element.innerHTML = '  <b>hi</b>  ';
+
+            document.body.append(element);
+
+            expect(element.querySelector('b')).toBeNull();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toContain('default slot');
+            warn.mockRestore();
+        });
+
+        describe('addContent', () => {
+            it('appends to the default slot once rendered', () => {
+                const element = mount(el('a'));
+
+                element.addContent(el('b'));
+
+                expect(bodyIds(element)).toEqual(['a', 'b']);
+            });
+
+            it('appends to a named slot', () => {
+                const element = mount();
+
+                element.addContent(el('t', 'title'), 'title');
+
+                expect(element.querySelector('header')!.children[0].id).toBe(
+                    't'
+                );
+            });
+
+            it('waits for the first render, after the declared children', () => {
+                const element = new SlotComponent();
+                element.append(el('declared'));
+
+                element.addContent(el('late'));
+                document.body.append(element);
+
+                expect(bodyIds(element)).toEqual(['declared', 'late']);
+            });
+
+            it('does not add the node to a slot that does not exist, and warns', () => {
+                const warn = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
+                const element = mount();
+                const node = el('x');
+
+                element.addContent(node, 'nope');
+
+                expect(node.isConnected).toBe(false);
+                expect(warn).toHaveBeenCalledTimes(1);
+                warn.mockRestore();
+            });
+        });
     });
 });

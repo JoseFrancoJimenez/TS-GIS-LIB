@@ -3,6 +3,7 @@ import '@fortawesome/fontawesome-free/css/solid.min.css';
 import '@/ui/buttons';
 import '@/ui/switch';
 import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
+import { Overlay } from '@/ui/overlay';
 import type { Switch } from '@/ui/switch';
 
 type Attrs = Record<string, string>;
@@ -201,7 +202,63 @@ buildMatrix(
     SWITCH_CONTENTS
 );
 
+/** Two overlays, each opened by a button. Opening one closes the other. */
+const buildOverlayDemo = (): void => {
+    const controls = document.getElementById('overlay-controls')!;
+    const stage = document.getElementById('overlay-stage')!;
+
+    const list = (items: string[]): HTMLElement => {
+        const element = document.createElement('ul');
+        element.style.margin = '0';
+        element.style.paddingLeft = '1.25rem';
+        element.append(
+            ...items.map((text) => {
+                const item = document.createElement('li');
+                item.textContent = text;
+                return item;
+            })
+        );
+        return element;
+    };
+
+    const overlays: Overlay[] = [];
+    const demos = [
+        { label: 'Layers', items: ['Roads', 'Rivers', 'Buildings'] },
+        { label: 'Legend', items: ['Primary', 'Secondary', 'Tertiary'] },
+    ];
+
+    for (const { label, items } of demos) {
+        const overlay = new Overlay();
+        overlay.label = label;
+        overlay.content = list(items);
+        overlay.open = label === 'Layers';
+        overlays.push(overlay);
+        stage.append(overlay);
+        overlay.style.setProperty('--overlay-width', '14rem');
+
+        const button = create('button-component', { text: label });
+        button.addEventListener('click', () => overlay.toggle());
+        controls.append(button);
+    }
+
+    // Whoever manages the overlays decides how they relate to each other.
+    stage.addEventListener('openchange', (event) => {
+        const opened = event.target as Overlay;
+        if (!opened.open) return;
+        for (const overlay of overlays) {
+            if (overlay !== opened) overlay.open = false;
+        }
+    });
+};
+
+buildOverlayDemo();
+
 // One delegated listener: `change` bubbles from every toggle, disclosure and switch.
+document.addEventListener('openchange', (event) => {
+    const overlay = event.target as Overlay;
+    write(`overlay "${overlay.label}": open=${overlay.open}`);
+});
+
 document.addEventListener('change', (event) => {
     const target = event.target;
     const name = (target as HTMLElement).getAttribute?.('text') ?? 'icon only';

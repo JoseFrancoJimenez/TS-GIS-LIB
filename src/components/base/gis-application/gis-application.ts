@@ -47,18 +47,14 @@ type AppWidgetsRecord = Record<string, HTMLElement>;
  * }
  * ```
  *
- * To instantiate the shell in the template yourself (e.g. with `map-position`
- * children), point `mapHost()` at it. This will attach the map to that element's
- * inner map container.
+ * To instantiate the shell in the template yourself, point `mapHost()` at it.
+ * This will attach the map to that element's inner map container. Add content
+ * to it with `shell.addContent(element, position)`.
  *
  * ```typescript
  * class ShellApp extends GISApplication {
  *   html() {
- *     return `
- *       <map-ui-shell data-elem="map-shell">
- *         <div map-position="topLeft"><!-- overlay --></div>
- *       </map-ui-shell>
- *     `;
+ *     return `<map-ui-shell data-elem="map-shell"></map-ui-shell>`;
  *   }
  *
  *   protected mapHost() {

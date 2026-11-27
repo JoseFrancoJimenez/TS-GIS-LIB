@@ -1,7 +1,6 @@
 import './map-shell.css';
 import * as MapConstants from './map-shell.constants';
 import type { MapUIShellElements, MapPosition } from './map-shell.types';
-import { MAP_POSITIONS } from './map-shell.types';
 import { WebComponent } from '@/components';
 
 const css = MapConstants.CSS_CLASSES;
@@ -12,7 +11,6 @@ const css = MapConstants.CSS_CLASSES;
  */
 class MapUIShell extends WebComponent<MapUIShellElements> {
     static readonly tagName = MapConstants.tagName;
-    #pendingOverlays: HTMLElement[] = [];
 
     /**
      * Element the map canvas renders into.
@@ -23,53 +21,25 @@ class MapUIShell extends WebComponent<MapUIShellElements> {
         return this.elems.map;
     }
 
-    /**
-     * Captures the light DOM children provided by callers (e.g. with
-     * `map-position` attributes) before `render()` replaces them. Skipped on a
-     * forced re-render: by then the original overlays already live inside the
-     * corner containers from the previous render, not as direct children.
-     */
-    beforeRender(): void {
-        if (this.rendered) return;
-        this.#pendingOverlays = Array.from(this.children) as HTMLElement[];
-    }
-
-    /**
-     * Adds the host class and distributes the captured overlay elements into
-     * their corner containers.
-     */
+    /** Adds the host class. */
     afterRender(): void {
         this.classList.add(css.root);
-
-        const overlays = this.#pendingOverlays;
-        this.#pendingOverlays = [];
-        overlays.forEach((element: HTMLElement) => {
-            const attrPosition =
-                element.getAttribute('map-position') ?? 'manual';
-            const position = this.#validatePosition(attrPosition);
-            this.addContent(element, position);
-        });
     }
 
     /**
-     * Appends an overlay element into the corner container selected by the given position.
+     * Appends an overlay element into the corner container selected by the
+     * given position (`manual` by default). Before the shell has rendered, it
+     * is added on render.
+     *
+     * Children declared in HTML go to the corner named by their `slot`
+     * attribute (`<div slot="topLeft">`). Without `slot` they go to `manual`,
+     * the default slot.
      */
-    addContent(content: HTMLElement, position: MapPosition): void {
-        const corner = this.elems[position];
-        corner.appendChild(content);
-    }
-
-    /**
-     * Validates if the given value is a valid MapPosition.
-     * Throws an error if the position is invalid.
-     */
-    #validatePosition(value: unknown): MapPosition {
-        if (!MAP_POSITIONS.includes(value as MapPosition)) {
-            throw new Error(
-                `Invalid map position: ${value}. Must be one of: ${MAP_POSITIONS.join(', ')}`
-            );
-        }
-        return value as MapPosition;
+    override addContent(
+        content: HTMLElement,
+        position: MapPosition = 'manual'
+    ): void {
+        super.addContent(content, position === 'manual' ? '' : position);
     }
 
     /**
@@ -79,11 +49,11 @@ class MapUIShell extends WebComponent<MapUIShellElements> {
         return `
             <div class="${css.mapContainer}" data-elem="map"></div>
             <div class="${css.mapContent}">
-                <div class="${css.mapCorner} top-left" data-elem="topLeft"></div>
-                <div class="${css.mapCorner} top-right" data-elem="topRight"></div>
-                <div class="${css.mapCorner} bottom-left" data-elem="bottomLeft"></div>
-                <div class="${css.mapCorner} bottom-right" data-elem="bottomRight"></div>                
-                <div class="${css.mapCorner} manual" data-elem="manual"></div>
+                <div class="${css.mapCorner} top-left" data-elem="topLeft" data-slot="topLeft"></div>
+                <div class="${css.mapCorner} top-right" data-elem="topRight" data-slot="topRight"></div>
+                <div class="${css.mapCorner} bottom-left" data-elem="bottomLeft" data-slot="bottomLeft"></div>
+                <div class="${css.mapCorner} bottom-right" data-elem="bottomRight" data-slot="bottomRight"></div>                
+                <div class="${css.mapCorner} manual" data-elem="manual" data-slot></div>
             </div>
         `;
     }

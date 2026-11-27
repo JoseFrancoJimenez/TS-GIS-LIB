@@ -1,0 +1,80 @@
+overlay-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a consumer class that sets the
+   position, width or max-width of an overlay wins whatever the order of the
+   stylesheets. */
+:where(.overlay-component) {
+    display: block;
+    box-sizing: border-box;
+    width: var(--overlay-width, auto);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.overlay-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to size and restyle the overlay:
+       --overlay-width              width of the overlay (default: auto)
+       --overlay-content-max-height cap for a tall, scrollable content
+       --overlay-padding            space between the panel edge and its content
+       --overlay-background / --overlay-color / --overlay-border-color
+       --overlay-radius / --overlay-shadow
+    ── */
+    &:not([open]) {
+        display: none;
+    }
+
+    .overlay__panel {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        min-width: 0;
+        padding: var(--overlay-padding, 1rem);
+        border: 1px solid var(--overlay-border-color, #d5dbe1);
+        border-radius: var(--overlay-radius, 8px);
+        background: var(--overlay-background, #ffffff);
+        color: var(--overlay-color, #1f2933);
+        box-shadow: var(
+            --overlay-shadow,
+            0 1px 2px rgb(15 23 42 / 0.08),
+            0 8px 24px rgb(15 23 42 / 0.16)
+        );
+        font:
+            0.875rem/1.4 system-ui,
+            sans-serif;
+    }
+
+    .overlay__header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2rem;
+    }
+
+    .overlay__label {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    /* Flat icon button: styled through the button's own variables. */
+    .overlay__close {
+        --button-component-padding: 0.35em;
+        --button-component-border-color: transparent;
+        --button-component-background: transparent;
+        flex: none;
+        font-size: 0.85rem;
+    }
+
+    .overlay__content {
+        min-width: 0;
+        max-height: var(--overlay-content-max-height, none);
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+    }
+}

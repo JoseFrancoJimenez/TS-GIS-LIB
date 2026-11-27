@@ -1,21 +1,33 @@
+import { WARNINGS } from './web-component.constants';
+
 /**
  * Base class for web components. `render()` builds the DOM from an HTML string
  * and exposes the elements marked with `data-elem="name"` through `elems`.
  * Elements render only once: once `rendered` is `true`, further `render()`
- * calls are no-ops unless `forceRender` is passed.
+ * calls are no-ops.
  *
  * `beforeRender()` and `afterRender()` are no-op hooks subclasses can override;
- * both only fire when `render()` actually (re)builds the DOM, never on a no-op
- * call. `beforeRender()` runs first, while the previous DOM (if any) is still
- * attached; `afterRender()` runs once `elems` has been (re)populated, and is
- * the natural place to add host classes, sync attribute state into `elems`,
- * and wire up listeners.
+ * both fire once, when `render()` builds the DOM. `beforeRender()` runs first,
+ * while the host still has its original children; `afterRender()` runs once
+ * `elems` is populated, and is the natural place to add host classes, sync
+ * attribute state into `elems`, and wire up listeners.
+ *
+ * Slots: elements of the template marked `data-slot` (default slot) or
+ * `data-slot="name"` (named slot) receive the host's children. When rendering,
+ * every child the host has goes to the slot named by its `slot` attribute, or
+ * to the default slot if it has none. A child whose slot does not exist is
+ * removed from the DOM, with a warning in development. `addContent()` does the
+ * same for content added later. Slots move nodes: they do not behave like the
+ * slots of shadow DOM, so a child ends up inside the slot element, not as a
+ * direct child of the host.
+ *
+ * A method that needs `elems` can wrap its work in `whenRendered()`, so it
+ * also works when called before the component is connected.
  *
  * The component exposes `abortSignal` for registering event listeners and
  * other abortable resources. Subclasses should call `cleanup()` when those
  * resources are no longer needed, such as from `disconnectedCallback()`.
- * If the component renders again after cleanup, a new signal is created
- * automatically.
+ * `abortSignal` always returns a live signal: after `cleanup()` it is a new one.
  *
  * ```typescript
  * interface MyAppElems extends ElemsRecord {
@@ -37,7 +49,9 @@ class WebComponent<
     T extends Record<string, HTMLElement> = Record<string, HTMLElement>,
 > extends HTMLElement {
     #elems: T | null = null;
+    #slots = new Map<string, HTMLElement>();
     #rendered = false;
+    #renderQueue: Array<() => void> = [];
     #abortController = new AbortController();
 
     /**
@@ -77,17 +91,37 @@ class WebComponent<
 
     /**
      * Aborts the current controller, releasing listeners and other abortable
-     * resources associated with `abortSignal`. A new controller is created
-     * automatically the next time the component renders.
+     * resources associated with `abortSignal`. `abortSignal` then returns a
+     * new signal, so the component can register resources again.
      */
     cleanup(): void {
         this.#abortController.abort();
+        this.#abortController = new AbortController();
     }
 
     /**
-     * Called right before the DOM is rebuilt, only when `render()` is about to
-     * actually (re)build it (never on a no-op call). Useful for capturing
-     * transient state from the current DOM before it is discarded.
+     * Adds `node` to the slot with the given name (the default slot when
+     * omitted), at the end of its content. Before the component has rendered,
+     * it is added on render. If the slot does not exist the node is not added,
+     * and a warning is logged in development.
+     */
+    addContent(node: Node, slot = ''): void {
+        this.whenRendered(() => this.#place(node, slot));
+    }
+
+    /**
+     * Runs `task` now if the component has rendered, or right after its first
+     * render (after `afterRender()`) otherwise. Tasks run in call order.
+     */
+    protected whenRendered(task: () => void): void {
+        if (this.#rendered) task();
+        else this.#renderQueue.push(task);
+    }
+
+    /**
+     * Called right before the DOM is built, only when `render()` is about to
+     * actually build it (never on a no-op call). Useful for capturing state
+     * from the host's original children before they are discarded.
      */
     beforeRender(): void {}
 
@@ -95,34 +129,72 @@ class WebComponent<
      * Parses `html` into a template, clones it, extracts the `data-elem` map
      * from the detached clone, then attaches the clone to this element.
      *
-     * Does nothing if the component already rendered, unless `forceRender`
-     * is `true`, in which case the DOM and `elems` are rebuilt from scratch.
+     * Does nothing if the component already rendered.
      */
-    render(html: string, forceRender = false): void {
-        if (this.#rendered && !forceRender) return;
-
-        if (this.#abortController.signal.aborted) {
-            this.#abortController = new AbortController();
-        }
+    render(html: string): void {
+        if (this.#rendered) return;
 
         this.beforeRender();
+        const hostChildren = Array.from(this.childNodes);
         const template = document.createElement('template');
         template.innerHTML = html;
         const clone = template.content.cloneNode(true) as DocumentFragment;
 
         this.#elems = this.#extractElems(clone) as T;
+        this.#slots = this.#extractSlots(clone);
         this.replaceChildren(clone);
+        hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();
+
+        const tasks = this.#renderQueue;
+        this.#renderQueue = [];
+        tasks.forEach((task) => task());
     }
 
     /**
-     * Called right after the DOM is rebuilt and `elems` is populated, only when
-     * `render()` actually (re)built it. The natural place for subclasses to add
+     * Called right after the DOM is built and `elems` is populated, only when
+     * `render()` actually built it. The natural place for subclasses to add
      * host classes, sync attribute state into `elems`, and wire up listeners,
      * instead of doing so after calling `render()` in `connectedCallback()`.
      */
     afterRender(): void {}
+
+    /**
+     * Discovers the `data-slot` elements of the detached fragment, by slot
+     * name (`''` for the default slot). The first one with a name wins.
+     */
+    #extractSlots(root: DocumentFragment): Map<string, HTMLElement> {
+        const slots = new Map<string, HTMLElement>();
+        root.querySelectorAll<HTMLElement>('[data-slot]').forEach((element) => {
+            const name = element.dataset.slot ?? '';
+            if (!slots.has(name)) slots.set(name, element);
+        });
+        return slots;
+    }
+
+    /** Name of the slot a node asks for through its `slot` attribute. */
+    #slotOf(node: Node): string {
+        return node instanceof Element ? (node.getAttribute('slot') ?? '') : '';
+    }
+
+    /**
+     * Appends `node` to the named slot. Without that slot the node is left out
+     * of the DOM; blank text between elements is dropped without a warning.
+     */
+    #place(node: Node, slot: string): void {
+        const target = this.#slots.get(slot);
+        if (target) {
+            target.append(node);
+            return;
+        }
+
+        const blankText =
+            node.nodeType === Node.TEXT_NODE && !node.textContent?.trim();
+        if (!blankText && import.meta.env.DEV) {
+            console.warn(WARNINGS.slotNotFound(this.localName, slot, node));
+        }
+    }
 
     /**
      * Discovers all `data-elem` elements within the given detached fragment.
