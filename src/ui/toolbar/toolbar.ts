@@ -3,6 +3,7 @@ import * as ToolbarConstants from './toolbar.constants';
 import { TOOLBAR_ORIENTATIONS } from './toolbar.types';
 import type { ToolbarElements, ToolbarOrientation } from './toolbar.types';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 
 const css = ToolbarConstants.CSS_CLASSES;
 
@@ -35,7 +36,7 @@ const css = ToolbarConstants.CSS_CLASSES;
  */
 class Toolbar extends WebComponent<ToolbarElements> {
     static readonly tagName: string = ToolbarConstants.tagName;
-    static readonly rootClass: string = css.root;
+    static readonly rootClass: RootClasses = css.root;
 
     static get observedAttributes(): string[] {
         return [...ToolbarConstants.OBSERVED_ATTRIBUTES];

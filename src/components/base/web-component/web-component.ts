@@ -14,8 +14,10 @@ import { WARNINGS } from './web-component.constants';
  *
  * Root class: a subclass sets `static readonly rootClass` and `render()` adds
  * it to the host, so styles hang off a class and not off the tag name (a
- * subclass registered under its own tag name is styled the same way). A
- * subclass that does not set it gets no class.
+ * subclass registered under its own tag name is styled the same way). It is a
+ * class name, or an array of them: a component that extends another one lists
+ * the classes of both, so it is styled by both. A subclass that does not set
+ * it gets no class.
  *
  * Slots: elements of the template marked `data-slot` (default slot) or
  * `data-slot="name"` (named slot) receive the host's children. When rendering,
@@ -50,11 +52,14 @@ import { WARNINGS } from './web-component.constants';
  * }
  * ```
  */
+/** The class (or classes) a component adds to its host: see `rootClass`. */
+type RootClasses = string | readonly string[];
+
 class WebComponent<
     T extends Record<string, HTMLElement> = Record<string, HTMLElement>,
 > extends HTMLElement {
-    /** Class added to the host when it renders. Empty adds none. */
-    static readonly rootClass: string = '';
+    /** Class, or classes, added to the host when it renders. Empty adds none. */
+    static readonly rootClass: RootClasses = '';
 
     #elems: T | null = null;
     #slots = new Map<string, HTMLElement>();
@@ -152,7 +157,9 @@ class WebComponent<
         this.#slots = this.#extractSlots(clone);
         this.replaceChildren(clone);
         const { rootClass } = this.constructor as typeof WebComponent;
-        if (rootClass) this.classList.add(rootClass);
+        const rootClasses =
+            typeof rootClass === 'string' ? [rootClass] : rootClass;
+        this.classList.add(...rootClasses.filter(Boolean));
         hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();
@@ -244,4 +251,4 @@ class WebComponent<
 type ElemsRecord = Record<string, HTMLElement>;
 
 export { WebComponent };
-export type { ElemsRecord };
+export type { ElemsRecord, RootClasses };

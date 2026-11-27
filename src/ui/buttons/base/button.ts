@@ -2,6 +2,7 @@ import './button.css';
 import * as ButtonConstants from './button.constants';
 import type { ButtonElements, ButtonIconPosition } from './button.types';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { syncAccessibleName } from '@/utils/dom';
 
 const css = ButtonConstants.CSS_CLASSES;
@@ -24,7 +25,7 @@ class Button<
     E extends ButtonElements = ButtonElements,
 > extends WebComponent<E> {
     static readonly tagName: string = ButtonConstants.tagName;
-    static readonly rootClass: string = css.root;
+    static readonly rootClass: RootClasses = css.root;
 
     static get observedAttributes(): string[] {
         return [...ButtonConstants.OBSERVED_ATTRIBUTES];

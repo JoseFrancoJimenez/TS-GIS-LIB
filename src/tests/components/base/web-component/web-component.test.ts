@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 
 class TestComponent extends WebComponent<{ item: HTMLElement }> {
     beforeRenderSpy = vi.fn();
@@ -55,7 +56,7 @@ customElements.define('wc-plain-component', PlainComponent);
 
 /** Sets a root class and records whether it is there in `afterRender()`. */
 class RootedComponent extends WebComponent {
-    static readonly rootClass: string = 'rooted';
+    static readonly rootClass: RootClasses = 'rooted';
     hadClassInAfterRender = false;
 
     override afterRender(): void {
@@ -70,8 +71,14 @@ class RootedComponent extends WebComponent {
 /** Inherits the root class without declaring one. */
 class InheritingComponent extends RootedComponent {}
 
+/** Lists the classes of the component it extends and its own. */
+class ExtendingComponent extends RootedComponent {
+    static readonly rootClass: RootClasses = ['rooted', 'extending', ''];
+}
+
 customElements.define('wc-rooted-component', RootedComponent);
 customElements.define('wc-inheriting-component', InheritingComponent);
+customElements.define('wc-extending-component', ExtendingComponent);
 
 const el = (id: string, slot?: string): HTMLElement => {
     const element = document.createElement('p');
@@ -322,6 +329,15 @@ describe('WebComponent', () => {
             );
 
             expect(element.classList.contains('rooted')).toBe(true);
+        });
+
+        it('adds every class of an array, ignoring empty ones', () => {
+            const element = document.body.appendChild(new ExtendingComponent());
+
+            expect([...element.classList].sort()).toEqual([
+                'extending',
+                'rooted',
+            ]);
         });
 
         it('adds no class when the component does not set one', () => {

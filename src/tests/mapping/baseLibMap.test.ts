@@ -54,6 +54,14 @@ describe('BaseLibMap.mount', () => {
         expect(() => new FakeMap().mount(host)).toThrow(/attached to the DOM/);
     });
 
+    it('says the shell is the one to attach when it is not in the DOM', () => {
+        const shell = new MapUIShell();
+
+        expect(() => new FakeMap().mount(shell)).toThrow(
+            /MapUIShell renders when it is attached/
+        );
+    });
+
     it('lets callers add overlay content through the shell', () => {
         const host = document.body.appendChild(document.createElement('div'));
         const map = new FakeMap();

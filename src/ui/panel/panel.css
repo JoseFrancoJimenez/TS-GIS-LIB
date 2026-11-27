@@ -3,7 +3,7 @@ panel-component:not(:defined) {
 }
 
 /* Layout of the host, at zero specificity: a consumer class that sets the
-   position, width or max-width of an panel wins whatever the order of the
+   position, width or max-width of a panel wins whatever the order of the
    stylesheets. */
 :where(.panel-component) {
     display: block;
@@ -31,7 +31,6 @@ panel-component:not(:defined) {
         flex-direction: column;
         box-sizing: border-box;
         min-width: 0;
-        padding: var(--panel-padding, 1rem);
         border: 1px solid var(--panel-border-color, #d5dbe1);
         border-radius: var(--panel-radius, 8px);
         background: var(--panel-background, #ffffff);
@@ -51,6 +50,14 @@ panel-component:not(:defined) {
         align-items: center;
         gap: 0.5rem;
         min-height: 2rem;
+        padding: var(
+            --panel-header-padding,
+            var(--panel-padding, 1rem) var(--panel-padding, 1rem) 0
+        );
+        border-bottom: var(--panel-header-divider, none);
+        border-radius: calc(var(--panel-radius, 8px) - 1px)
+            calc(var(--panel-radius, 8px) - 1px) 0 0;
+        background: var(--panel-header-background, transparent);
     }
 
     .panel__label {
@@ -61,8 +68,20 @@ panel-component:not(:defined) {
         overflow-wrap: anywhere;
     }
 
-    /* Flat icon button: styled through the button's own variables. */
-    .panel__close {
+    .panel__actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.25rem;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    /* Flat icon buttons: styled through the button's own variables. */
+    .panel__close,
+    .panel__actions > * {
         --button-component-padding: 0.35em;
         --button-component-border-color: transparent;
         --button-component-background: transparent;
@@ -70,8 +89,16 @@ panel-component:not(:defined) {
         font-size: 0.85rem;
     }
 
+    &[closable='false'] .panel__close {
+        display: none;
+    }
+
     .panel__content {
         min-width: 0;
+        margin: var(
+            --panel-content-margin,
+            0 var(--panel-padding, 1rem) var(--panel-padding, 1rem)
+        );
         max-height: var(--panel-content-max-height, none);
         overflow-x: hidden;
         overflow-y: auto;

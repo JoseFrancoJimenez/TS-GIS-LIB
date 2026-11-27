@@ -1,4 +1,4 @@
-import './click-popup.css';
+import { Popup } from '@/ui/popup';
 import type { MapUIShell } from '@/ui/mapShell/map-shell';
 
 interface ClickPopup {
@@ -7,56 +7,23 @@ interface ClickPopup {
 }
 
 /**
- * Builds the popup. It is dragged by the grip in its header: `target=".popup"`
- * moves the whole popup, not just the header.
- */
-const createPopupElement = (): { popup: HTMLElement; body: HTMLElement } => {
-    const popup = document.createElement('div');
-    popup.className = 'popup';
-    popup.hidden = true;
-    popup.innerHTML = `
-        <div class="popup__header">
-            <strong class="popup__title">Clicked point</strong>
-            <drag-button-component
-                target=".popup"
-                icon="fa-solid fa-grip-vertical"
-                title="Move popup"
-            ></drag-button-component>
-            <button-component
-                data-close
-                icon="fa-solid fa-xmark"
-                title="Close"
-            ></button-component>
-        </div>
-        <div class="popup__body"></div>
-    `;
-    popup
-        .querySelector('[data-close]')!
-        .addEventListener('click', () => (popup.hidden = true));
-
-    return { popup, body: popup.querySelector<HTMLElement>('.popup__body')! };
-};
-
-/**
  * Adds a popup to the shell's `manual` container, to show where the map was
- * clicked. The same popup is reused: clearing `translate` forgets where the
- * user dragged it to the last time.
+ * clicked. The same popup is reused: it moves to each new click, and the user
+ * can drag it by the handle in its header.
  */
 const createClickPopup = (shell: MapUIShell): ClickPopup => {
-    const { popup, body } = createPopupElement();
+    const popup = new Popup();
+    popup.label = 'Clicked point';
+    popup.movable = true;
+
+    const body = document.createElement('div');
+    popup.content = body;
     shell.addContent(popup, 'manual');
 
     return {
         show(text, clientX, clientY) {
             body.textContent = text;
-
-            const container = shell.elems.manual.getBoundingClientRect();
-
-            popup.style.translate = '';
-            popup.hidden = false;
-            // Keep the popup inside the container even when the click is near an edge.
-            popup.style.left = `${Math.max(0, Math.min(clientX - container.left, container.width - popup.offsetWidth))}px`;
-            popup.style.top = `${Math.max(0, Math.min(clientY - container.top, container.height - popup.offsetHeight))}px`;
+            popup.showAt(clientX, clientY);
         },
     };
 };

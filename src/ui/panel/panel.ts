@@ -2,6 +2,7 @@ import './panel.css';
 import * as PanelConstants from './panel.constants';
 import type { PanelElements, PanelOpenChangeDetail } from './panel.types';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 
 const css = PanelConstants.CSS_CLASSES;
@@ -28,8 +29,13 @@ const css = PanelConstants.CSS_CLASSES;
  * - `label` attribute: the header text, also the panel's accessible name.
  * - Children of the host go into the panel when it renders. `content`
  *   replaces the panel content and `addContent()` appends to it.
+ * - Header actions: a child with `slot="actions"`, or `addContent(node,
+ *   'actions')`, goes in the header, before the close button. Use it for
+ *   small icon buttons.
  * - The close button and Escape close it. Every change of state dispatches a
  *   bubbling `openchange` event with `{ open }` as detail.
+ * - `closable="false"` removes the close button and ignores Escape, for a
+ *   panel only the application opens and closes (`open` still works).
  *
  * CSS variables on the host: `--panel-width`, `--panel-content-max-height`,
  * `--panel-padding`, `--panel-background`, `--panel-color`,
@@ -37,7 +43,7 @@ const css = PanelConstants.CSS_CLASSES;
  */
 class Panel extends WebComponent<PanelElements> {
     static readonly tagName: string = PanelConstants.tagName;
-    static readonly rootClass: string = css.root;
+    static readonly rootClass: RootClasses = css.root;
 
     static get observedAttributes(): string[] {
         return [...PanelConstants.OBSERVED_ATTRIBUTES];
@@ -61,6 +67,18 @@ class Panel extends WebComponent<PanelElements> {
         this.setAttribute('label', value);
     }
 
+    /**
+     * Whether the user can close it (the close button and Escape). It is
+     * `true` unless the attribute is `closable="false"`.
+     */
+    get closable(): boolean {
+        return this.getAttribute('closable') !== 'false';
+    }
+
+    set closable(value: boolean) {
+        this.setAttribute('closable', String(value));
+    }
+
     /** Replaces the panel content. */
     set content(value: HTMLElement) {
         this.whenRendered(() => this.elems.content.replaceChildren(value));
@@ -80,6 +98,7 @@ class Panel extends WebComponent<PanelElements> {
             if (
                 event.key === 'Escape' &&
                 this.open &&
+                this.closable &&
                 !event.defaultPrevented
             ) {
                 this.open = false;
@@ -120,6 +139,7 @@ class Panel extends WebComponent<PanelElements> {
             <div class="${css.body}" role="region" data-elem="body">
                 <div class="${css.header}">
                     <span class="${css.label}" data-elem="label"></span>
+                    <span class="${css.actions}" data-elem="actions" data-slot="actions"></span>
                     <${Button.tagName} class="${css.close}" icon="fa-solid fa-xmark" title="Close" data-elem="close"></${Button.tagName}>
                 </div>
                 <div class="${css.content}" data-elem="content" data-slot></div>

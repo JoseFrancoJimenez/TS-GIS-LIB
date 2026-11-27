@@ -67,6 +67,33 @@ describe('Panel', () => {
         expect(panel.elems.body.contains(child)).toBe(true);
     });
 
+    describe('header actions', () => {
+        it('puts a child with slot="actions" in the header, before the close button', () => {
+            const panel = new Panel();
+            const action = document.createElement('button');
+            action.slot = 'actions';
+            panel.append(action);
+            document.body.append(panel);
+
+            const { actions, close, content } = panel.elems;
+            expect(actions.contains(action)).toBe(true);
+            expect(content.contains(action)).toBe(false);
+            expect(
+                actions.compareDocumentPosition(close) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        });
+
+        it('appends to the header with addContent(node, "actions")', () => {
+            const panel = create();
+            const action = document.createElement('button');
+
+            panel.addContent(action, 'actions');
+
+            expect(panel.elems.actions.contains(action)).toBe(true);
+        });
+    });
+
     describe('content', () => {
         it('replaces the content once rendered', () => {
             const panel = create();
@@ -98,6 +125,32 @@ describe('Panel', () => {
             document.body.append(panel);
 
             expect([...panel.elems.content.children]).toEqual([content]);
+        });
+    });
+
+    describe('closable', () => {
+        it('is closable unless the attribute says "false"', () => {
+            const panel = create();
+            expect(panel.closable).toBe(true);
+
+            panel.closable = false;
+            expect(panel.getAttribute('closable')).toBe('false');
+            expect(panel.closable).toBe(false);
+
+            panel.closable = true;
+            expect(panel.closable).toBe(true);
+        });
+
+        it('ignores Escape when it is not closable, but open still works', () => {
+            const panel = create({ open: '', closable: 'false' });
+
+            const event = press(panel, 'Escape');
+
+            expect(panel.open).toBe(true);
+            expect(event.defaultPrevented).toBe(false);
+
+            panel.open = false;
+            expect(panel.open).toBe(false);
         });
     });
 

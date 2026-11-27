@@ -1,0 +1,99 @@
+popup-component:not(:defined) {
+    display: none;
+}
+
+/* Layout and look defaults, at zero specificity, so a consumer class wins
+   whatever the order of the stylesheets. The variables are the panel's: a
+   popup is a panel with a compact header band and tighter content. */
+:where(.popup-component) {
+    display: block;
+    width: max-content;
+    min-width: var(--popup-min-width, 10rem);
+    max-width: var(--popup-max-width, min(22rem, calc(100vw - 1rem)));
+
+    --panel-radius: 10px;
+    --panel-shadow:
+        0 1px 2px rgb(15 23 42 / 0.08), 0 10px 28px rgb(15 23 42 / 0.18);
+    --panel-header-padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+    --panel-header-background: color-mix(
+        in srgb,
+        var(--panel-color, #1f2933) 5%,
+        var(--panel-background, #ffffff)
+    );
+    --panel-header-divider: 1px solid
+        color-mix(in srgb, var(--panel-color, #1f2933) 10%, transparent);
+    --panel-content-margin: 0.75rem;
+}
+
+.popup-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       --popup-min-width  narrowest the popup gets (default: 10rem)
+       --popup-max-width  widest the popup grows before its text wraps
+       --popup-z-index    stacking order (default: 1000)
+       The panel variables (--panel-width, --panel-background, ...) set on the
+       host also reach the panel inside.
+    ── */
+    position: fixed;
+    z-index: var(--popup-z-index, 1000);
+    pointer-events: auto;
+
+    &:not([open]) {
+        display: none;
+    }
+
+    /* Fades in. Only the opacity changes: the size stays the real one, which
+       `showAt()` measures to keep the popup inside the window. */
+    &[open] {
+        animation: popup-in 120ms ease-out;
+    }
+
+    /* While it is dragged, it lifts off the map. */
+    &.dragging {
+        --panel-shadow:
+            0 2px 4px rgb(15 23 42 / 0.12), 0 14px 32px rgb(15 23 42 / 0.28);
+    }
+
+    /* The header is only as tall as its buttons. */
+    .popup__panel .panel__header {
+        min-height: 0;
+    }
+
+    /* A small, quiet title: the content is what matters. */
+    .panel__label {
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--panel-color, #1f2933) 70%, transparent);
+    }
+
+    .panel__content {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* The close and drag buttons: small and square, quiet until pointed at.
+       One more class than the panel's own rule, which loads after this one. */
+    .popup__panel .panel__close,
+    .popup__panel .panel__actions > * {
+        --button-component-padding: 0;
+        --button-component-min-width: 1.75rem;
+        --button-component-min-height: 1.75rem;
+        color: color-mix(in srgb, var(--panel-color, #1f2933) 60%, transparent);
+        transition: color 0.15s ease;
+
+        &:hover {
+            color: var(--panel-color, #1f2933);
+        }
+    }
+}
+
+@keyframes popup-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .popup-component[open] {
+        animation: none;
+    }
+}

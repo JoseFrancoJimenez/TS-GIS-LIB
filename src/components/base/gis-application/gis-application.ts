@@ -1,6 +1,7 @@
 import './gis-application.css';
 import * as AppConstants from './gis-application.constants';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { LibMap } from '@/components/mapping/map.types';
 
 const css = AppConstants.CSS_CLASSES;
@@ -90,7 +91,7 @@ class GISApplication<
     #widgets: W | null = null;
 
     static readonly tagName: string = AppConstants.tagName;
-    static readonly rootClass: string = css.root;
+    static readonly rootClass: RootClasses = css.root;
 
     /**
      * Map of named elements flagged with `data-app-widget`, populated by `render()`.

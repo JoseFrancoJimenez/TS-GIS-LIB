@@ -25,13 +25,15 @@ abstract class BaseLibMap extends Evented {
      * Any previous mount is released first.
      *
      * @param target - A host element, a shell, or a CSS selector resolving to one
-     * @throws Error if a selector matches no element, or the host is not attached to the DOM
+     * @throws Error if a selector matches no element, or the host (or shell) is not attached to the DOM
      */
     mount(target: string | HTMLElement): void {
         const host = this.#resolveTarget(target);
         if (!host.isConnected) {
             throw new Error(
-                'Map host must be attached to the DOM before mount().'
+                host instanceof MapUIShell.MapUIShell
+                    ? 'The MapUIShell renders when it is attached to the DOM: attach it before mount().'
+                    : 'Map host must be attached to the DOM before mount().'
             );
         }
         this.unmount();

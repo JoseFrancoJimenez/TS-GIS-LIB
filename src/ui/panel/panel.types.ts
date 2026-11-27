@@ -10,6 +10,7 @@ type PanelOpenChangeDetail = { open: boolean };
 interface PanelElements extends ElemsRecord {
     body: HTMLElement;
     label: HTMLElement;
+    actions: HTMLElement;
     close: HTMLElement;
     content: HTMLElement;
 }

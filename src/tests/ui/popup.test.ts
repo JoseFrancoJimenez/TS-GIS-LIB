@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Popup } from '@/ui/popup/popup';
+
+const create = (attrs: Record<string, string> = {}): Popup => {
+    const element = new Popup();
+    for (const [name, value] of Object.entries(attrs)) {
+        element.setAttribute(name, value);
+    }
+    return document.body.appendChild(element);
+};
+
+/** jsdom has no layout: give the popup a size to place. */
+const sizeOf = (popup: Popup, width: number, height: number): void => {
+    popup.getBoundingClientRect = () =>
+        ({ width, height }) as unknown as DOMRect;
+};
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+describe('Popup', () => {
+    it('holds a panel and passes it label, open and closable', () => {
+        const popup = create({ label: 'Point', open: '' });
+        const { panel } = popup.elems;
+
+        expect(popup.classList.contains('popup-component')).toBe(true);
+        expect(panel.label).toBe('Point');
+        expect(panel.open).toBe(true);
+        expect(panel.closable).toBe(true);
+
+        popup.label = 'Place';
+        popup.closable = false;
+        expect(panel.label).toBe('Place');
+        expect(panel.closable).toBe(false);
+    });
+
+    it('is not a panel for the code that looks for panels', () => {
+        const popup = create();
+
+        expect(popup.elems.panel.tagName.toLowerCase()).toBe('panel-component');
+        expect(popup.classList.contains('panel-component')).toBe(false);
+    });
+
+    it('moves the host children into the panel content', () => {
+        const popup = new Popup();
+        const child = document.createElement('p');
+        popup.append(child);
+        document.body.append(popup);
+
+        expect(popup.elems.panel.elems.content.contains(child)).toBe(true);
+        expect(popup.querySelectorAll('panel-component')).toHaveLength(1);
+    });
+
+    it('replaces and appends content, also before it is connected', () => {
+        const popup = new Popup();
+        const first = document.createElement('div');
+        const second = document.createElement('div');
+        const third = document.createElement('div');
+
+        popup.content = first;
+        popup.addContent(second);
+        document.body.append(popup);
+        popup.addContent(third);
+
+        const { content } = popup.elems.panel.elems;
+        expect([...content.children]).toEqual([first, second, third]);
+
+        const replacement = document.createElement('div');
+        popup.content = replacement;
+        expect([...content.children]).toEqual([replacement]);
+    });
+
+    describe('open state', () => {
+        it('opens and closes the panel with the popup', () => {
+            const popup = create();
+            expect(popup.open).toBe(false);
+
+            popup.open = true;
+            expect(popup.elems.panel.open).toBe(true);
+
+            popup.toggle();
+            expect(popup.open).toBe(false);
+            expect(popup.elems.panel.open).toBe(false);
+        });
+
+        it('dispatches openchange from the popup, once per change', () => {
+            const popup = create();
+            const onChange = vi.fn();
+            document.body.addEventListener('openchange', onChange);
+
+            popup.open = true;
+            popup.open = true;
+            popup.open = false;
+
+            expect(onChange).toHaveBeenCalledTimes(2);
+            expect(onChange.mock.calls[0][0].target).toBe(popup);
+            expect(onChange.mock.calls[0][0].detail).toEqual({ open: true });
+            expect(onChange.mock.calls[1][0].detail).toEqual({ open: false });
+        });
+
+        it('follows the panel when the user closes it', () => {
+            const popup = create({ open: '' });
+            const onChange = vi.fn();
+            document.body.addEventListener('openchange', onChange);
+
+            popup.elems.panel.elems.close.click();
+
+            expect(popup.open).toBe(false);
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(onChange.mock.calls[0][0].target).toBe(popup);
+        });
+
+        it('does not announce the open attribute it starts with twice', () => {
+            const onChange = vi.fn();
+            document.body.addEventListener('openchange', onChange);
+
+            create({ open: '' });
+
+            const targets = onChange.mock.calls.map(
+                ([event]) => (event.target as HTMLElement).localName
+            );
+            expect(targets.every((name) => name === 'popup-component')).toBe(
+                true
+            );
+        });
+    });
+
+    describe('movable', () => {
+        const handleOf = (popup: Popup): HTMLElement | null =>
+            popup.elems.panel.elems.actions.querySelector(
+                'drag-button-component'
+            );
+
+        it('has no handle unless it is movable', () => {
+            const popup = create();
+
+            expect(popup.movable).toBe(false);
+            expect(handleOf(popup)).toBeNull();
+        });
+
+        it('puts a handle in the header, before the close button', () => {
+            const popup = create({ movable: '' });
+            const handle = handleOf(popup) as HTMLElement;
+            const { actions, close } = popup.elems.panel.elems;
+
+            expect(popup.movable).toBe(true);
+            expect(handle.getAttribute('target')).toBe('.popup-component');
+            expect(handle.getAttribute('title')).toBe('Move');
+            expect(
+                actions.compareDocumentPosition(close) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        });
+
+        it('adds and removes the handle with the attribute', () => {
+            const popup = create();
+
+            popup.movable = true;
+            expect(
+                popup.querySelectorAll('drag-button-component')
+            ).toHaveLength(1);
+
+            popup.movable = true;
+            expect(
+                popup.querySelectorAll('drag-button-component')
+            ).toHaveLength(1);
+
+            popup.movable = false;
+            expect(handleOf(popup)).toBeNull();
+        });
+
+        it('moves the popup with the handle, and showAt forgets the move', () => {
+            const popup = create({ movable: '' });
+            sizeOf(popup, 200, 100);
+            popup.showAt(100, 100);
+            popup.style.translate = '30px 40px';
+
+            popup.showAt(300, 200);
+
+            expect(popup.style.translate).toBe('');
+        });
+    });
+
+    describe('showAt', () => {
+        it('opens the popup below and to the right of the point', () => {
+            const popup = create();
+            sizeOf(popup, 200, 100);
+
+            popup.showAt(300, 200);
+
+            expect(popup.open).toBe(true);
+            expect(popup.style.left).toBe('300px');
+            expect(popup.style.top).toBe('200px');
+        });
+
+        it('goes to the other side of the point where there is no room', () => {
+            const popup = create();
+            sizeOf(popup, 200, 100);
+            const { innerWidth, innerHeight } = window;
+
+            popup.showAt(innerWidth - 50, innerHeight - 30);
+
+            // The point, minus the size and the 8px of padding.
+            expect(popup.style.left).toBe(`${innerWidth - 50 - 200 - 8}px`);
+            expect(popup.style.top).toBe(`${innerHeight - 30 - 100 - 8}px`);
+        });
+
+        it('keeps 8px from the edges of the viewport', () => {
+            const popup = create();
+            sizeOf(popup, 200, 100);
+
+            popup.showAt(-40, 2);
+
+            expect(popup.style.left).toBe('8px');
+            expect(popup.style.top).toBe('8px');
+        });
+
+        it('keeps the top-left corner visible when it does not fit', () => {
+            const popup = create();
+            sizeOf(popup, window.innerWidth + 500, window.innerHeight + 500);
+
+            popup.showAt(100, 100);
+
+            expect(popup.style.left).toBe('8px');
+            expect(popup.style.top).toBe('8px');
+        });
+    });
+});
