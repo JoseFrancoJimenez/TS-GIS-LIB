@@ -53,6 +53,26 @@ class PlainComponent extends WebComponent {
 customElements.define('wc-slot-component', SlotComponent);
 customElements.define('wc-plain-component', PlainComponent);
 
+/** Sets a root class and records whether it is there in `afterRender()`. */
+class RootedComponent extends WebComponent {
+    static readonly rootClass: string = 'rooted';
+    hadClassInAfterRender = false;
+
+    override afterRender(): void {
+        this.hadClassInAfterRender = this.classList.contains('rooted');
+    }
+
+    override html(): string {
+        return '<div></div>';
+    }
+}
+
+/** Inherits the root class without declaring one. */
+class InheritingComponent extends RootedComponent {}
+
+customElements.define('wc-rooted-component', RootedComponent);
+customElements.define('wc-inheriting-component', InheritingComponent);
+
 const el = (id: string, slot?: string): HTMLElement => {
     const element = document.createElement('p');
     element.id = id;
@@ -285,6 +305,38 @@ describe('WebComponent', () => {
                 expect(warn).toHaveBeenCalledTimes(1);
                 warn.mockRestore();
             });
+        });
+    });
+
+    describe('rootClass', () => {
+        it('adds the class to the host before afterRender() runs', () => {
+            const element = document.body.appendChild(new RootedComponent());
+
+            expect(element.classList.contains('rooted')).toBe(true);
+            expect(element.hadClassInAfterRender).toBe(true);
+        });
+
+        it('is inherited by subclasses', () => {
+            const element = document.body.appendChild(
+                new InheritingComponent()
+            );
+
+            expect(element.classList.contains('rooted')).toBe(true);
+        });
+
+        it('adds no class when the component does not set one', () => {
+            const element = document.body.appendChild(new PlainComponent());
+
+            expect(element.classList.length).toBe(0);
+        });
+
+        it('keeps the classes the host already had', () => {
+            const element = new RootedComponent();
+            element.classList.add('mine');
+
+            document.body.append(element);
+
+            expect([...element.classList]).toEqual(['mine', 'rooted']);
         });
     });
 });

@@ -12,6 +12,11 @@ import { WARNINGS } from './web-component.constants';
  * `elems` is populated, and is the natural place to add host classes, sync
  * attribute state into `elems`, and wire up listeners.
  *
+ * Root class: a subclass sets `static readonly rootClass` and `render()` adds
+ * it to the host, so styles hang off a class and not off the tag name (a
+ * subclass registered under its own tag name is styled the same way). A
+ * subclass that does not set it gets no class.
+ *
  * Slots: elements of the template marked `data-slot` (default slot) or
  * `data-slot="name"` (named slot) receive the host's children. When rendering,
  * every child the host has goes to the slot named by its `slot` attribute, or
@@ -48,6 +53,9 @@ import { WARNINGS } from './web-component.constants';
 class WebComponent<
     T extends Record<string, HTMLElement> = Record<string, HTMLElement>,
 > extends HTMLElement {
+    /** Class added to the host when it renders. Empty adds none. */
+    static readonly rootClass: string = '';
+
     #elems: T | null = null;
     #slots = new Map<string, HTMLElement>();
     #rendered = false;
@@ -143,6 +151,8 @@ class WebComponent<
         this.#elems = this.#extractElems(clone) as T;
         this.#slots = this.#extractSlots(clone);
         this.replaceChildren(clone);
+        const { rootClass } = this.constructor as typeof WebComponent;
+        if (rootClass) this.classList.add(rootClass);
         hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();

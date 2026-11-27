@@ -33,6 +33,7 @@ const css = OverlayConstants.CSS_CLASSES;
  */
 class Overlay extends WebComponent<OverlayElements> {
     static readonly tagName: string = OverlayConstants.tagName;
+    static readonly rootClass: string = css.root;
 
     static get observedAttributes(): string[] {
         return [...OverlayConstants.OBSERVED_ATTRIBUTES];
@@ -68,8 +69,6 @@ class Overlay extends WebComponent<OverlayElements> {
 
     /** Fills the panel and wires the close button and Escape. */
     afterRender(): void {
-        this.classList.add(css.root);
-
         const { close } = this.elems;
         this.#syncLabel();
         close.addEventListener('click', () => (this.open = false));

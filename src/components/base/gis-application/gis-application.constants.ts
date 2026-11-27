@@ -1,7 +1,7 @@
 const tagName = 'gis-application';
 
 const CSS_CLASSES = {
-    host: 'gis-app',
+    root: 'gis-app',
     content: 'gis-app-content',
     map: 'gis-map',
 } as const;

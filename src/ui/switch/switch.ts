@@ -21,6 +21,7 @@ const css = SwitchConstants.CSS_CLASSES;
  */
 class Switch extends WebComponent<SwitchElements> {
     static readonly tagName = SwitchConstants.tagName;
+    static readonly rootClass = css.root;
 
     static get observedAttributes(): string[] {
         return [...SwitchConstants.OBSERVED_ATTRIBUTES];
@@ -36,7 +37,9 @@ class Switch extends WebComponent<SwitchElements> {
 
     // Not observed: label-position is styled entirely by a CSS attribute selector.
     get labelPosition(): SwitchLabelPosition {
-        return this.getAttribute('label-position') === 'start' ? 'start' : 'end';
+        return this.getAttribute('label-position') === 'start'
+            ? 'start'
+            : 'end';
     }
 
     set labelPosition(value: SwitchLabelPosition) {
@@ -60,12 +63,9 @@ class Switch extends WebComponent<SwitchElements> {
     }
 
     /**
-     * Adds the host class and syncs the freshly rendered `elems` with the
-     * current host attributes.
+     * Syncs the freshly rendered `elems` with the current host attributes.
      */
     afterRender(): void {
-        this.classList.add(css.root);
-
         const { control, label } = this.elems;
         control.checked = this.checked;
         control.disabled = this.disabled;

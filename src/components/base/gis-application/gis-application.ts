@@ -90,6 +90,7 @@ class GISApplication<
     #widgets: W | null = null;
 
     static readonly tagName: string = AppConstants.tagName;
+    static readonly rootClass: string = css.root;
 
     /**
      * Map of named elements flagged with `data-app-widget`, populated by `render()`.
@@ -104,13 +105,9 @@ class GISApplication<
     }
 
     /**
-     * Adds the host class and derives `widgets` from the `elems` populated by `render()`.
+     * Derives `widgets` from the `elems` populated by `render()`.
      */
     afterRender(): void {
-        // Styles hang off a class, not the tag, so subclasses registered under
-        // their own tag name are laid out the same way.
-        this.classList.add(css.host);
-
         const widgets: AppWidgetsRecord = {};
         for (const [name, element] of Object.entries(this.elems)) {
             if (element.hasAttribute('data-app-widget')) {

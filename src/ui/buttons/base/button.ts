@@ -24,6 +24,7 @@ class Button<
     E extends ButtonElements = ButtonElements,
 > extends WebComponent<E> {
     static readonly tagName: string = ButtonConstants.tagName;
+    static readonly rootClass: string = css.root;
 
     static get observedAttributes(): string[] {
         return [...ButtonConstants.OBSERVED_ATTRIBUTES];
@@ -68,12 +69,9 @@ class Button<
     }
 
     /**
-     * Adds the host class and syncs the freshly rendered `elems` with the
-     * current host attributes.
+     * Syncs the freshly rendered `elems` with the current host attributes.
      */
     afterRender(): void {
-        this.classList.add(css.root);
-
         const { control, label } = this.elems;
         control.disabled = this.disabled;
         label.textContent = this.text;

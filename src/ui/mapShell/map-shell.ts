@@ -11,6 +11,7 @@ const css = MapConstants.CSS_CLASSES;
  */
 class MapUIShell extends WebComponent<MapUIShellElements> {
     static readonly tagName = MapConstants.tagName;
+    static readonly rootClass = css.root;
 
     /**
      * Element the map canvas renders into.
@@ -19,11 +20,6 @@ class MapUIShell extends WebComponent<MapUIShellElements> {
      */
     get mapContainer(): HTMLElement {
         return this.elems.map;
-    }
-
-    /** Adds the host class. */
-    afterRender(): void {
-        this.classList.add(css.root);
     }
 
     /**
