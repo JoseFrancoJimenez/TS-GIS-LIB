@@ -1,0 +1,88 @@
+button-component:not(:defined),
+toggle-button-component:not(:defined),
+disclosure-button-component:not(:defined) {
+    visibility: hidden;
+}
+
+.button-component {
+    display: inline-block;
+
+    .button__element {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--button-component-gap, 6px);
+        padding: var(--button-component-padding, 0.45em 0.9em);
+        border: 1px solid
+            var(
+                --button-component-border-color,
+                color-mix(in srgb, currentColor 25%, transparent)
+            );
+        border-radius: var(--button-component-radius, 6px);
+        background: var(
+            --button-component-background,
+            color-mix(in srgb, currentColor 6%, transparent)
+        );
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        transition:
+            background-color 0.15s ease,
+            border-color 0.15s ease,
+            box-shadow 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background: var(
+                --button-component-hover-background,
+                color-mix(in srgb, currentColor 12%, transparent)
+            );
+        }
+
+        &:active:not(:disabled) {
+            background: var(
+                --button-component-active-background,
+                color-mix(in srgb, currentColor 18%, transparent)
+            );
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: var(--button-component-disabled-opacity, 0.5);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--ui-focus-ring, #5b8af5);
+            outline-offset: 2px;
+        }
+
+        &[aria-expanded='true'],
+        &[aria-pressed='true'] {
+            border-color: var(--ui-focus-ring, #5b8af5);
+            background: var(
+                --button-component-selected-background,
+                color-mix(
+                    in srgb,
+                    var(--ui-focus-ring, #5b8af5) 18%,
+                    transparent
+                )
+            );
+        }
+    }
+
+    .button__icon {
+        order: 0;
+    }
+
+    .button__label {
+        order: 1;
+    }
+
+    &[icon-position='end'] .button__icon {
+        order: 2;
+    }
+}
+
+.button__icon:empty,
+.button__label:empty {
+    display: none;
+}

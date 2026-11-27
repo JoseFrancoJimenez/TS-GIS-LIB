@@ -1,0 +1,226 @@
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
+import '@fortawesome/fontawesome-free/css/solid.min.css';
+import '@/ui/buttons';
+import '@/ui/switch';
+import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
+import type { Switch } from '@/ui/switch';
+
+type Attrs = Record<string, string>;
+type Variant = { label: string; attrs: Attrs };
+
+const log = document.getElementById('log')!;
+
+const write = (message: string): void => {
+    const line = document.createElement('div');
+    line.textContent = message;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+};
+
+/** Every way the content of a button can be configured. */
+const CONTENTS: Variant[] = [
+    { label: 'Text only', attrs: { text: 'Text' } },
+    {
+        label: 'Icon only',
+        attrs: { icon: 'demo-icon-layers', title: 'Layers' },
+    },
+    {
+        label: 'Icon + text (start)',
+        attrs: { text: 'Save', icon: 'demo-icon-save' },
+    },
+    {
+        label: 'Icon + text (end)',
+        attrs: { text: 'Next', icon: 'demo-icon-next', 'icon-position': 'end' },
+    },
+];
+
+/** Every way the content of a switch can be configured. */
+const SWITCH_CONTENTS: Variant[] = [
+    { label: 'Label at the end (default)', attrs: { text: 'Label' } },
+    {
+        label: 'Label at the start',
+        attrs: { text: 'Label', 'label-position': 'start' },
+    },
+    { label: 'No visible text', attrs: { title: 'No visible text' } },
+];
+
+const DISABLED: Attrs = { disabled: '' };
+
+const BUTTON_STATES: Variant[] = [
+    { label: 'Enabled', attrs: {} },
+    { label: 'Disabled', attrs: DISABLED },
+];
+
+const SWITCH_STATES: Variant[] = [
+    { label: 'Off', attrs: {} },
+    { label: 'On', attrs: { checked: '' } },
+    { label: 'Off, disabled', attrs: DISABLED },
+    { label: 'On, disabled', attrs: { checked: '', ...DISABLED } },
+];
+
+const TOGGLE_STATES: Variant[] = [
+    { label: 'Off', attrs: {} },
+    { label: 'On', attrs: { pressed: '' } },
+    { label: 'Off, disabled', attrs: DISABLED },
+    { label: 'On, disabled', attrs: { pressed: '', ...DISABLED } },
+];
+
+const DISCLOSURE_STATES: Variant[] = [
+    { label: 'Collapsed', attrs: { 'aria-expanded': 'false' } },
+    { label: 'Expanded', attrs: { 'aria-expanded': 'true' } },
+    {
+        label: 'Collapsed, disabled',
+        attrs: { 'aria-expanded': 'false', ...DISABLED },
+    },
+    {
+        label: 'Expanded, disabled',
+        attrs: { 'aria-expanded': 'true', ...DISABLED },
+    },
+];
+
+const DRAG_STATES: Variant[] = BUTTON_STATES;
+
+/** The drag button has no default icon or title: each one is given explicitly. */
+const DRAG_CONTENTS: Variant[] = [
+    {
+        label: 'Grip icon (Font Awesome)',
+        attrs: { icon: 'fa-solid fa-grip-vertical', title: 'Move' },
+    },
+    ...CONTENTS,
+];
+
+/** What a cell holds next to its button. */
+type Companion = 'none' | 'panel' | 'card';
+
+let panelCount = 0;
+
+const create = (tag: string, attrs: Attrs): HTMLElement => {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(attrs)) {
+        element.setAttribute(name, value);
+    }
+    return element;
+};
+
+/**
+ * One cell: the button, plus what it works with. A disclosure button gets the
+ * panel it controls; a drag button gets a card to move, inside a fixed-size
+ * slot so the table keeps its shape when the card is dragged away.
+ */
+const createCell = (
+    tag: string,
+    attrs: Attrs,
+    companion: Companion
+): HTMLTableCellElement => {
+    const cell = document.createElement('td');
+
+    if (companion === 'panel') {
+        const id = `panel-${++panelCount}`;
+        const panel = create('div', { id, class: 'panel' });
+        panel.textContent = 'Panel content';
+        // The panel goes into the DOM before the button so the button finds it
+        // when it renders.
+        cell.append(panel);
+        attrs = { ...attrs, 'aria-controls': id };
+        cell.prepend(create(tag, attrs));
+    } else if (companion === 'card') {
+        const card = create('div', { class: 'card' });
+        card.append(create(tag, attrs), 'Drag me');
+        const slot = create('div', { class: 'slot' });
+        slot.append(card);
+        cell.append(slot);
+    } else {
+        cell.append(create(tag, attrs));
+    }
+
+    return cell;
+};
+
+/**
+ * Builds a table with one button for every content (rows) × state (columns)
+ * combination. The table is filled while detached and attached at the end, so
+ * every button is connected after its panel exists.
+ */
+const buildMatrix = (
+    containerId: string,
+    tag: string,
+    states: Variant[],
+    contents: Variant[] = CONTENTS,
+    companion: Companion = 'none'
+): void => {
+    const table = document.createElement('table');
+    table.className = 'matrix';
+
+    const head = table.createTHead().insertRow();
+    head.append(document.createElement('th'));
+    for (const state of states) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = state.label;
+        head.append(th);
+    }
+
+    const body = table.createTBody();
+    for (const content of contents) {
+        const row = body.insertRow();
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = content.label;
+        row.append(th);
+
+        for (const state of states) {
+            row.append(
+                createCell(tag, { ...content.attrs, ...state.attrs }, companion)
+            );
+        }
+    }
+
+    document.getElementById(containerId)!.append(table);
+};
+
+buildMatrix('button-matrix', 'button-component', BUTTON_STATES);
+buildMatrix('toggle-matrix', 'toggle-button-component', TOGGLE_STATES);
+buildMatrix(
+    'disclosure-matrix',
+    'disclosure-button-component',
+    DISCLOSURE_STATES,
+    CONTENTS,
+    'panel'
+);
+buildMatrix(
+    'drag-matrix',
+    'drag-button-component',
+    DRAG_STATES,
+    DRAG_CONTENTS,
+    'card'
+);
+buildMatrix(
+    'switch-matrix',
+    'switch-component',
+    SWITCH_STATES,
+    SWITCH_CONTENTS
+);
+
+// One delegated listener: `change` bubbles from every toggle, disclosure and switch.
+document.addEventListener('change', (event) => {
+    const target = event.target;
+    const name = (target as HTMLElement).getAttribute?.('text') ?? 'icon only';
+
+    // The switch's change comes from its inner input, so look for the host.
+    const switchHost =
+        target instanceof Element
+            ? target.closest<Switch>('switch-component')
+            : null;
+
+    if (switchHost) {
+        const label = switchHost.getAttribute('text') ?? switchHost.title;
+        write(`switch "${label}": checked=${switchHost.checked}`);
+    } else if (target instanceof ToggleButton) {
+        write(`toggle "${name}": pressed=${target.pressed}`);
+    } else if (target instanceof DisclosureButton) {
+        write(`disclosure "${name}": expanded=${target.expanded}`);
+    } else if (target instanceof DragButton && event instanceof CustomEvent) {
+        const { left, top } = event.detail;
+        write(`drag "${name}": left=${left}, top=${top}`);
+    }
+});

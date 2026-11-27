@@ -1,0 +1,289 @@
+import {
+    Map as OLMap,
+    Layer,
+    unByKey,
+    VectorSource,
+    type EventsKey,
+} from './olImports.ts';
+
+import { Evented } from '@/components';
+
+const START = ['tileloadstart', 'imageloadstart', 'featuresloadstart'];
+const END = ['tileloadend', 'imageloadend', 'featuresloadend'];
+const ERROR = ['tileloaderror', 'imageloaderror', 'featuresloaderror'];
+const CLEAR = ['clear'];
+
+const FULL_EXTENT = [-Infinity, -Infinity, Infinity, Infinity];
+const LOAD_TIMEOUT_MS = 60000;
+
+// Event type for layer events that can be tracked for busy/idle state
+type MultiEventTarget = {
+    on(types: string[], fn: () => void): EventsKey[];
+};
+// helper function to subscribe to multiple events on a target and return the OL event keys
+const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
+    (target as MultiEventTarget).on(types, fn);
+
+/*
+ * Tracks the loading state of layers on an OpenLayers map
+ */
+class LayerStateTracker extends Evented {
+    #map: OLMap;
+    #pending = 0;
+    #layersBusy = false;
+    #idleTimer?: ReturnType<typeof setTimeout>;
+    #olLayerListeners = new Map<Layer, EventsKey[]>();
+    #loadingLayers = new Map<Layer, Promise<void>>();
+    #loadedLayers = new Set<Layer>();
+    #trackedLoads = new Map<
+        Layer,
+        { count: number; timer: ReturnType<typeof setTimeout> }
+    >();
+
+    constructor(map: OLMap) {
+        super();
+        this.#map = map;
+    }
+
+    /**
+     * Tracks source loading events for a layer.
+     * @param layer The layer whose source should be tracked.
+     * @param timeout Timeout in milliseconds for an active load cycle.
+     */
+    track(layer: Layer, timeout = LOAD_TIMEOUT_MS): void {
+        if (this.#olLayerListeners.has(layer)) return;
+
+        const source = layer.getSource();
+        if (!source) return;
+        source.set('loadTimeoutMs', timeout);
+
+        this.#olLayerListeners.set(layer, [
+            ...onAny(source, START, () => {
+                this.#setPending(1);
+
+                const trackedLoads = this.#trackedLoads.get(layer);
+                if (trackedLoads) {
+                    trackedLoads.count++;
+                } else {
+                    const timer = this.#scheduleLoadTimeout(
+                        layer,
+                        source,
+                        timeout,
+                        () => {
+                            const activeLoads = this.#trackedLoads.get(layer);
+                            if (!activeLoads || activeLoads.timer !== timer)
+                                return false;
+
+                            this.#trackedLoads.delete(layer);
+                            this.#setPending(-activeLoads.count);
+                            return true;
+                        }
+                    );
+                    this.#trackedLoads.set(layer, { count: 1, timer });
+                }
+            }),
+            ...onAny(source, END, () => {
+                this.#finishTrackedLoad(layer);
+                this.#loadedLayers.add(layer);
+                this.emit('layerLoadSuccess', { layer });
+            }),
+            ...onAny(source, ERROR, () => {
+                this.#finishTrackedLoad(layer);
+                this.emit('layerLoadError', { layer });
+            }),
+            ...onAny(source, CLEAR, () => {
+                this.#clearTrackedLoads(layer);
+                this.invalidate(layer);
+            }),
+        ]);
+    }
+
+    #finishTrackedLoad(layer: Layer, count = 1): void {
+        const trackedLoads = this.#trackedLoads.get(layer);
+        if (!trackedLoads) return;
+
+        trackedLoads.count -= count;
+        this.#setPending(-count);
+
+        if (trackedLoads.count > 0) return;
+
+        clearTimeout(trackedLoads.timer);
+        this.#trackedLoads.delete(layer);
+    }
+
+    #clearTrackedLoads(layer: Layer): void {
+        const trackedLoads = this.#trackedLoads.get(layer);
+        if (trackedLoads) this.#finishTrackedLoad(layer, trackedLoads.count);
+    }
+
+    #scheduleLoadTimeout(
+        layer: Layer,
+        source: NonNullable<ReturnType<Layer['getSource']>>,
+        timeout: number,
+        onTimeout: (error: Error) => boolean,
+        reportError = true
+    ): ReturnType<typeof setTimeout> {
+        return setTimeout(() => {
+            const error = new Error('Layer failed to load');
+            if (!onTimeout(error)) return;
+
+            const abortLoad = source.get('abortLoad');
+            if (typeof abortLoad === 'function') abortLoad();
+            if (reportError) this.emit('layerLoadError', { layer, error });
+        }, timeout);
+    }
+
+    /*
+     * Stops tracking the loading state of a layer, unsubscribing from its source events.
+     */
+    untrack(layer: Layer): void {
+        unByKey(this.#olLayerListeners.get(layer) ?? []);
+        this.#olLayerListeners.delete(layer);
+        this.#clearTrackedLoads(layer);
+        this.invalidate(layer);
+    }
+
+    /*
+     * Marks a layer as loaded without waiting for its source events.
+     * This can be used for layers that are known to be loaded immediately.
+     * Or when we add features to a vector layer programmatically and want to mark it as loaded.
+     */
+    markLoaded(layer: Layer): void {
+        this.#loadedLayers.add(layer);
+    }
+
+    /*
+     * Updates the pending request count and emits busy/idle events as needed.
+     * A positive delta indicates a new pending request, while a negative delta indicates a completed request.
+     */
+    #setPending(delta: number): void {
+        this.#pending = Math.max(0, this.#pending + delta);
+        clearTimeout(this.#idleTimer);
+
+        // if there are pending requests, emit busy event if not already busy
+        if (this.#pending > 0) {
+            if (!this.#layersBusy) {
+                this.#layersBusy = true;
+
+                this.emit('busy', {
+                    description: 'Map is busy',
+                    details: null,
+                });
+            }
+            return;
+        }
+
+        // Keep the busy state long enough for the loading indicator to become visible.
+        if (this.#layersBusy) {
+            this.#idleTimer = setTimeout(() => {
+                this.#layersBusy = false;
+
+                this.emit('idle', {
+                    description: 'Map is idle',
+                    details: null,
+                });
+            });
+        }
+    }
+
+    /*
+     * Marks a layer as no longer loading, removing it from the loaded and loading sets.
+     */
+    invalidate(layer: Layer): void {
+        this.#loadedLayers.delete(layer);
+        this.#loadingLayers.delete(layer);
+    }
+
+    /*
+     * Cleans up all tracked layers and their event listeners.
+     */
+    dispose(): void {
+        for (const keys of this.#olLayerListeners.values()) unByKey(keys);
+        this.#olLayerListeners.clear();
+        for (const trackedLoads of this.#trackedLoads.values()) {
+            clearTimeout(trackedLoads.timer);
+        }
+        this.#trackedLoads.clear();
+        this.#loadingLayers.clear();
+        this.#loadedLayers.clear();
+        clearTimeout(this.#idleTimer);
+    }
+
+    /*
+     * Loads a layer, returning a promise that resolves when the layer is loaded.
+     * If the layer is already loaded, the promise resolves immediately.
+     * If the layer is already loading, the existing promise is returned.
+     */
+    loadLayer(layer: Layer): Promise<void> {
+        const cached = this.#loadingLayers.get(layer);
+        if (cached) return cached;
+
+        const promise = this.#doLoad(layer).catch((err) => {
+            this.#loadingLayers.delete(layer);
+            throw err;
+        });
+
+        this.#loadingLayers.set(layer, promise);
+        return promise;
+    }
+
+    /*
+     * Internal method to load a layer, subscribing to its source events and resolving when the layer is loaded.
+     * If the layer is not a vector layer, it resolves immediately.
+     * If the layer is already loaded, it resolves immediately.
+     */
+    #doLoad(layer: Layer, timeout = LOAD_TIMEOUT_MS): Promise<void> {
+        const source = layer.getSource();
+        if (!(source instanceof VectorSource)) return Promise.resolve();
+        if (this.#loadedLayers.has(layer)) return Promise.resolve();
+        if (!this.#olLayerListeners.has(layer)) {
+            source.set('loadTimeoutMs', timeout);
+        }
+
+        return new Promise<void>((resolve, reject) => {
+            let started = false;
+            let settled = false;
+
+            const done = (err?: Error): void => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                unByKey(keys);
+                if (err) return reject(err);
+                this.#loadedLayers.add(layer);
+                resolve();
+            };
+
+            const keys = [
+                ...onAny(source, START, () => {
+                    started = true;
+                }),
+                ...onAny(source, END, () => done()),
+                ...onAny(source, ERROR, () =>
+                    done(new Error('Layer failed to load'))
+                ),
+            ];
+
+            const timer = this.#scheduleLoadTimeout(
+                layer,
+                source,
+                timeout,
+                (error) => {
+                    done(error);
+                    return true;
+                },
+                !this.#olLayerListeners.has(layer)
+            );
+
+            source.loadFeatures(
+                FULL_EXTENT,
+                1,
+                this.#map.getView().getProjection()
+            );
+
+            if (!started) done();
+        });
+    }
+}
+
+export { LayerStateTracker };

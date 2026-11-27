@@ -1,0 +1,91 @@
+switch-component:not(:defined) {
+    visibility: hidden;
+}
+
+.switch-component {
+    display: inline-block;
+
+    .switch__element {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--switch-component-gap, 10px);
+        cursor: pointer;
+    }
+
+    &[label-position='start'] .switch__label {
+        order: -1;
+    }
+
+    .switch__input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .switch__track {
+        position: relative;
+        flex: none;
+        width: var(--switch-component-width, 36px);
+        height: var(--switch-component-height, 20px);
+        border-radius: 999px;
+        background: var(--switch-component-off-background, #b8c2d6);
+        transition: background-color 0.15s ease;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: calc(var(--switch-component-height, 20px) - 4px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--switch-component-thumb-color, #fff);
+            transition: transform 0.15s ease;
+        }
+    }
+
+    .switch__input:checked + .switch__track {
+        background: var(--switch-component-on-background, #5b8af5);
+
+        &::after {
+            transform: translateX(
+                calc(
+                    var(--switch-component-width, 36px) -
+                        var(--switch-component-height, 20px)
+                )
+            );
+        }
+    }
+
+    .switch__element:hover .switch__input:not(:disabled) + .switch__track {
+        filter: brightness(var(--switch-component-hover-brightness, 0.92));
+    }
+
+    .switch__input:focus-visible + .switch__track {
+        outline: 2px solid var(--ui-focus-ring, #5b8af5);
+        outline-offset: 2px;
+    }
+
+    .switch__input:disabled + .switch__track {
+        opacity: var(--switch-component-disabled-opacity, 0.5);
+    }
+
+    .switch__element:has(.switch__input:disabled) {
+        cursor: not-allowed;
+    }
+
+    .switch__label:empty {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .switch__track,
+        .switch__track::after {
+            transition: none;
+        }
+    }
+}

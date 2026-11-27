@@ -1,0 +1,51 @@
+.map-ui-shell {
+    width: 100%;
+    height: 100%;
+    position: relative;
+
+    .map-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    .map-content {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .map-corner {
+        position: absolute;
+        inset: 0.5rem 0.5rem;
+        z-index: 10;
+        display: flex;
+        gap: 0.25rem;
+        pointer-events: none;
+
+        > * {
+            pointer-events: all;
+        }
+    }
+
+    .top-left {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .top-right {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .bottom-left {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+    }
+
+    .bottom-right {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+    }
+}

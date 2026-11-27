@@ -1,0 +1,138 @@
+import './drag-button.css';
+import { Button } from '../base/button';
+import * as DragButtonConstants from './drag-button.constants';
+import {
+    makeDraggable,
+    type Draggable,
+    type Position,
+} from '@/utils/draggable';
+
+const { WARNINGS, KEY_DIRECTIONS } = DragButtonConstants;
+
+/**
+ * Drag button: a handle that moves another element.
+ *
+ * It moves its parent element, or the closest ancestor matching the `target`
+ * selector, and keeps it inside its own parent (the target's container). Drag
+ * it with the pointer, or focus it and use the arrow keys (Shift for bigger
+ * steps). The target moves with CSS `translate`, so it stays in the layout, and
+ * gets the `dragging` class while it is dragged.
+ *
+ * Every move ends with a bubbling `change` event whose `detail` is the
+ * target's new `{ left, top }`. A disabled button does not move anything.
+ *
+ * It has no default icon or title: give it an `icon` and a `title` (or `text`),
+ * so it has a visible shape and an accessible name.
+ *
+ * In development it warns when no target can be found.
+ */
+class DragButton extends Button {
+    static readonly tagName: string = DragButtonConstants.tagName;
+
+    static get observedAttributes(): string[] {
+        return [...DragButtonConstants.OBSERVED_ATTRIBUTES];
+    }
+
+    /** The active dragging behavior; `null` while disabled or without a target. */
+    #draggable: Draggable | null = null;
+
+    /** Selector of the ancestor to move. Empty: the parent element. */
+    get target(): string {
+        return this.getAttribute('target') ?? '';
+    }
+
+    set target(value: string) {
+        this.setAttribute('target', value);
+    }
+
+    /** Adds keyboard moving and starts dragging the target. */
+    afterRender(): void {
+        super.afterRender();
+        this.elems.control.addEventListener('keydown', this.#onKeyDown);
+        this.#bind();
+    }
+
+    /** Rebuilds the dragging behavior when `target` or `disabled` change. */
+    attributeChangedCallback(
+        name: string,
+        oldValue: string | null,
+        newValue: string | null
+    ): void {
+        super.attributeChangedCallback(name, oldValue, newValue);
+        if (name === 'target' || name === 'disabled') this.#bind();
+    }
+
+    /** Moves the target with the arrow keys: `KEY_STEP` px, or more with Shift. */
+    #onKeyDown = (event: KeyboardEvent): void => {
+        const direction = KEY_DIRECTIONS[event.key];
+        const hasShortcutModifier =
+            event.ctrlKey || event.altKey || event.metaKey;
+        if (!direction || hasShortcutModifier) return;
+
+        event.preventDefault();
+        const step = event.shiftKey
+            ? DragButtonConstants.KEY_STEP_LARGE
+            : DragButtonConstants.KEY_STEP;
+        const position = this.#draggable?.moveBy(
+            direction[0] * step,
+            direction[1] * step
+        );
+        if (position) this.#emitChange(position);
+    };
+
+    /** Dispatches a bubbling `change` with the target's new position. */
+    #emitChange(position: Position): void {
+        this.dispatchEvent(
+            new CustomEvent<Position>('change', {
+                bubbles: true,
+                detail: position,
+            })
+        );
+    }
+
+    /** The element to move: the closest ancestor matching `target`, or the parent. */
+    #resolveTarget(): HTMLElement | null {
+        const selector = this.target;
+        if (!selector) return this.parentElement;
+
+        try {
+            return this.parentElement?.closest<HTMLElement>(selector) ?? null;
+        } catch {
+            return null; // Invalid selector.
+        }
+    }
+
+    /**
+     * (Re)creates the dragging behavior for the current target and state.
+     * Does nothing before the first render, or while disabled.
+     */
+    #bind(): void {
+        this.#unbind();
+        if (!this.rendered || this.disabled) return;
+
+        const target = this.#resolveTarget();
+        if (!target) {
+            if (import.meta.env.DEV) {
+                console.warn(WARNINGS.targetNotFound(this.target));
+            }
+            return;
+        }
+
+        this.#draggable = makeDraggable(target, {
+            handle: this.elems.control,
+            boundary: target.parentElement,
+            onEnd: (position) => this.#emitChange(position),
+        });
+    }
+
+    /** Stops dragging the target, ending a drag in progress. */
+    #unbind(): void {
+        this.#draggable?.destroy();
+        this.#draggable = null;
+    }
+}
+
+/** Registers the drag button as a custom element. */
+customElements.define(DragButton.tagName, DragButton);
+
+export { DragButton };

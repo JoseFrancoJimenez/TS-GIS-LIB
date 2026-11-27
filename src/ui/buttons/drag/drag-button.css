@@ -1,0 +1,14 @@
+drag-button-component:not(:defined) {
+    visibility: hidden;
+}
+
+/* `.button-component` is repeated to outweigh the base button's cursor. */
+drag-button-component.button-component {
+    .button__element {
+        cursor: grab;
+
+        &:active:not(:disabled) {
+            cursor: grabbing;
+        }
+    }
+}
