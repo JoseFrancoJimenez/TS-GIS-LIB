@@ -1,0 +1,27 @@
+/* The box that holds the toolbar and its panels. It is the positioned
+   element the panels are placed against. */
+.map-panels {
+    position: relative;
+}
+
+/* A panel opens to the left of the toolbar, level with its top. `right: 100%`
+   is the toolbar's width, so it follows the toolbar wherever it goes.
+   `max-width` is reset because a percentage would be taken from the box
+   above, which is only as wide as the toolbar. */
+.map-panel {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 0.25rem);
+    max-width: none;
+    --panel-width: 16rem;
+    --panel-content-max-height: 14rem;
+}
+
+.map-panel p {
+    margin: 0;
+}
+
+.map-panel__clicks {
+    margin: 0;
+    padding-left: 1.25rem;
+}

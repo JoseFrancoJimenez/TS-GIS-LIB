@@ -1,0 +1,23 @@
+import { buttonSection } from './button';
+import { disclosureButtonSection } from './disclosure-button';
+import { dragButtonSection } from './drag-button';
+import { eventLogSection } from './event-log';
+import { panelSection } from './panel';
+import { switchSection } from './switch';
+import { toggleButtonSection } from './toggle-button';
+import { toolbarSection } from './toolbar';
+import type { ExampleSection } from './section.types';
+
+/** The sections of the page, in the order they are shown. */
+export const SECTIONS: ExampleSection[] = [
+    buttonSection,
+    toggleButtonSection,
+    disclosureButtonSection,
+    dragButtonSection,
+    switchSection,
+    panelSection,
+    toolbarSection,
+    eventLogSection,
+];
+
+export type { ExampleSection };

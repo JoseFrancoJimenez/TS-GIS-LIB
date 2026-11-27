@@ -1,0 +1,130 @@
+/* Styles of the UI examples page. */
+
+body {
+    font-family: system-ui, sans-serif;
+    max-width: 960px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+section {
+    margin-block: 2rem;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table.matrix th,
+table.matrix td {
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    vertical-align: top;
+    text-align: left;
+}
+
+table.matrix thead th {
+    font-weight: 600;
+}
+
+table.matrix tbody th {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* What a disclosure button shows or hides. */
+.disclosure-target {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.85rem;
+}
+
+/* The container a card is dragged inside. */
+.slot {
+    width: 16rem;
+    height: 7rem;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+}
+
+.card {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.85rem;
+}
+
+.card.dragging {
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+/* Stand-in for the map the panels sit on. */
+.stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    height: 18rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+    background: #e8eef3;
+}
+
+/* The map shell with a plain background instead of a map. The panels go in
+   its free-positioning area, so the page places them. */
+.shell {
+    height: 20rem;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+    background: #e8eef3;
+}
+
+.shell .map-container {
+    background: #e8eef3;
+}
+
+.shell .panel-component {
+    position: absolute;
+    top: 0;
+    left: 3rem;
+    --panel-width: 14rem;
+}
+
+.log {
+    height: 8rem;
+    overflow: auto;
+    padding: 0.5rem;
+    background: #f4f4f4;
+    font: 0.85rem monospace;
+}
+
+/* Icon stand-ins so the matrices need no icon font. */
+.demo-icon-save::before {
+    content: '\1F4BE';
+}
+
+.demo-icon-next::before {
+    content: '\2192';
+}
+
+.demo-icon-layers::before {
+    content: '\2630';
+}
