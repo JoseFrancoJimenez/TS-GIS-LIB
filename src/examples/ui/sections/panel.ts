@@ -1,5 +1,5 @@
+import { Button } from '@/ui/buttons';
 import { Panel } from '@/ui/panel';
-import { create } from '../shared/matrix';
 import type { ExampleSection } from './section.types';
 
 const PANELS = [
@@ -28,8 +28,10 @@ export const panelSection: ExampleSection = {
     description:
         'Opening one panel closes the other (the page does it, not the panel). Escape or the close button closes the open one.',
     render(container) {
-        const controls = create('div', { class: 'row' });
-        const stage = create('div', { class: 'stage' });
+        const controls = document.createElement('div');
+        controls.className = 'row';
+        const stage = document.createElement('div');
+        stage.className = 'stage';
         container.append(controls, stage);
 
         const panels: Panel[] = [];
@@ -42,7 +44,8 @@ export const panelSection: ExampleSection = {
             panels.push(panel);
             stage.append(panel);
 
-            const button = create('button-component', { text: label });
+            const button = new Button();
+            button.text = label;
             button.addEventListener('click', () => panel.toggle());
             controls.append(button);
         }

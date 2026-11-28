@@ -1,13 +1,12 @@
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
-import { create } from '../shared/matrix';
 import { panelTool, pressActiveTool } from '../shared/tools';
 import type { ExampleSection } from './section.types';
 
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {
-    const note = create('small');
+    const note = document.createElement('small');
     note.style.display = 'block';
     note.style.marginBottom = '0.5rem';
     note.style.color = '#667';
@@ -17,18 +16,18 @@ const sizeNote = (size: string): HTMLElement => {
 
 /** A paragraph. */
 const paragraph = (text: string): HTMLElement => {
-    const element = create('p');
+    const element = document.createElement('p');
     element.textContent = text;
     return element;
 };
 
 /** A list of `count` lines. */
 const lines = (count: number): HTMLElement => {
-    const list = create('ol');
+    const list = document.createElement('ol');
     list.style.margin = '0';
     list.style.paddingLeft = '1.25rem';
     for (let index = 1; index <= count; index++) {
-        const item = create('li');
+        const item = document.createElement('li');
         item.textContent = `Layer ${index}`;
         list.append(item);
     }
@@ -37,13 +36,13 @@ const lines = (count: number): HTMLElement => {
 
 /** A table of `rows` rows with a few wide columns. */
 const table = (rows: number): HTMLElement => {
-    const element = create('table');
+    const element = document.createElement('table');
     element.style.borderCollapse = 'collapse';
     element.style.width = '100%';
     element.innerHTML = `<thead><tr><th>Name</th><th>Type</th><th>Features</th><th>Updated</th></tr></thead>`;
-    const body = create('tbody');
+    const body = document.createElement('tbody');
     for (let index = 1; index <= rows; index++) {
-        const row = create('tr');
+        const row = document.createElement('tr');
         row.innerHTML = `<td>Layer ${index}</td><td>Polygon</td><td>${index * 137}</td><td>2026-11-${String(index).padStart(2, '0')}</td>`;
         body.append(row);
     }
@@ -53,7 +52,7 @@ const table = (rows: number): HTMLElement => {
 
 /** A block that is `height` tall, whatever it holds. */
 const block = (height: string): HTMLElement => {
-    const element = create('div');
+    const element = document.createElement('div');
     element.style.height = height;
     element.style.border = '1px dashed #99a';
     element.style.borderRadius = '4px';
@@ -64,27 +63,31 @@ const block = (height: string): HTMLElement => {
 
 /** The form: a few fields of different shapes. */
 const form = (): HTMLElement => {
-    const element = create('div');
+    const element = document.createElement('div');
     element.style.display = 'grid';
     element.style.gap = '0.5rem';
 
-    const select = create('select');
+    const input = document.createElement('input');
+    input.placeholder = 'A single line';
+
+    const textarea = document.createElement('textarea');
+    textarea.rows = 3;
+    textarea.placeholder = 'Some lines';
+
+    const select = document.createElement('select');
     for (const text of ['One', 'Two', 'Three']) {
-        const option = create('option');
+        const option = document.createElement('option');
         option.textContent = text;
         select.append(option);
     }
-    element.append(
-        create('input', { placeholder: 'A single line' }),
-        create('textarea', { rows: '3', placeholder: 'Some lines' }),
-        select
-    );
+
+    element.append(input, textarea, select);
     return element;
 };
 
 /** Wraps `content` under a note with the size its tool needs. */
 const withNote = (size: string, content: HTMLElement): HTMLElement => {
-    const wrapper = create('div');
+    const wrapper = document.createElement('div');
     wrapper.append(sizeNote(size), content);
     return wrapper;
 };
@@ -148,10 +151,10 @@ export const toolboxSizesSection: ExampleSection = {
     id: 'toolbox-sizes',
     title: 'Toolbox: sizes',
     description:
-        'Five tools with different contents. Each one has its own width and max-height in CSS, picked with the toolbox’s active attribute (the note inside it says which): the panel follows them when you switch, and a content taller than its max-height scrolls.',
+        'Five tools with different contents. Each one has its own width and max-height in CSS, picked with the toolbox’s active attribute (the note inside it says which): the panel follows them when you switch, and a content taller than its max-height scrolls. Drag the corner of the box to resize it.',
     render(container) {
         const shell = new MapUIShell();
-        shell.classList.add('shell', 'shell-tall');
+        shell.classList.add('shell');
 
         const toolbox = new Toolbox();
         toolbox.classList.add('sizes-toolbox');
@@ -161,6 +164,12 @@ export const toolboxSizesSection: ExampleSection = {
         pressActiveTool(toolbox, tools);
 
         shell.addContent(toolbox, 'topLeft');
-        container.append(shell);
+
+        // The box the page resizes (a tall one, for the tall panels); the shell
+        // fills it.
+        const frame = document.createElement('div');
+        frame.className = 'resizable resizable-tall';
+        frame.append(shell);
+        container.append(frame);
     },
 };

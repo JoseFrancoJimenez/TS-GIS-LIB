@@ -1,6 +1,5 @@
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
-import { create } from '../shared/matrix';
 import { actionTool, panelTool, pressActiveTool } from '../shared/tools';
 import type { ExampleSection } from './section.types';
 
@@ -12,12 +11,14 @@ const text = (message: string): HTMLElement => {
 };
 
 /** A field to type in: its text survives switching tools. */
-const notes = (): HTMLElement =>
-    create('textarea', {
-        rows: '4',
-        placeholder: 'Type here, then switch tool',
-        style: 'width: 100%; box-sizing: border-box',
-    });
+const notes = (): HTMLElement => {
+    const field = document.createElement('textarea');
+    field.rows = 4;
+    field.placeholder = 'Type here, then switch tool';
+    field.style.width = '100%';
+    field.style.boxSizing = 'border-box';
+    return field;
+};
 
 /**
  * Two toolboxes on a map shell (with no map). Each one is a toolbar and one
@@ -29,13 +30,13 @@ export const toolboxSection: ExampleSection = {
     id: 'toolbox',
     title: 'Toolbox',
     description:
-        'A toolbar and the panel of its active tool. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool has a wider panel; Home is an action: it opens no panel.',
+        'A toolbar and the panel of its active tool. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool has a wider panel; Home is an action: it opens no panel. Drag the corner of the box to resize it.',
     render(container) {
         const shell = new MapUIShell();
         shell.classList.add('shell');
 
         const home = actionTool('home', 'Home', 'fa-solid fa-house');
-        const homeNote = create('small');
+        const homeNote = document.createElement('small');
         let clicks = 0;
         home.button.addEventListener('click', () => {
             homeNote.textContent = `Home clicked ${++clicks} time${clicks === 1 ? '' : 's'}.`;
@@ -87,6 +88,10 @@ export const toolboxSection: ExampleSection = {
 
         shell.addContent(left, 'topLeft');
         shell.addContent(right, 'topRight');
-        container.append(shell, homeNote);
+        // The box the page resizes; the shell fills it.
+        const frame = document.createElement('div');
+        frame.className = 'resizable';
+        frame.append(shell);
+        container.append(frame, homeNote);
     },
 };

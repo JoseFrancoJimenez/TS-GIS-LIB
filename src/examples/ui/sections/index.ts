@@ -1,5 +1,4 @@
 import { buttonSection } from './button';
-import { disclosureButtonSection } from './disclosure-button';
 import { dragButtonSection } from './drag-button';
 import { eventLogSection } from './event-log';
 import { panelSection } from './panel';
@@ -15,7 +14,6 @@ import type { ExampleSection } from './section.types';
 export const SECTIONS: ExampleSection[] = [
     buttonSection,
     toggleButtonSection,
-    disclosureButtonSection,
     dragButtonSection,
     switchSection,
     panelSection,

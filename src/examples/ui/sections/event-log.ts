@@ -1,4 +1,4 @@
-import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
+import { DragButton, ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Switch } from '@/ui/switch';
 import type { ToolChangeDetail } from '@/ui/toolbox';
@@ -43,8 +43,8 @@ export const eventLogSection: ExampleSection = {
             { signal }
         );
 
-        // One delegated listener: `change` bubbles from every toggle,
-        // disclosure and switch.
+        // One delegated listener: `change` bubbles from every toggle, drag
+        // button and switch.
         document.addEventListener(
             'change',
             (event) => {
@@ -66,8 +66,6 @@ export const eventLogSection: ExampleSection = {
                     write(`switch "${label}": checked=${switchHost.checked}`);
                 } else if (target instanceof ToggleButton) {
                     write(`toggle "${name}": pressed=${target.pressed}`);
-                } else if (target instanceof DisclosureButton) {
-                    write(`disclosure "${name}": expanded=${target.expanded}`);
                 } else if (
                     target instanceof DragButton &&
                     event instanceof CustomEvent

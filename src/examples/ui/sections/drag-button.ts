@@ -1,31 +1,44 @@
-import { BUTTON_STATES, buildMatrix } from '../shared/matrix';
-import type { Variant } from '../shared/matrix';
+import { DragButton } from '@/ui/buttons';
 import type { ExampleSection } from './section.types';
-
-/**
- * The drag button has no default icon or title: each one is given explicitly.
- * It is a grip, so one content is enough: the other ways to fill a button
- * (text, icon and text) say nothing about a handle.
- */
-const DRAG_CONTENTS: Variant[] = [
-    {
-        label: 'Grip icon (Font Awesome)',
-        attrs: { icon: 'fa-solid fa-grip-vertical', title: 'Move' },
-    },
-];
 
 export const dragButtonSection: ExampleSection = {
     id: 'drag-button',
     title: 'Drag button',
     description:
-        'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps).',
+        'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps). The second one is disabled.',
     render(container) {
-        buildMatrix(
-            container,
-            'drag-button-component',
-            BUTTON_STATES,
-            DRAG_CONTENTS,
-            'card'
-        );
+        // A drag button has no default icon or title: give it both. It moves
+        // its parent (here, the card) and keeps it inside the parent's own
+        // parent (here, the slot). Every move ends with a `change` event.
+        const handle = new DragButton();
+        handle.icon = 'fa-solid fa-grip-vertical';
+        handle.title = 'Move';
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.append(handle, 'Drag me');
+
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.append(card);
+
+        // Disabled: it does not move anything.
+        const disabledHandle = new DragButton();
+        disabledHandle.icon = 'fa-solid fa-grip-vertical';
+        disabledHandle.title = 'Move (disabled)';
+        disabledHandle.disabled = true;
+
+        const disabledCard = document.createElement('div');
+        disabledCard.className = 'card';
+        disabledCard.append(disabledHandle, 'Disabled');
+
+        const disabledSlot = document.createElement('div');
+        disabledSlot.className = 'slot';
+        disabledSlot.append(disabledCard);
+
+        const row = document.createElement('div');
+        row.className = 'row row-start';
+        row.append(slot, disabledSlot);
+        container.append(row);
     },
 };

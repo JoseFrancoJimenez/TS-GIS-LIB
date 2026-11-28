@@ -1,6 +1,5 @@
 button-component:not(:defined),
-toggle-button-component:not(:defined),
-disclosure-button-component:not(:defined) {
+toggle-button-component:not(:defined) {
     visibility: hidden;
 }
 
@@ -57,7 +56,6 @@ disclosure-button-component:not(:defined) {
             outline-offset: 2px;
         }
 
-        &[aria-expanded='true'],
         &[aria-pressed='true'] {
             border-color: var(--ui-focus-ring, #5b8af5);
             background: var(

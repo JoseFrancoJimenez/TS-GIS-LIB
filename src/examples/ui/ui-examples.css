@@ -18,41 +18,37 @@ section {
     align-items: center;
 }
 
-table.matrix {
-    width: 100%;
-    border-collapse: collapse;
+.row + .row {
+    margin-top: 1rem;
 }
 
-table.matrix th,
-table.matrix td {
-    padding: 0.5rem;
-    border: 1px solid #ddd;
-    vertical-align: top;
-    text-align: left;
+/* A row whose items have different heights, such as a button and the box it
+   shows: they line up at the top. */
+.row-start {
+    align-items: flex-start;
 }
 
-table.matrix thead th {
-    font-weight: 600;
+/* A row of items, each in a box of its own, so neighbours cannot be mistaken
+   for one another. It wraps when the page is narrow. */
+.boxed-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
 }
 
-table.matrix tbody th {
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-/* What a disclosure button shows or hides. */
-.disclosure-target {
-    margin-top: 0.5rem;
-    padding: 0.5rem;
+.boxed-row > * {
+    padding: 0.5rem 0.75rem;
     border: 1px solid #ccc;
     border-radius: 6px;
-    font-size: 0.85rem;
 }
 
 /* The container a card is dragged inside. */
 .slot {
     width: 16rem;
     height: 7rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
     border: 1px dashed #bbb;
     border-radius: 6px;
 }
@@ -97,9 +93,29 @@ table.matrix tbody th {
     background: #e8eef3;
 }
 
+/* The box a toolbox's map shell sits in. Drag its bottom-right corner to give
+   it another size and see how the panel behaves in a container that is bigger
+   or smaller. The shell fills it and cuts what does not fit (it is not the
+   shell itself that resizes: `overflow: hidden` would make it a scroll
+   container, which scrolls when a panel that sticks out takes focus). */
+.resizable {
+    height: 20rem;
+    min-width: 8rem;
+    min-height: 6rem;
+    max-width: 100%;
+    overflow: hidden;
+    resize: both;
+    border-radius: 6px;
+}
+
 /* Room for the tall panels of the sizes example. */
-.shell-tall {
+.resizable-tall {
     height: 30rem;
+}
+
+.resizable > .shell {
+    box-sizing: border-box;
+    height: 100%;
 }
 
 .shell .map-container {
@@ -146,7 +162,7 @@ table.matrix tbody th {
     font: 0.85rem monospace;
 }
 
-/* Icon stand-ins so the matrices need no icon font. */
+/* Icon stand-ins so the buttons need no icon font. */
 .demo-icon-save::before {
     content: '\1F4BE';
 }

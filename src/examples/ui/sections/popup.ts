@@ -1,5 +1,4 @@
 import { Popup } from '@/ui/popup';
-import { create } from '../shared/matrix';
 import type { ExampleSection } from './section.types';
 
 /** A popup that opens next to the point where the box was clicked. */
@@ -9,7 +8,8 @@ export const popupSection: ExampleSection = {
     description:
         'Click the box to open the popup next to the pointer. Near an edge it goes to the other side of the pointer and stays inside the box. Drag it by the handle in its header, also inside the box; the next click puts it back next to the pointer.',
     render(container) {
-        const area = create('div', { class: 'stage' });
+        const area = document.createElement('div');
+        area.className = 'stage';
         area.textContent = 'Click anywhere in this box';
         area.style.cursor = 'crosshair';
         container.append(area);
