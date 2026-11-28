@@ -12,9 +12,11 @@ const css = PopupConstants.CSS_CLASSES;
  * Popup component: a panel that opens next to a point of the screen, such as
  * where the user clicked. It holds a `Panel` (header, close button, content)
  * and only adds the position: `showAt()` opens it and keeps it inside the
- * viewport, or inside its `boundary`. It is positioned in the viewport
- * (`position: fixed`), so it can be added anywhere, such as the map shell's
- * `manual` container.
+ * viewport, or inside its `boundary`. It is `position: absolute`: it lives in
+ * what it is added to, so add it to the map shell's `manual` container (or a
+ * `position: relative` box) and it moves with the map when the page scrolls,
+ * instead of staying on the screen. `showAt()` takes client coordinates and
+ * works out where that is for the element the popup is in.
  *
  * It holds a panel instead of extending `Panel`: it is not one for the code
  * that looks for panels (a toolbar closing the others, say), and the panel's
@@ -129,8 +131,18 @@ class Popup extends WebComponent<PopupElements> {
         // Forget where it was dragged to: the point is where it goes now.
         this.style.translate = '';
 
+        // With `left` and `top` at 0 the popup is at the corner of the element
+        // it is positioned against: where the numbers it needs are counted from.
+        this.style.left = '0px';
+        this.style.top = '0px';
+        const {
+            left: originLeft,
+            top: originTop,
+            width,
+            height,
+        } = this.getBoundingClientRect();
+
         const padding = PopupConstants.VIEWPORT_PADDING;
-        const { width, height } = this.getBoundingClientRect();
         const bounds = this.#bounds();
 
         let left = x;
@@ -142,8 +154,14 @@ class Popup extends WebComponent<PopupElements> {
         // top-left corner (the header and the close button) stays visible.
         const maxLeft = bounds.right - width - padding;
         const maxTop = bounds.bottom - height - padding;
-        this.style.left = `${Math.max(bounds.left + padding, Math.min(left, maxLeft))}px`;
-        this.style.top = `${Math.max(bounds.top + padding, Math.min(top, maxTop))}px`;
+        const clientLeft = Math.max(
+            bounds.left + padding,
+            Math.min(left, maxLeft)
+        );
+        const clientTop = Math.max(bounds.top + padding, Math.min(top, maxTop));
+
+        this.style.left = `${clientLeft - originLeft}px`;
+        this.style.top = `${clientTop - originTop}px`;
     }
 
     /** The area the popup stays inside, in viewport coordinates. */

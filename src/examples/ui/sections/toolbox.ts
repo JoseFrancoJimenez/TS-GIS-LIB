@@ -1,6 +1,7 @@
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import { create } from '../shared/matrix';
+import { actionTool, panelTool, pressActiveTool } from '../shared/tools';
 import type { ExampleSection } from './section.types';
 
 const text = (message: string): HTMLElement => {
@@ -21,59 +22,71 @@ const notes = (): HTMLElement =>
 /**
  * Two toolboxes on a map shell (with no map). Each one is a toolbar and one
  * panel that shows the tool that was clicked, so the panel changes size
- * (a tool can ask for its own width) but never moves.
+ * (a tool can need its own width, in CSS) but never moves. The first one also
+ * has an action: a button that opens nothing.
  */
 export const toolboxSection: ExampleSection = {
     id: 'toolbox',
     title: 'Toolbox',
     description:
-        'A toolbar and the panel of its active tool. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool asks for a wider panel.',
+        'A toolbar and the panel of its active tool. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool has a wider panel; Home is an action: it opens no panel.',
     render(container) {
         const shell = new MapUIShell();
         shell.classList.add('shell');
 
-        const left = new Toolbox();
-        left.label = 'Map tools';
-        left.addTool({
-            id: 'layers',
-            title: 'Layers',
-            icon: 'fa-solid fa-layer-group',
-            content: text('Roads, rivers and buildings.'),
-        });
-        left.addTool({
-            id: 'notes',
-            title: 'Notes',
-            icon: 'fa-solid fa-pen',
-            content: notes(),
-        });
-        left.addTool({
-            id: 'table',
-            title: 'Table (wide)',
-            icon: 'fa-solid fa-table',
-            content: text('A tool that asks for a wider panel, 26rem.'),
-            width: '26rem',
+        const home = actionTool('home', 'Home', 'fa-solid fa-house');
+        const homeNote = create('small');
+        let clicks = 0;
+        home.button.addEventListener('click', () => {
+            homeNote.textContent = `Home clicked ${++clicks} time${clicks === 1 ? '' : 's'}.`;
         });
 
+        const leftTools = [
+            home,
+            panelTool(
+                'layers',
+                'Layers',
+                'fa-solid fa-layer-group',
+                text('Roads, rivers and buildings.')
+            ),
+            panelTool('notes', 'Notes', 'fa-solid fa-pen', notes()),
+            panelTool(
+                'table',
+                'Table (wide)',
+                'fa-solid fa-table',
+                text('A tool with a wider panel: 26rem, set in CSS.')
+            ),
+        ];
+        const left = new Toolbox();
+        left.classList.add('demo-toolbox');
+        left.label = 'Map tools';
+        for (const tool of leftTools) left.addTool(tool);
+        pressActiveTool(left, leftTools);
+
+        const rightTools = [
+            panelTool(
+                'legend',
+                'Legend',
+                'fa-solid fa-list',
+                text('This one is horizontal and opens below.')
+            ),
+            panelTool(
+                'search',
+                'Search',
+                'fa-solid fa-magnifying-glass',
+                text('Find a place.')
+            ),
+        ];
         const right = new Toolbox();
         right.label = 'View';
         right.orientation = 'horizontal';
         right.placement = 'below';
         right.alignment = 'end';
-        right.addTool({
-            id: 'legend',
-            title: 'Legend',
-            icon: 'fa-solid fa-list',
-            content: text('This one is horizontal and opens below.'),
-        });
-        right.addTool({
-            id: 'search',
-            title: 'Search',
-            icon: 'fa-solid fa-magnifying-glass',
-            content: text('Find a place.'),
-        });
+        for (const tool of rightTools) right.addTool(tool);
+        pressActiveTool(right, rightTools);
 
         shell.addContent(left, 'topLeft');
         shell.addContent(right, 'topRight');
-        container.append(shell);
+        container.append(shell, homeNote);
     },
 };

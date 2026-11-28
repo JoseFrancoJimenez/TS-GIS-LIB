@@ -2,16 +2,24 @@ import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
 import { create } from '../shared/matrix';
+import { panelTool, pressActiveTool } from '../shared/tools';
 import type { ExampleSection } from './section.types';
 
-/** A size a tool asks for, shown in its own content so it can be checked. */
-const sizeNote = ({ width, maxHeight }: Partial<ToolboxTool>): HTMLElement => {
+/** The size a tool needs, written in its own content so it can be checked. */
+const sizeNote = (size: string): HTMLElement => {
     const note = create('small');
     note.style.display = 'block';
     note.style.marginBottom = '0.5rem';
     note.style.color = '#667';
-    note.textContent = `width: ${width ?? 'default'} · max-height: ${maxHeight ?? 'none'}`;
+    note.textContent = size;
     return note;
+};
+
+/** A paragraph. */
+const paragraph = (text: string): HTMLElement => {
+    const element = create('p');
+    element.textContent = text;
+    return element;
 };
 
 /** A list of `count` lines. */
@@ -59,77 +67,98 @@ const form = (): HTMLElement => {
     const element = create('div');
     element.style.display = 'grid';
     element.style.gap = '0.5rem';
+
+    const select = create('select');
+    for (const text of ['One', 'Two', 'Three']) {
+        const option = create('option');
+        option.textContent = text;
+        select.append(option);
+    }
     element.append(
         create('input', { placeholder: 'A single line' }),
         create('textarea', { rows: '3', placeholder: 'Some lines' }),
-        create('select')
+        select
     );
     return element;
 };
 
-/** Wraps `content` under the note with the size its tool asks for. */
-const withNote = (
-    size: Partial<ToolboxTool>,
-    content: HTMLElement
-): HTMLElement => {
+/** Wraps `content` under a note with the size its tool needs. */
+const withNote = (size: string, content: HTMLElement): HTMLElement => {
     const wrapper = create('div');
     wrapper.append(sizeNote(size), content);
     return wrapper;
 };
 
-/** Five tools: each one asks for another width and another max height. */
+/**
+ * Five tools. The size each one needs is not set here but in
+ * `ui-examples.css`, under `.sizes-toolbox[active='<id>']`: the note in each
+ * content says it again, so it can be checked against what the panel does.
+ */
 const toolsFor = (): ToolboxTool[] => {
-    const sizes: Array<[Partial<ToolboxTool>, () => HTMLElement]> = [
-        [{}, () => create('p')],
-        [{ maxHeight: '8rem' }, () => lines(30)],
-        [{ width: '30rem', maxHeight: '12rem' }, () => table(20)],
-        [{ width: '20rem' }, form],
-        [{ width: '12rem', maxHeight: '20rem' }, () => block('40rem')],
-    ];
-    const meta = [
-        { id: 'short', title: 'Short text', icon: 'fa-solid fa-font' },
-        { id: 'list', title: 'Long list', icon: 'fa-solid fa-list' },
-        { id: 'table', title: 'Wide table', icon: 'fa-solid fa-table' },
-        { id: 'form', title: 'Form', icon: 'fa-solid fa-pen' },
-        { id: 'tall', title: 'Tall block', icon: 'fa-solid fa-arrows-up-down' },
+    const tools = [
+        {
+            id: 'short',
+            title: 'Short text',
+            icon: 'fa-solid fa-font',
+            size: 'width: default · max-height: none',
+            content: paragraph(
+                'Just a line. The panel keeps the default width and is as tall as this.'
+            ),
+        },
+        {
+            id: 'list',
+            title: 'Long list',
+            icon: 'fa-solid fa-list',
+            size: 'width: default · max-height: 8rem',
+            content: lines(30),
+        },
+        {
+            id: 'table',
+            title: 'Wide table',
+            icon: 'fa-solid fa-table',
+            size: 'width: 30rem · max-height: 12rem',
+            content: table(20),
+        },
+        {
+            id: 'form',
+            title: 'Form',
+            icon: 'fa-solid fa-pen',
+            size: 'width: 20rem · max-height: none',
+            content: form(),
+        },
+        {
+            id: 'tall',
+            title: 'Tall block',
+            icon: 'fa-solid fa-arrows-up-down',
+            size: 'width: 12rem · max-height: 20rem',
+            content: block('40rem'),
+        },
     ];
 
-    return meta.map((tool, index) => {
-        const [size, content] = sizes[index];
-        const element = content();
-        if (tool.id === 'short') {
-            element.textContent =
-                'Just a line. The panel keeps the default width and is as tall as this.';
-        }
-        if (tool.id === 'form') {
-            element.querySelector('select')?.append(
-                ...['One', 'Two', 'Three'].map((text) => {
-                    const option = create('option');
-                    option.textContent = text;
-                    return option;
-                })
-            );
-        }
-        return { ...tool, ...size, content: withNote(size, element) };
-    });
+    return tools.map(({ id, title, icon, size, content }) =>
+        panelTool(id, title, icon, withNote(size, content))
+    );
 };
 
 /**
- * One toolbox with five tools, each with a different content and a different
- * `width` and `maxHeight`, to see how the panel behaves with each.
+ * One toolbox with five tools, each with a different content and, in CSS, a
+ * different width and max height, to see how the panel behaves with each.
  */
 export const toolboxSizesSection: ExampleSection = {
     id: 'toolbox-sizes',
     title: 'Toolbox: sizes',
     description:
-        'Five tools with different contents. Each one says its own width and max-height (shown inside it): the panel follows them when you switch, and a content taller than its max-height scrolls.',
+        'Five tools with different contents. Each one has its own width and max-height in CSS, picked with the toolbox’s active attribute (the note inside it says which): the panel follows them when you switch, and a content taller than its max-height scrolls.',
     render(container) {
         const shell = new MapUIShell();
         shell.classList.add('shell', 'shell-tall');
 
         const toolbox = new Toolbox();
+        toolbox.classList.add('sizes-toolbox');
         toolbox.label = 'Sizes';
-        for (const tool of toolsFor()) toolbox.addTool(tool);
+        const tools = toolsFor();
+        for (const tool of tools) toolbox.addTool(tool);
+        pressActiveTool(toolbox, tools);
 
         shell.addContent(toolbox, 'topLeft');
         container.append(shell);

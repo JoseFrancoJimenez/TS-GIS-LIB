@@ -1,12 +1,26 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Button, ToggleButton } from '@/ui/buttons';
 import type { ToolboxTool } from '@/ui/toolbox';
 import { Toolbox } from '@/ui/toolbox/toolbox';
 
+/** A button the way a caller builds it. `data-tool` is for the tests to find it. */
+const buttonFor = <T extends Button>(
+    ButtonClass: new () => T,
+    id: string
+): T => {
+    const button = new ButtonClass();
+    button.title = id.toUpperCase();
+    button.icon = 'fa-solid fa-circle';
+    button.dataset.tool = id;
+    return button;
+};
+
+/** A tool that opens the panel, with a plain button: any button will do. */
 const tool = (id: string, extra: Partial<ToolboxTool> = {}): ToolboxTool => ({
     id,
     title: id.toUpperCase(),
-    icon: 'fa-solid fa-circle',
+    button: buttonFor(Button, id),
     content: document.createElement('div'),
     ...extra,
 });
@@ -23,15 +37,9 @@ const create = (
     return document.body.appendChild(element);
 };
 
-/** The toggle button of a tool. */
+/** The button of a tool. */
 const buttonOf = (toolbox: Toolbox, id: string): HTMLElement =>
-    toolbox.elems.toolbar.querySelector(
-        `toggle-button-component[data-tool="${id}"]`
-    ) as HTMLElement;
-
-/** Whether the button of a tool shows it as the active one. */
-const isPressed = (toolbox: Toolbox, id: string): boolean =>
-    buttonOf(toolbox, id).hasAttribute('pressed');
+    toolbox.elems.toolbar.querySelector(`[data-tool="${id}"]`) as HTMLElement;
 
 /** The element that holds the content of a tool in the panel. */
 const wrapperOf = (toolbox: Toolbox, id: string): HTMLElement =>
@@ -111,9 +119,64 @@ describe('Toolbox', () => {
             expect(toolbox.active).toBe('a');
             expect(panel.open).toBe(true);
             expect(panel.label).toBe('A');
-            expect(isPressed(toolbox, 'a')).toBe(true);
             expect(wrapperOf(toolbox, 'a').hidden).toBe(false);
             expect(wrapperOf(toolbox, 'b').hidden).toBe(true);
+        });
+
+        it('titles the panel with the title of the tool, not the one of its button', () => {
+            const toolbox = new Toolbox();
+            toolbox.addTool(tool('a', { title: 'Layers of the map' }));
+            document.body.append(toolbox);
+
+            buttonOf(toolbox, 'a').click();
+
+            expect(buttonOf(toolbox, 'a').title).toBe('A');
+            expect(toolbox.elems.panel.label).toBe('Layers of the map');
+        });
+
+        it('works with any button, and sets no attribute on it', () => {
+            const toolbox = new Toolbox();
+            toolbox.addTool(tool('a'));
+            toolbox.addTool(tool('b'));
+            document.body.append(toolbox);
+            const names = () =>
+                ['a', 'b'].map((id) =>
+                    buttonOf(toolbox, id).getAttributeNames()
+                );
+            const before = names();
+            const observer = new MutationObserver(() => {});
+            observer.observe(toolbox.elems.toolbar, {
+                attributes: true,
+                subtree: true,
+            });
+
+            buttonOf(toolbox, 'a').click();
+            buttonOf(toolbox, 'b').click();
+            buttonOf(toolbox, 'b').click();
+            toolbox.elems.panel.elems.close.click();
+
+            expect(toolbox.active).toBeNull();
+            expect(names()).toEqual(before);
+            // Nothing in the toolbar was touched, apart from the focus ring and
+            // the like that the buttons manage themselves.
+            const touched = observer
+                .takeRecords()
+                .filter((record) => record.attributeName !== 'tabindex');
+            observer.disconnect();
+            expect(touched).toHaveLength(0);
+        });
+
+        it('lets the click of a tool go on, to whoever listens to its button', () => {
+            const toolbox = create(['a']);
+            const onClick = vi.fn();
+            buttonOf(toolbox, 'a').addEventListener('click', onClick);
+            document.body.addEventListener('click', onClick);
+
+            buttonOf(toolbox, 'a').click();
+
+            // Once on the button and once more on the body, as it bubbles.
+            expect(onClick).toHaveBeenCalledTimes(2);
+            expect(toolbox.active).toBe('a');
         });
 
         it('closes the panel when the active tool is clicked again', () => {
@@ -136,7 +199,6 @@ describe('Toolbox', () => {
             expect(toolbox.active).toBe('b');
             expect(toolbox.elems.panel.open).toBe(true);
             expect(toolbox.elems.panel.label).toBe('B');
-            expect(isPressed(toolbox, 'a')).toBe(false);
             expect(wrapperOf(toolbox, 'a').hidden).toBe(true);
             expect(wrapperOf(toolbox, 'b').hidden).toBe(false);
         });
@@ -170,7 +232,7 @@ describe('Toolbox', () => {
             const toolbox = create(['a', 'b'], { active: 'b' });
 
             expect(toolbox.elems.panel.open).toBe(true);
-            expect(isPressed(toolbox, 'b')).toBe(true);
+            expect(toolbox.elems.panel.label).toBe('B');
         });
 
         it('keeps the panel closed for a tool that does not exist, and opens it when it is added', () => {
@@ -202,7 +264,6 @@ describe('Toolbox', () => {
 
             expect(toolbox.active).toBeNull();
             expect(toolbox.elems.panel.open).toBe(false);
-            expect(isPressed(toolbox, 'a')).toBe(false);
         });
 
         it('closes with Escape', () => {
@@ -260,72 +321,130 @@ describe('Toolbox', () => {
             expect(onChange).not.toHaveBeenCalled();
         });
 
-        it('keeps the openchange of the panel and the change of the buttons inside', () => {
+        it('keeps the openchange of the panel inside', () => {
             const toolbox = create();
             const onOpenChange = vi.fn();
-            const onChange = vi.fn();
             document.body.addEventListener('openchange', onOpenChange);
-            document.body.addEventListener('change', onChange);
 
             buttonOf(toolbox, 'a').click();
             toolbox.elems.panel.elems.close.click();
 
             expect(onOpenChange).not.toHaveBeenCalled();
-            expect(onChange).not.toHaveBeenCalled();
         });
     });
 
-    describe('size and style of the panel', () => {
-        it('uses the width of the active tool, and drops it for one without', () => {
-            const toolbox = new Toolbox();
-            toolbox.addTool(tool('a', { width: '30rem' }));
-            toolbox.addTool(tool('b'));
-            document.body.append(toolbox);
+    describe('style of the panel', () => {
+        it('is left to CSS: the active attribute is the selector of each tool', () => {
+            const toolbox = create();
             const { panel } = toolbox.elems;
 
-            toolbox.active = 'a';
-            expect(panel.style.getPropertyValue('--panel-width')).toBe('30rem');
+            buttonOf(toolbox, 'a').click();
+            expect(toolbox.matches("[active='a']")).toBe(true);
+            expect(panel.getAttribute('style')).toBeNull();
+            expect([...panel.classList].sort()).toEqual([
+                'panel-component',
+                'toolbox__panel',
+            ]);
 
-            toolbox.active = 'b';
-            expect(panel.style.getPropertyValue('--panel-width')).toBe('');
+            buttonOf(toolbox, 'b').click();
+            expect(toolbox.matches("[active='b']")).toBe(true);
+
+            buttonOf(toolbox, 'b').click();
+            expect(toolbox.hasAttribute('active')).toBe(false);
+        });
+    });
+
+    describe('action tools', () => {
+        const action = (
+            id: string,
+            ButtonClass: new () => Button = Button
+        ): ToolboxTool => ({
+            id,
+            title: id.toUpperCase(),
+            button: buttonFor(ButtonClass, id),
         });
 
-        it('uses the max height of the active tool for the content, and drops it for one without', () => {
+        it('adds the button to the toolbar, in order, and no content to the panel', () => {
             const toolbox = new Toolbox();
-            toolbox.addTool(tool('a', { maxHeight: '12rem' }));
-            toolbox.addTool(tool('b'));
+            toolbox.addTool(tool('a'));
+            toolbox.addTool(action('home'));
             document.body.append(toolbox);
-            const { panel } = toolbox.elems;
+            toolbox.addTool(tool('b'));
 
-            toolbox.active = 'a';
-            expect(
-                panel.style.getPropertyValue('--panel-content-max-height')
-            ).toBe('12rem');
-
-            toolbox.active = 'b';
-            expect(
-                panel.style.getPropertyValue('--panel-content-max-height')
-            ).toBe('');
+            const ids = [
+                ...toolbox.elems.toolbar.querySelectorAll('[data-tool]'),
+            ].map((button) => (button as HTMLElement).dataset.tool);
+            expect(ids).toEqual(['a', 'home', 'b']);
+            expect(toolbox.elems.panel.elems.content.children).toHaveLength(2);
         });
 
-        it('puts the classes of the active tool on the panel only while it is active', () => {
+        it('does not open the panel: its button is for whoever built it', () => {
+            const toolbox = create(['a']);
+            const home = action('home');
+            const onClick = vi.fn();
+            home.button.addEventListener('click', onClick);
+            toolbox.addTool(home);
+
+            home.button.click();
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(toolbox.active).toBeNull();
+            expect(toolbox.elems.panel.open).toBe(false);
+        });
+
+        it('does not open the panel with the active attribute either', () => {
+            const toolbox = create(['a']);
+            toolbox.addTool(action('home'));
+
+            toolbox.active = 'home';
+
+            expect(toolbox.elems.panel.open).toBe(false);
+        });
+
+        it('leaves a toggle that is an action to itself: its change goes on', () => {
+            const toolbox = create(['a']);
+            const toggle = action('measure', ToggleButton);
+            toolbox.addTool(toggle);
+            const onChange = vi.fn();
+            document.body.addEventListener('change', onChange);
+
+            toggle.button.click();
+
+            expect(onChange).toHaveBeenCalledTimes(1);
+            expect(toolbox.active).toBeNull();
+        });
+
+        it('does not stop a toggle used as the button of a tool from flipping itself', () => {
             const toolbox = new Toolbox();
-            toolbox.addTool(tool('a', { classNames: ['wide', 'table'] }));
-            toolbox.addTool(tool('b', { classNames: ['narrow'] }));
+            toolbox.addTool(
+                tool('a', { button: buttonFor(ToggleButton, 'a') })
+            );
             document.body.append(toolbox);
-            const { panel } = toolbox.elems;
+            const onChange = vi.fn();
+            document.body.addEventListener('change', onChange);
 
-            toolbox.active = 'a';
-            expect(panel.classList.contains('wide')).toBe(true);
-            expect(panel.classList.contains('table')).toBe(true);
+            buttonOf(toolbox, 'a').click();
 
-            toolbox.active = 'b';
-            expect(panel.classList.contains('wide')).toBe(false);
-            expect(panel.classList.contains('narrow')).toBe(true);
+            // It opens the panel by its click, and the toggle does its own thing.
+            expect(toolbox.active).toBe('a');
+            expect(buttonOf(toolbox, 'a').hasAttribute('pressed')).toBe(true);
+            expect(onChange).toHaveBeenCalledTimes(1);
+        });
 
-            toolbox.active = null;
-            expect(panel.classList.contains('narrow')).toBe(false);
-            expect(panel.classList.contains('toolbox__panel')).toBe(true);
+        it('is removed with removeTool, and replaced by a tool with the same id', () => {
+            const toolbox = create(['a']);
+            toolbox.addTool(action('home'));
+            toolbox.addTool(action('print'));
+
+            toolbox.removeTool('home');
+            expect(buttonOf(toolbox, 'home')).toBeNull();
+
+            toolbox.addTool(tool('print'));
+            expect(
+                toolbox.querySelectorAll('[data-tool="print"]')
+            ).toHaveLength(1);
+            buttonOf(toolbox, 'print').click();
+            expect(toolbox.active).toBe('print');
         });
     });
 
@@ -354,9 +473,7 @@ describe('Toolbox', () => {
 
             toolbox.addTool(tool('a', { title: 'New', content }));
 
-            expect(
-                toolbox.querySelectorAll('toggle-button-component')
-            ).toHaveLength(1);
+            expect(toolbox.querySelectorAll('[data-tool="a"]')).toHaveLength(1);
             expect(toolbox.active).toBe('a');
             expect(toolbox.elems.panel.label).toBe('New');
             expect(toolbox.elems.panel.elems.content.contains(content)).toBe(

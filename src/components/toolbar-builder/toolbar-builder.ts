@@ -1,104 +1,69 @@
-import './toolbar-builder.css';
 import * as BuilderConstants from './toolbar-builder.constants';
-import { alignOf, placementOf } from './toolbar-builder.placement';
+import { alignmentOf, placementOf } from './toolbar-builder.placement';
 import type {
     BuiltToolbar,
     PanelItemConfig,
     ToolbarConfig,
     ToolbarWidgets,
 } from './toolbar-builder.types';
-import { Button } from '@/ui/buttons';
+import { ToggleButton } from '@/ui/buttons';
 import type { MapUIShell } from '@/ui/mapShell';
-import { Panel } from '@/ui/panel';
-import { Toolbar } from '@/ui/toolbar';
-
-const css = BuilderConstants.CSS_CLASSES;
-
-/** The toolbar itself, with the orientation and the name the config gives. */
-const createToolbar = <W extends ToolbarWidgets>(
-    config: ToolbarConfig<W>
-): Toolbar => {
-    const toolbar = new Toolbar();
-    toolbar.orientation =
-        config.orientation ?? BuilderConstants.DEFAULT_ORIENTATION;
-    if (config.label) toolbar.label = config.label;
-    return toolbar;
-};
+import { Toolbox } from '@/ui/toolbox';
+import type { ToolChangeDetail } from '@/ui/toolbox';
 
 /**
- * The box that holds the toolbar and its panels. It is the positioned element
- * the panels are placed against, and the side they open on is data on it, for
- * the stylesheet.
+ * The toolbox, with the orientation, the name, the classes and the side of the
+ * panel the config gives.
  */
-const createBox = <W extends ToolbarWidgets>(
-    config: ToolbarConfig<W>,
-    toolbar: Toolbar
-): HTMLElement => {
-    const box = document.createElement('div');
-    box.classList.add(css.root, ...(config.classNames ?? []));
-    box.dataset.panelPlacement = placementOf(config);
-    box.dataset.panelAlign = alignOf(config);
-    box.append(toolbar);
-    return box;
+const createToolbox = <W extends ToolbarWidgets>(
+    config: ToolbarConfig<W>
+): Toolbox => {
+    const toolbox = new Toolbox();
+    toolbox.classList.add(...(config.classNames ?? []));
+    toolbox.orientation =
+        config.orientation ?? BuilderConstants.DEFAULT_ORIENTATION;
+    if (config.label) toolbox.label = config.label;
+    toolbox.placement = placementOf(config);
+    toolbox.alignment = alignmentOf(config);
+    return toolbox;
 };
 
-/** A panel with the widget, and the toolbar button that toggles it. */
-const createPanelItem = <W extends ToolbarWidgets>(
-    item: PanelItemConfig<W>,
-    widget: HTMLElement,
-    panelClassNames: string[] = []
-): { button: Button; panel: Panel } => {
-    const panel = new Panel();
-    panel.label = item.title;
-    panel.content = widget;
-    panel.classList.add(
-        css.panel,
-        ...panelClassNames,
-        ...(item.panelClassNames ?? [])
-    );
-
-    const button = new Button();
+/** The button of a panel item: a toggle, pressed while its panel is open. */
+const createPanelButton = <W extends ToolbarWidgets>(
+    item: PanelItemConfig<W>
+): ToggleButton => {
+    const button = new ToggleButton();
     button.title = item.title;
     button.icon = item.icon;
-    button.addEventListener('click', () => panel.toggle());
-
-    return { button, panel };
-};
-
-/** Opens the panel of the item with that `id`, warning when there is none. */
-const openPanel = (id: string, panels: Map<string, Panel>): void => {
-    const panel = panels.get(id);
-    if (panel) panel.open = true;
-    else console.warn(BuilderConstants.WARNINGS.panelNotFound(id));
+    return button;
 };
 
 /**
- * Opening one panel of the toolbar closes the others. It listens to the
- * panels' `openchange` on the box, so the panels do not know about each
- * other. Panels nested inside a widget are not touched.
+ * Presses the button of the open tool and releases the others. The toolbox
+ * does not touch its buttons, so whoever made them follows its `toolchange`.
+ * The button flips itself when it is clicked; this is what keeps it right when
+ * the tool is closed or another one is opened some other way.
  */
-const closeTheOthers = (box: HTMLElement, panels: Panel[]): void => {
-    box.addEventListener('openchange', (event) => {
-        const opened = event.target;
-        if (!(opened instanceof Panel) || !opened.open) return;
-        if (!panels.includes(opened)) return;
-
-        for (const panel of panels) {
-            if (panel !== opened) panel.open = false;
-        }
+const pressActiveButton = (
+    toolbox: Toolbox,
+    buttons: ReadonlyMap<string, ToggleButton>
+): void => {
+    toolbox.addEventListener('toolchange', (event) => {
+        const { active } = (event as CustomEvent<ToolChangeDetail>).detail;
+        for (const [id, button] of buttons) button.pressed = id === active;
     });
 };
 
 /**
- * Builds the toolbars of an application from a description: a toolbar, a
+ * Builds the toolbars of an application from a description: a toolbox with a
  * button for each item that shows a panel, and the panel itself. It is the one
- * that knows how they relate (a button toggles its panel, the panels of a
- * toolbar are never open together); the toolbar, the buttons, the panels and
- * the widgets inside them do not know each other.
+ * that makes the buttons and gives each tool its title, icon and content, and
+ * keeps the button of the open tool pressed; the toolbox connects them (a
+ * button opens its tool in the one panel of the toolbar) and the widgets inside
+ * do not know about any of it.
  *
- * Each toolbar is made of a box that holds the toolbar and its panels, which
- * open beside it. `element` is that box, and it is added to a corner of the
- * map shell when the config has a `position`.
+ * The side the panel opens on, and the edge of the toolbar it lines up with,
+ * follow `position` and `orientation` so it opens over the map.
  *
  * ```typescript
  * const builder = new ToolbarBuilder(map.shell, { layers, legend, home });
@@ -113,11 +78,14 @@ const closeTheOthers = (box: HTMLElement, panels: Panel[]): void => {
  *     ],
  * });
  * ```
+ *
+ * The size a panel needs is the stylesheet's business, not the config's: give
+ * the toolbar `classNames` and pick the tool with the toolbox's `active`
+ * attribute (see `Toolbox`).
  */
 class ToolbarBuilder<W extends ToolbarWidgets> {
     readonly #shell: MapUIShell;
     readonly #widgets: W;
-    readonly #panels = new Map<string, Panel>();
 
     /**
      * @param shell - The shell the toolbars with a `position` are added to
@@ -133,15 +101,23 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
      * exist is left out, with a warning.
      */
     build(config: ToolbarConfig<W>): BuiltToolbar {
-        const toolbar = createToolbar(config);
-        const element = createBox(config, toolbar);
-        const panels = this.#addItems(config, toolbar, element);
+        const toolbox = createToolbox(config);
+        const panelButtons = this.#addItems(config, toolbox);
+        // Before `active` is set: the toolbox announces it when it renders.
+        pressActiveButton(toolbox, panelButtons);
 
-        if (config.openPanel) openPanel(config.openPanel, panels);
-        closeTheOthers(element, [...panels.values()]);
-        if (config.position) this.#shell.addContent(element, config.position);
+        if (config.openPanel) {
+            if (panelButtons.has(config.openPanel)) {
+                toolbox.active = config.openPanel;
+            } else {
+                console.warn(
+                    BuilderConstants.WARNINGS.panelNotFound(config.openPanel)
+                );
+            }
+        }
+        if (config.position) this.#shell.addContent(toolbox, config.position);
 
-        return { element, toolbar, panels };
+        return { toolbox };
     }
 
     /** Builds several toolbars, in the order of the record. */
@@ -156,22 +132,16 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
         );
     }
 
-    /** The panel of the item with that `id`, from any toolbar built so far. */
-    getPanel(id: string): Panel | undefined {
-        return this.#panels.get(id);
-    }
-
     /**
-     * Puts the items in the toolbar: a widget goes in as it is, a panel item
-     * adds its button to the toolbar and its panel to the box. Returns the
-     * panels by the `id` of their item.
+     * Puts the items in the toolbox: a widget goes in as its button, a panel
+     * item gets a button and shows its widget in the panel. Returns the buttons
+     * of the panel items, by `id`.
      */
     #addItems(
         config: ToolbarConfig<W>,
-        toolbar: Toolbar,
-        box: HTMLElement
-    ): Map<string, Panel> {
-        const panels = new Map<string, Panel>();
+        toolbox: Toolbox
+    ): Map<string, ToggleButton> {
+        const panelButtons = new Map<string, ToggleButton>();
 
         for (const item of config.items) {
             const widget = this.#widgets[item.widget];
@@ -183,22 +153,21 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
             }
 
             if (item.type === 'widget') {
-                toolbar.addContent(widget);
+                toolbox.addTool({ id: item.id, button: widget });
                 continue;
             }
 
-            const { button, panel } = createPanelItem(
-                item,
-                widget,
-                config.panelClassNames
-            );
-            toolbar.addContent(button);
-            box.append(panel);
-            panels.set(item.id, panel);
-            this.#panels.set(item.id, panel);
+            const button = createPanelButton(item);
+            toolbox.addTool({
+                id: item.id,
+                title: item.title,
+                button,
+                content: widget,
+            });
+            panelButtons.set(item.id, button);
         }
 
-        return panels;
+        return panelButtons;
     }
 }
 

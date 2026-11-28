@@ -11,6 +11,21 @@
     margin: 0 0 0.5rem;
 }
 
+/* The size each tool of a toolbox needs. The toolbox puts the id of the open
+   tool in its `active` attribute, so the app's styles pick it from there. */
+.map-toolbox[active='clicks'] {
+    --panel-content-max-height: 10rem;
+}
+
+.map-toolbox[active='layers'] {
+    --toolbox-panel-width: 20rem;
+    --panel-content-max-height: 14rem;
+}
+
+.corner-toolbox-right[active='long-right'] {
+    --toolbox-panel-width: 20rem;
+}
+
 /* A panel placed directly against the map, in the shell's free area: its
    corner is the map minus the margin. `stretch` is the room left from where
    the panel is to the edge of the map, so it never leaves it: a small map makes

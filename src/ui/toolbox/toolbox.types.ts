@@ -17,26 +17,31 @@ const TOOLBOX_ALIGNMENTS = ['start', 'end'] as const;
 
 type ToolboxAlignment = (typeof TOOLBOX_ALIGNMENTS)[number];
 
-/** A tool: a button in the toolbar, and what its panel shows. */
+/**
+ * A tool: a button in the toolbar and, if it has `content`, what the panel
+ * shows when it is active. The caller builds the button and the content.
+ */
 interface ToolboxTool {
     /** Names the tool for `active` and `removeTool()`. */
     id: string;
-    /** Accessible name of the button, and header of the panel. */
-    title: string;
-    /** Icon classes of the button. */
-    icon: string;
-    /** What the panel shows. It stays in the page while the tool is closed. */
-    content: HTMLElement;
-    /** Width of the panel while this tool is active, such as `28rem`. */
-    width?: string;
     /**
-     * Tallest the content of the panel gets while this tool is active, such as
-     * `20rem`. A taller content scrolls. Without it, the content is as tall as
-     * it is.
+     * Header of the panel while this tool is active. Only a tool with
+     * `content` has a use for it.
      */
-    maxHeight?: string;
-    /** Classes added to the panel while this tool is active. */
-    classNames?: string[];
+    title?: string;
+    /**
+     * The button in the toolbar: any button. The toolbox listens to its
+     * `click` and sets nothing on it. Showing that the tool is open (a pressed
+     * state, say) is up to whoever made the button, who can follow `active` or
+     * the `toolchange` event.
+     */
+    button: HTMLElement;
+    /**
+     * What the panel shows. It stays in the page while the tool is closed.
+     * Without it the tool is an action: its button opens nothing and whoever
+     * builds it listens to it.
+     */
+    content?: HTMLElement;
 }
 
 /** Payload of the `toolchange` event. */

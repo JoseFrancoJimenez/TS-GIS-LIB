@@ -34,14 +34,19 @@ toolbox-component:not(:defined) {
 .toolbox-component {
     /* ── Public API ────────────────────────────────────────────────────────
        Set these on the host:
-       --toolbox-panel-width       width of the panel (default: 16rem). A tool
-                                   can ask for its own `width`.
+       --toolbox-panel-width       width of the panel (default: 16rem)
        --toolbox-panel-max-width / --toolbox-panel-max-height
                                    the most the panel grows (default: `stretch`,
                                    the room it has). `none` removes the limit.
        --toolbox-gap               space between the toolbar and the panel
                                    (default: 0.25rem)
-       The toolbar and panel variables (--toolbar-*, --panel-*) work too.
+       The other toolbar and panel variables (--toolbar-*, --panel-*, such as
+       --panel-content-max-height) work too. Not --panel-width and
+       --panel-max-width / --panel-max-height: the three above stand for them.
+
+       A tool that needs another size sets these where the app's styles are,
+       with the toolbox's `active` attribute as the selector:
+           .app-toolbox[active='table'] { --toolbox-panel-width: 32rem; }
     ── */
     .toolbox__panel-anchor {
         display: block;

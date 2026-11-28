@@ -11,7 +11,6 @@ import {
 } from './toolbox.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { ToggleButton } from '@/ui/buttons';
 import { Panel } from '@/ui/panel';
 import { Toolbar, TOOLBAR_ORIENTATIONS } from '@/ui/toolbar';
 import type { ToolbarOrientation } from '@/ui/toolbar';
@@ -20,10 +19,13 @@ const css = ToolboxConstants.CSS_CLASSES;
 
 /** What the toolbox keeps of each tool. */
 interface ToolEntry {
-    tool: ToolboxTool;
-    button: ToggleButton;
-    /** Holds the tool's content in the panel; hidden unless it is active. */
-    wrapper: HTMLElement;
+    title: string | undefined;
+    button: HTMLElement;
+    /**
+     * Holds the tool's content in the panel; hidden unless it is active.
+     * An action has none.
+     */
+    wrapper: HTMLElement | null;
 }
 
 /**
@@ -37,28 +39,39 @@ interface ToolEntry {
  * the toolbox is what connects them. It does not position itself, so add it to
  * a corner of the map shell or place it with CSS.
  *
+ * The caller builds the buttons and the contents; the toolbox only connects
+ * them. A tool with `content` opens the panel; one without it is an action,
+ * and whoever builds it listens to its button. It works with any button: it
+ * listens to its `click`, which every button has, and it sets nothing on it.
+ * Showing that a tool is open (a pressed or expanded state) is up to whoever
+ * made the button, who can follow `active` or `toolchange`; the toolbox works
+ * either way.
+ *
  * ```typescript
+ * const layers = new ToggleButton();
+ * layers.icon = 'fa-solid fa-layer-group';
+ * layers.title = 'Layers';
+ *
+ * const home = new Button();
+ * home.icon = 'fa-solid fa-house';
+ * home.title = 'Home';
+ * home.addEventListener('click', () => map.goHome());
+ *
  * const toolbox = new Toolbox();
  * toolbox.label = 'Map tools';
  * toolbox.addTool({
  *     id: 'layers',
  *     title: 'Layers',
- *     icon: 'fa-solid fa-layer-group',
+ *     button: layers,
  *     content: tableOfContents,
  * });
- * toolbox.addTool({
- *     id: 'table',
- *     title: 'Table',
- *     icon: 'fa-solid fa-table',
- *     content: table,
- *     width: '32rem',
- *     maxHeight: '20rem',
- * });
+ * toolbox.addTool({ id: 'home', button: home });
  * shell.addContent(toolbox, 'topLeft');
  * ```
  *
  * - `active` attribute: the `id` of the open tool. Without it, or with an `id`
- *   no tool has (yet), the panel is closed.
+ *   no tool with content has (yet), the panel is closed. The header of the
+ *   panel is the `title` of the active tool.
  * - `orientation` attribute: of the toolbar, `vertical` (default) or
  *   `horizontal`. `label` attribute: the accessible name of the toolbar.
  * - `placement` attribute: the side of the toolbar the panel opens on,
@@ -76,18 +89,21 @@ interface ToolEntry {
  *   page, and a toolbox far down a long page gets no room, so set
  *   `--toolbox-panel-max-width` and `--toolbox-panel-max-height` to `none`.
  *   Browsers without `stretch` (Firefox) set no limit.
- * - A tool can ask for its own `width` and `maxHeight` (a taller content
- *   scrolls) while it is active; without them the panel uses the default
- *   width and the content is as tall as it is, up to the room the panel has.
+ * - The size of the panel is not the toolbox's business: it is as wide as
+ *   `--toolbox-panel-width` and its content as tall as it is, up to the room
+ *   the panel has. A tool that needs another size says so in CSS, where the
+ *   rest of the styles are, with the `active` attribute as the selector:
+ *   `.app-toolbox[active='table'] { --toolbox-panel-width: 32rem;
+ *   --panel-content-max-height: 20rem; }` (a taller content scrolls).
  * - The content of every tool stays in the page while it is closed, so a
  *   widget keeps its state.
  * - Every change of tool dispatches a bubbling `toolchange` event with
- *   `{ active }` as detail. The `openchange` of the panel and the `change` of
- *   the buttons stay inside the toolbox.
+ *   `{ active }` as detail. The `openchange` of the panel stays inside the
+ *   toolbox.
  * - Closing the panel from inside returns the focus to the tool's button.
  *
  * CSS variables on the host: `--toolbox-panel-width` and `--toolbox-gap`; the
- * toolbar and panel variables work too.
+ * toolbar and panel variables work too, such as `--panel-content-max-height`.
  */
 class Toolbox extends WebComponent<ToolboxElements> {
     static readonly tagName: string = ToolboxConstants.tagName;
@@ -100,8 +116,6 @@ class Toolbox extends WebComponent<ToolboxElements> {
     #tools = new Map<string, ToolEntry>();
     /** The tool the panel shows, as last announced. */
     #shown: string | null = null;
-    /** Classes the active tool put on the panel. */
-    #toolClassNames: string[] = [];
     /** True while the toolbox itself opens or closes the panel. */
     #syncing = false;
 
@@ -161,32 +175,37 @@ class Toolbox extends WebComponent<ToolboxElements> {
     }
 
     /**
-     * Adds a tool: a button at the end of the toolbar, and its content to the
-     * panel. A tool with the `id` of another one replaces it. Before the
-     * toolbox has rendered, it is added on render.
+     * Adds a tool: its button at the end of the toolbar and, if it has
+     * `content`, the content to the panel. A tool with the `id` of another one
+     * replaces it. Before the toolbox has rendered, it is added on render.
      */
     addTool(tool: ToolboxTool): void {
         this.whenRendered(() => {
             this.#removeTool(tool.id);
+            this.elems.toolbar.addContent(tool.button);
 
-            const button = new ToggleButton();
-            button.title = tool.title;
-            button.icon = tool.icon;
-            button.dataset.tool = tool.id;
+            let wrapper: HTMLElement | null = null;
+            if (tool.content) {
+                wrapper = document.createElement('div');
+                wrapper.className = css.tool;
+                wrapper.hidden = true;
+                wrapper.append(tool.content);
+                this.elems.panel.addContent(wrapper);
+            }
 
-            const wrapper = document.createElement('div');
-            wrapper.className = css.tool;
-            wrapper.hidden = true;
-            wrapper.append(tool.content);
-
-            this.elems.toolbar.addContent(button);
-            this.elems.panel.addContent(wrapper);
-            this.#tools.set(tool.id, { tool, button, wrapper });
+            this.#tools.set(tool.id, {
+                title: tool.title,
+                button: tool.button,
+                wrapper,
+            });
             this.#sync();
         });
     }
 
-    /** Removes a tool. If it was the open one, the panel closes. */
+    /**
+     * Removes a tool: its button and its content. If it was the open one, the
+     * panel closes. The button is taken out of the page, not destroyed.
+     */
     removeTool(id: string): void {
         this.whenRendered(() => {
             this.#removeTool(id);
@@ -198,8 +217,8 @@ class Toolbox extends WebComponent<ToolboxElements> {
     afterRender(): void {
         const { toolbar, panel } = this.elems;
 
-        // The toolbox is what consumers know: its event replaces these.
-        toolbar.addEventListener('change', this.#onToolButtonChange);
+        // The toolbox is what consumers know: its event replaces the panel's.
+        toolbar.addEventListener('click', this.#onToolbarClick);
         panel.addEventListener('openchange', this.#onPanelOpenChange);
 
         this.#syncToolbar();
@@ -233,13 +252,16 @@ class Toolbox extends WebComponent<ToolboxElements> {
         `;
     }
 
-    /** A tool button was pressed: its tool opens, or closes if it was open. */
-    #onToolButtonChange = (event: Event): void => {
-        const button = event.target;
-        if (!(button instanceof ToggleButton) || !button.dataset.tool) return;
+    /**
+     * A button of the toolbar was clicked: if it is the button of a tool with
+     * content, the tool opens, or closes if it was open. The click goes on, for
+     * whoever listens to the button.
+     */
+    #onToolbarClick = (event: Event): void => {
+        const id = this.#idOf(event.target as Node);
+        if (id === null) return;
 
-        event.stopPropagation();
-        this.active = button.pressed ? button.dataset.tool : null;
+        this.active = this.active === id ? null : id;
     };
 
     /** The user closed the panel (its button, Escape): no tool is active. */
@@ -256,7 +278,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
             document.activeElement
         );
         this.active = null;
-        if (focusWasInside) entry?.button.elems.control.focus();
+        if (focusWasInside) entry?.button.focus();
     };
 
     /** Passes the toolbar its orientation and name. */
@@ -267,32 +289,21 @@ class Toolbox extends WebComponent<ToolboxElements> {
     }
 
     /**
-     * Shows the active tool: its button is pressed, its content visible, and
-     * the panel open with its title, width and classes. Announces a change.
+     * Shows the active tool: its content visible, and the panel open with its
+     * title. Announces a change. Only a tool with content can be active. The
+     * buttons are not touched.
      */
     #sync(): void {
         const { panel } = this.elems;
-        const active =
-            this.active !== null && this.#tools.has(this.active)
-                ? this.active
-                : null;
-        const current = active ? this.#tools.get(active) : undefined;
+        const entry = this.active ? this.#tools.get(this.active) : undefined;
+        const current = entry?.wrapper ? entry : undefined;
+        const active = current ? this.active : null;
 
-        for (const [id, { button, wrapper }] of this.#tools) {
-            button.pressed = id === active;
-            wrapper.hidden = id !== active;
+        for (const [id, { wrapper }] of this.#tools) {
+            if (wrapper) wrapper.hidden = id !== active;
         }
 
-        panel.classList.remove(...this.#toolClassNames);
-        this.#toolClassNames = current?.tool.classNames ?? [];
-        panel.classList.add(...this.#toolClassNames);
-
-        this.#setPanelSize('--panel-width', current?.tool.width);
-        this.#setPanelSize(
-            '--panel-content-max-height',
-            current?.tool.maxHeight
-        );
-        if (current) panel.label = current.tool.title;
+        if (current) panel.label = current.title ?? '';
         this.#syncing = true;
         panel.open = current !== undefined;
         this.#syncing = false;
@@ -308,11 +319,15 @@ class Toolbox extends WebComponent<ToolboxElements> {
         }
     }
 
-    /** Sets a size variable of the panel, or removes it when there is none. */
-    #setPanelSize(property: string, value: string | undefined): void {
-        const { style } = this.elems.panel;
-        if (value) style.setProperty(property, value);
-        else style.removeProperty(property);
+    /**
+     * The `id` of the tool with content whose button is, or holds, `node` (a
+     * click comes from the control inside a button), if any.
+     */
+    #idOf(node: Node): string | null {
+        for (const [id, entry] of this.#tools) {
+            if (entry.wrapper && entry.button.contains(node)) return id;
+        }
+        return null;
     }
 
     #removeTool(id: string): void {
@@ -320,7 +335,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         if (!entry) return;
 
         entry.button.remove();
-        entry.wrapper.remove();
+        entry.wrapper?.remove();
         this.#tools.delete(id);
     }
 }

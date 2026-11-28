@@ -4,7 +4,6 @@ import { ToolbarBuilder } from '@/components/toolbar-builder';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
 import { Button } from '@/ui/buttons';
 import { MapUIShell } from '@/ui/mapShell';
-import { Panel } from '@/ui/panel';
 
 const button = (title: string): Button => {
     const element = new Button();
@@ -30,7 +29,7 @@ const setup = () => {
 const config = (
     overrides: Partial<ToolbarConfig<Widgets>> = {}
 ): ToolbarConfig<Widgets> => ({
-    // On the shell by default: the toolbar renders once it is in the document.
+    // On the shell by default: the toolbox renders once it is in the document.
     position: 'topLeft',
     items: [
         { id: 'home', type: 'widget', widget: 'home' },
@@ -62,90 +61,97 @@ describe('ToolbarBuilder', () => {
         it('puts a widget item in the toolbar as it is', () => {
             const { builder, widgets } = setup();
 
-            const { toolbar } = builder.build(config());
+            const { toolbox } = builder.build(config());
 
-            expect(toolbar.elems.items.contains(widgets.home)).toBe(true);
+            expect(
+                toolbox.elems.toolbar.elems.items.contains(widgets.home)
+            ).toBe(true);
         });
 
-        it('gives a panel item a button and a panel with the widget', () => {
+        it('gives a panel item a toggle button and the widget as the content of the panel', () => {
             const { builder, widgets } = setup();
 
-            const { toolbar, panels, element } = builder.build(config());
-            const layers = panels.get('layers') as Panel;
+            const { toolbox } = builder.build(config());
+            const { toolbar, panel } = toolbox.elems;
 
-            expect(layers.label).toBe('Layers');
-            expect(layers.elems.content.contains(widgets.layers)).toBe(true);
-            // The button is in the toolbar; the panel is not.
-            expect(toolbar.contains(layers)).toBe(false);
-            expect(element.contains(layers)).toBe(true);
-            expect(toolbar.querySelectorAll('button-component')).toHaveLength(
-                3
-            );
+            expect(panel.elems.content.contains(widgets.layers)).toBe(true);
+            // The buttons are in the toolbar; the panel is not.
+            expect(toolbar.contains(panel)).toBe(false);
+            expect(
+                toolbar.querySelectorAll('toggle-button-component')
+            ).toHaveLength(2);
+            expect(
+                toolbar
+                    .querySelector('toggle-button-component')
+                    ?.getAttribute('title')
+            ).toBe('Layers');
         });
 
-        it('toggles the panel with its button', () => {
+        it('opens the panel with its button, titled as the item, and closes it with the same button', () => {
             const { builder } = setup();
-            const { toolbar, panels } = builder.build(config());
-            const layers = panels.get('layers') as Panel;
-            const [, layersButton] = Array.from(
-                toolbar.querySelectorAll<HTMLElement>('button-component')
+            const { toolbox } = builder.build(config());
+            const [layersButton] = Array.from(
+                toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
+                    'toggle-button-component'
+                )
             );
 
             layersButton.click();
-            expect(layers.open).toBe(true);
+            expect(toolbox.active).toBe('layers');
+            expect(toolbox.elems.panel.open).toBe(true);
+            expect(toolbox.elems.panel.label).toBe('Layers');
 
             layersButton.click();
-            expect(layers.open).toBe(false);
+            expect(toolbox.active).toBeNull();
+            expect(toolbox.elems.panel.open).toBe(false);
+        });
+
+        it('leaves a widget item to whoever made it: it opens no panel', () => {
+            const { builder, widgets } = setup();
+            const onClick = vi.fn();
+            widgets.home.addEventListener('click', onClick);
+            const { toolbox } = builder.build(config());
+
+            widgets.home.click();
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(toolbox.active).toBeNull();
+            expect(toolbox.elems.panel.open).toBe(false);
         });
 
         it('sets the orientation and the label of the toolbar', () => {
             const { builder } = setup();
 
-            const { toolbar } = builder.build(
+            const { toolbox } = builder.build(
                 config({ orientation: 'horizontal', label: 'Map tools' })
             );
+            const { toolbar } = toolbox.elems;
 
+            expect(toolbox.orientation).toBe('horizontal');
             expect(toolbar.orientation).toBe('horizontal');
             expect(toolbar.elems.items.getAttribute('aria-label')).toBe(
                 'Map tools'
             );
         });
 
-        it('adds the classes to the box and to the panels', () => {
+        it('adds the classes to the toolbox', () => {
             const { builder } = setup();
 
-            const { element, panels } = builder.build(
-                config({
-                    classNames: ['tools'],
-                    panelClassNames: ['all-panels'],
-                    items: [
-                        {
-                            id: 'layers',
-                            type: 'panel',
-                            widget: 'layers',
-                            title: 'Layers',
-                            icon: 'fa-solid fa-layer-group',
-                            panelClassNames: ['layers-panel'],
-                        },
-                    ],
-                })
+            const { toolbox } = builder.build(
+                config({ classNames: ['tools', 'right-tools'] })
             );
 
-            expect(element.classList.contains('toolbar-panels')).toBe(true);
-            expect(element.classList.contains('tools')).toBe(true);
-            const layers = panels.get('layers') as Panel;
-            expect(layers.classList.contains('toolbar-panels__panel')).toBe(
-                true
-            );
-            expect(layers.classList.contains('all-panels')).toBe(true);
-            expect(layers.classList.contains('layers-panel')).toBe(true);
+            expect(toolbox.classList.contains('toolbox-component')).toBe(true);
+            expect(toolbox.classList.contains('tools')).toBe(true);
+            expect(toolbox.classList.contains('right-tools')).toBe(true);
         });
 
         it('leaves out an item whose widget does not exist, with a warning', () => {
-            const { builder } = setup();
+            const { builder, shell } = setup();
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-            const { panels } = builder.build({
+            const { toolbox } = builder.build({
+                position: 'topLeft',
                 items: [
                     {
                         id: 'missing',
@@ -158,7 +164,12 @@ describe('ToolbarBuilder', () => {
                 ],
             });
 
-            expect(panels.size).toBe(0);
+            expect(shell.contains(toolbox)).toBe(true);
+            expect(
+                toolbox.elems.toolbar.querySelectorAll(
+                    'toggle-button-component'
+                )
+            ).toHaveLength(0);
             expect(warn).toHaveBeenCalledWith(
                 expect.stringContaining("'nothing'")
             );
@@ -166,86 +177,122 @@ describe('ToolbarBuilder', () => {
     });
 
     describe('position', () => {
-        it('adds the box to the corner of the shell', () => {
+        it('adds the toolbox to the corner of the shell', () => {
             const { builder, shell } = setup();
 
-            const { element } = builder.build(config({ position: 'topRight' }));
+            const { toolbox } = builder.build(config({ position: 'topRight' }));
 
-            expect(shell.elems.topRight.contains(element)).toBe(true);
+            expect(shell.elems.topRight.contains(toolbox)).toBe(true);
         });
 
         it('does not add it anywhere without a position', () => {
             const { builder, shell } = setup();
 
-            const { element } = builder.build(config({ position: undefined }));
+            const { toolbox } = builder.build(config({ position: undefined }));
 
-            expect(shell.contains(element)).toBe(false);
-            expect(element.isConnected).toBe(false);
+            expect(shell.contains(toolbox)).toBe(false);
+            expect(toolbox.isConnected).toBe(false);
         });
 
         it.each([
             ['topLeft', 'vertical', 'right', 'start'],
-            ['bottomLeft', 'vertical', 'right', 'start'],
-            ['topRight', 'vertical', 'left', 'end'],
+            ['bottomLeft', 'vertical', 'right', 'end'],
+            ['topRight', 'vertical', 'left', 'start'],
             ['bottomRight', 'vertical', 'left', 'end'],
             ['topRight', 'horizontal', 'below', 'end'],
             ['bottomLeft', 'horizontal', 'above', 'start'],
         ] as const)(
-            'opens the panels away from the side of %s (%s): %s',
-            (position, orientation, placement, align) => {
+            'opens the panel away from the side of %s (%s): %s, lined up at the %s',
+            (position, orientation, placement, alignment) => {
                 const { builder } = setup();
 
-                const { element } = builder.build(
+                const { toolbox } = builder.build(
                     config({ position, orientation })
                 );
 
-                expect(element.dataset.panelPlacement).toBe(placement);
-                expect(element.dataset.panelAlign).toBe(align);
+                expect(toolbox.placement).toBe(placement);
+                expect(toolbox.alignment).toBe(alignment);
             }
         );
 
-        it('lets the config choose the side', () => {
+        it('lets the config choose the side, and lines the panel up for it', () => {
             const { builder } = setup();
 
-            const { element } = builder.build(
+            const { toolbox } = builder.build(
                 config({ position: 'topRight', panelPlacement: 'below' })
             );
 
-            expect(element.dataset.panelPlacement).toBe('below');
+            expect(toolbox.placement).toBe('below');
+            expect(toolbox.alignment).toBe('end');
         });
     });
 
     describe('panels', () => {
         it('opens the panel named by openPanel', () => {
-            const { builder } = setup();
+            const { builder, widgets } = setup();
 
-            const { panels } = builder.build(config({ openPanel: 'legend' }));
+            const { toolbox } = builder.build(config({ openPanel: 'legend' }));
 
-            expect((panels.get('legend') as Panel).open).toBe(true);
-            expect((panels.get('layers') as Panel).open).toBe(false);
+            expect(toolbox.active).toBe('legend');
+            expect(toolbox.elems.panel.open).toBe(true);
+            expect(toolbox.elems.panel.label).toBe('Legend');
+            expect(widgets.legend.closest('.toolbox__tool')).toHaveProperty(
+                'hidden',
+                false
+            );
         });
 
         it('warns about an openPanel that is not a panel item', () => {
             const { builder } = setup();
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-            builder.build(config({ openPanel: 'home' }));
+            const { toolbox } = builder.build(config({ openPanel: 'home' }));
 
             expect(warn).toHaveBeenCalledWith(
                 expect.stringContaining("'home'")
             );
+            expect(toolbox.active).toBeNull();
         });
 
-        it('closes the other panels of the toolbar when one opens', () => {
+        it('presses the button of the open tool and releases the others', () => {
             const { builder } = setup();
-            const { panels } = builder.build(config({ openPanel: 'layers' }));
-            const layers = panels.get('layers') as Panel;
-            const legend = panels.get('legend') as Panel;
+            const { toolbox } = builder.build(config({ openPanel: 'layers' }));
+            const [layers, legend] = Array.from(
+                toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
+                    'toggle-button-component'
+                )
+            );
+            const pressed = () => [
+                layers.hasAttribute('pressed'),
+                legend.hasAttribute('pressed'),
+            ];
+            expect(pressed()).toEqual([true, false]);
 
-            legend.open = true;
+            // Another tool opens: the button flips itself, the builder fixes the rest.
+            legend.click();
+            expect(pressed()).toEqual([false, true]);
 
-            expect(legend.open).toBe(true);
-            expect(layers.open).toBe(false);
+            // The tool is closed some other way than its own button.
+            toolbox.elems.panel.elems.close.click();
+            expect(pressed()).toEqual([false, false]);
+
+            toolbox.active = 'layers';
+            expect(pressed()).toEqual([true, false]);
+        });
+
+        it('shows one panel at a time in a toolbar', () => {
+            const { builder } = setup();
+            const { toolbox } = builder.build(config({ openPanel: 'layers' }));
+            const [, legendButton] = Array.from(
+                toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
+                    'toggle-button-component'
+                )
+            );
+
+            legendButton.click();
+
+            expect(toolbox.active).toBe('legend');
+            expect(toolbox.elems.panel.label).toBe('Legend');
         });
 
         it('lets the panels of different toolbars stay open together', () => {
@@ -257,6 +304,8 @@ describe('ToolbarBuilder', () => {
             const builder = new ToolbarBuilder(shell, widgets);
 
             const left = builder.build({
+                position: 'topLeft',
+                openPanel: 'layers',
                 items: [
                     {
                         id: 'layers',
@@ -268,6 +317,8 @@ describe('ToolbarBuilder', () => {
                 ],
             });
             const right = builder.build({
+                position: 'topRight',
+                openPanel: 'search',
                 items: [
                     {
                         id: 'search',
@@ -279,30 +330,8 @@ describe('ToolbarBuilder', () => {
                 ],
             });
 
-            (left.panels.get('layers') as Panel).open = true;
-            (right.panels.get('search') as Panel).open = true;
-
-            expect((left.panels.get('layers') as Panel).open).toBe(true);
-        });
-
-        it('does not touch a panel nested in a widget', () => {
-            const { builder, widgets } = setup();
-            const nested = new Panel();
-            nested.open = true;
-            widgets.layers.append(nested);
-            const { panels } = builder.build(config());
-
-            (panels.get('legend') as Panel).open = true;
-
-            expect(nested.open).toBe(true);
-        });
-
-        it('finds a panel by its id through the builder', () => {
-            const { builder } = setup();
-            const { panels } = builder.build(config());
-
-            expect(builder.getPanel('layers')).toBe(panels.get('layers'));
-            expect(builder.getPanel('nothing')).toBeUndefined();
+            expect(left.toolbox.elems.panel.open).toBe(true);
+            expect(right.toolbox.elems.panel.open).toBe(true);
         });
     });
 
@@ -328,8 +357,8 @@ describe('ToolbarBuilder', () => {
 
             expect(Object.keys(built)).toEqual(['tools', 'panels']);
             expect([...shell.elems.topRight.children]).toEqual([
-                built.tools.element,
-                built.panels.element,
+                built.tools.toolbox,
+                built.panels.toolbox,
             ]);
         });
     });

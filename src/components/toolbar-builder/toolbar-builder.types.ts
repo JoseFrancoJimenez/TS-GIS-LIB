@@ -1,19 +1,14 @@
 import type { MapPosition } from '@/ui/mapShell';
-import type { Panel } from '@/ui/panel';
-import type { Toolbar, ToolbarOrientation } from '@/ui/toolbar';
+import type { ToolbarOrientation } from '@/ui/toolbar';
+import type { Toolbox, ToolboxPlacement } from '@/ui/toolbox';
 
 /** The elements a toolbar can hold, by name. Each one is used once. */
 type ToolbarWidgets = Record<string, HTMLElement>;
 
-/** The side of the toolbar the panels open on. */
-const PANEL_PLACEMENTS = ['left', 'right', 'above', 'below'] as const;
-
-type PanelPlacement = (typeof PANEL_PLACEMENTS)[number];
-
-/** The edge of the toolbar a panel above or below it lines up with. */
-type PanelAlign = 'start' | 'end';
-
-/** An item whose element goes into the toolbar as it is (a button). */
+/**
+ * An item whose element goes into the toolbar as it is, such as a button that
+ * does something. It opens no panel: whoever made the element listens to it.
+ */
 interface WidgetItemConfig<W extends ToolbarWidgets> {
     id: string;
     type: 'widget';
@@ -29,46 +24,39 @@ interface PanelItemConfig<W extends ToolbarWidgets> {
     title: string;
     /** Icon classes of the button. */
     icon: string;
-    /** Extra classes for this panel. */
-    panelClassNames?: string[];
 }
 
-/** An item of the toolbar. `id` names it for `getPanel()` and `openPanel`. */
+/** An item of the toolbar. `id` names it for `openPanel`. */
 type ToolbarItemConfig<W extends ToolbarWidgets> =
     WidgetItemConfig<W> | PanelItemConfig<W>;
 
 interface ToolbarConfig<W extends ToolbarWidgets> {
-    /** Corner of the map shell to add the toolbar to. Without it, add `element` yourself. */
+    /** Corner of the map shell to add the toolbar to. Without it, add `toolbox` yourself. */
     position?: MapPosition;
     /** `vertical` by default. */
     orientation?: ToolbarOrientation;
     /** Accessible name of the toolbar. */
     label?: string;
-    /** Extra classes for `element`, the box with the toolbar and its panels. */
+    /**
+     * Classes for the toolbox. They are what the stylesheet of the app picks a
+     * toolbar by, such as to give a panel its size (see `Toolbox`).
+     */
     classNames?: string[];
-    /** Side the panels open on. By default it follows `position`. */
-    panelPlacement?: PanelPlacement;
-    /** Extra classes for every panel of the toolbar. */
-    panelClassNames?: string[];
-    /** `id` of the panel that starts open. */
+    /** Side the panel opens on. By default it follows `position`. */
+    panelPlacement?: ToolboxPlacement;
+    /** `id` of the panel item that starts open. */
     openPanel?: string;
     items: ToolbarItemConfig<W>[];
 }
 
 /** What `build()` makes. */
 interface BuiltToolbar {
-    /** The box with the toolbar and its panels: this is what goes on the map. */
-    element: HTMLElement;
-    toolbar: Toolbar;
-    /** The panels, by the `id` of their item. */
-    panels: ReadonlyMap<string, Panel>;
+    /** The toolbar with its panel: this is what goes on the map. */
+    toolbox: Toolbox;
 }
 
-export { PANEL_PLACEMENTS };
 export type {
     ToolbarWidgets,
-    PanelPlacement,
-    PanelAlign,
     WidgetItemConfig,
     PanelItemConfig,
     ToolbarItemConfig,

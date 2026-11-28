@@ -5,8 +5,7 @@
     display: block;
     /* The map is a window: what floats over it (the panels of a toolbox) is
        cut at its edge instead of covering the page around it. `clip`, not
-       `hidden`, so the shell does not become a scroll container. `fixed`
-       elements, such as a popup, are not cut. */
+       `hidden`, so the shell does not become a scroll container. */
     overflow: clip;
 }
 

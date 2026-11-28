@@ -33,7 +33,11 @@ popup-component:not(:defined) {
        The panel variables (--panel-width, --panel-background, ...) set on the
        host also reach the panel inside.
     ── */
-    position: fixed;
+    /* Absolute, so it lives in what it is added to: the nearest positioned
+       ancestor (the map's free area, a `position: relative` box) is where
+       `left` and `top` are counted from, and the popup moves and is cut with it
+       when the page scrolls. `showAt()` takes care of the numbers. */
+    position: absolute;
     z-index: var(--popup-z-index, 1000);
     pointer-events: auto;
 
@@ -42,7 +46,7 @@ popup-component:not(:defined) {
     }
 
     /* Fades in. Only the opacity changes: the size stays the real one, which
-       `showAt()` measures to keep the popup inside the window. */
+       `showAt()` measures to keep the popup inside its boundary. */
     &[open] {
         animation: popup-in 120ms ease-out;
     }

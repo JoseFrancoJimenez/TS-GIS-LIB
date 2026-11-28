@@ -10,10 +10,19 @@ const create = (attrs: Record<string, string> = {}): Popup => {
     return document.body.appendChild(element);
 };
 
-/** jsdom has no layout: give the popup a size to place. */
-const sizeOf = (popup: Popup, width: number, height: number): void => {
+/**
+ * jsdom has no layout: give the popup a size to place. `origin` is where the
+ * popup is on the screen with `left` and `top` at 0: the corner of the element
+ * it is positioned against.
+ */
+const sizeOf = (
+    popup: Popup,
+    width: number,
+    height: number,
+    origin = { left: 0, top: 0 }
+): void => {
     popup.getBoundingClientRect = () =>
-        ({ width, height }) as unknown as DOMRect;
+        ({ ...origin, width, height }) as unknown as DOMRect;
 };
 
 afterEach(() => {
@@ -193,6 +202,37 @@ describe('Popup', () => {
             expect(popup.open).toBe(true);
             expect(popup.style.left).toBe('300px');
             expect(popup.style.top).toBe('200px');
+        });
+
+        it('counts left and top from the element it is positioned against, not from the screen', () => {
+            const popup = create();
+            // That element starts at (100, 50) on the screen.
+            sizeOf(popup, 200, 100, { left: 100, top: 50 });
+
+            popup.showAt(300, 200);
+
+            expect(popup.style.left).toBe('200px');
+            expect(popup.style.top).toBe('150px');
+        });
+
+        it('stays inside its boundary when it is positioned against another element', () => {
+            const popup = create();
+            sizeOf(popup, 200, 100, { left: 100, top: 50 });
+            const boundary = document.createElement('div');
+            boundary.getBoundingClientRect = () =>
+                ({
+                    left: 100,
+                    top: 50,
+                    right: 500,
+                    bottom: 350,
+                }) as unknown as DOMRect;
+            popup.boundary = boundary;
+
+            // On the screen the popup goes to (108, 58), 8px inside the boundary.
+            popup.showAt(90, 40);
+
+            expect(popup.style.left).toBe('8px');
+            expect(popup.style.top).toBe('8px');
         });
 
         it('goes to the other side of the point where there is no room', () => {

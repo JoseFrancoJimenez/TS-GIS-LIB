@@ -1,14 +1,17 @@
-import { BUTTON_STATES, CONTENTS, buildMatrix } from '../shared/matrix';
+import { BUTTON_STATES, buildMatrix } from '../shared/matrix';
 import type { Variant } from '../shared/matrix';
 import type { ExampleSection } from './section.types';
 
-/** The drag button has no default icon or title: each one is given explicitly. */
+/**
+ * The drag button has no default icon or title: each one is given explicitly.
+ * It is a grip, so one content is enough: the other ways to fill a button
+ * (text, icon and text) say nothing about a handle.
+ */
 const DRAG_CONTENTS: Variant[] = [
     {
         label: 'Grip icon (Font Awesome)',
         attrs: { icon: 'fa-solid fa-grip-vertical', title: 'Move' },
     },
-    ...CONTENTS,
 ];
 
 export const dragButtonSection: ExampleSection = {
