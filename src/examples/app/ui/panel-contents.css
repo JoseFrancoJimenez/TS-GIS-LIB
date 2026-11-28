@@ -6,3 +6,20 @@
     margin: 0;
     padding-left: 1.25rem;
 }
+
+.info-line {
+    margin: 0 0 0.5rem;
+}
+
+/* A panel placed directly against the map, in the shell's free area: its
+   corner is the map minus the margin. `stretch` is the room left from where
+   the panel is to the edge of the map, so it never leaves it: a small map makes
+   it narrower and shorter, and its text scrolls. */
+.info-panel {
+    position: absolute;
+    top: 0;
+    left: 2.5rem;
+    --panel-width: 18rem;
+    --panel-max-width: stretch;
+    --panel-max-height: stretch;
+}

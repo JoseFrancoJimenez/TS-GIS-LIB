@@ -4,19 +4,28 @@ panel-component:not(:defined) {
 
 /* Layout of the host, at zero specificity: a consumer class that sets the
    position, width or max-width of a panel wins whatever the order of the
-   stylesheets. */
+   stylesheets. The host is a column, so that when the whole panel is capped in
+   height the content is what shrinks and scrolls, and the header stays. */
 :where(.panel-component) {
-    display: block;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     width: var(--panel-width, auto);
     min-width: 0;
-    max-width: 100%;
+    max-width: var(--panel-max-width, 100%);
+    max-height: var(--panel-max-height, none);
 }
 
 .panel-component {
     /* ── Public API ────────────────────────────────────────────────────────
        Set these on the host to size and restyle the panel:
        --panel-width              width of the panel (default: auto)
+       --panel-max-width / --panel-max-height
+                                  cap for the whole panel. For a panel placed
+                                  with `position: absolute` against a map,
+                                  `stretch` is the room left from where it is
+                                  to the edge of that map, so it never leaves
+                                  it. The content scrolls when it has to.
        --panel-content-max-height cap for a tall, scrollable content
        --panel-padding            space between the panel edge and its content
        --panel-background / --panel-color / --panel-border-color
@@ -28,9 +37,11 @@ panel-component:not(:defined) {
 
     .panel__body {
         display: flex;
+        flex: 0 1 auto;
         flex-direction: column;
         box-sizing: border-box;
         min-width: 0;
+        min-height: 0;
         border: 1px solid var(--panel-border-color, #d5dbe1);
         border-radius: var(--panel-radius, 8px);
         background: var(--panel-background, #ffffff);
@@ -94,7 +105,9 @@ panel-component:not(:defined) {
     }
 
     .panel__content {
+        flex: 0 1 auto;
         min-width: 0;
+        min-height: 0;
         margin: var(
             --panel-content-margin,
             0 var(--panel-padding, 1rem) var(--panel-padding, 1rem)

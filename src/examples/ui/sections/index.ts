@@ -7,6 +7,8 @@ import { popupSection } from './popup';
 import { switchSection } from './switch';
 import { toggleButtonSection } from './toggle-button';
 import { toolbarSection } from './toolbar';
+import { toolboxSection } from './toolbox';
+import { toolboxSizesSection } from './toolbox-sizes';
 import type { ExampleSection } from './section.types';
 
 /** The sections of the page, in the order they are shown. */
@@ -19,6 +21,8 @@ export const SECTIONS: ExampleSection[] = [
     panelSection,
     popupSection,
     toolbarSection,
+    toolboxSection,
+    toolboxSizesSection,
     eventLogSection,
 ];
 

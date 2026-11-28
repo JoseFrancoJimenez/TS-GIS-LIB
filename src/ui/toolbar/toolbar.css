@@ -3,9 +3,13 @@ toolbar-component:not(:defined) {
 }
 
 /* Layout of the host, at zero specificity: a consumer class that positions or
-   sizes a toolbar wins whatever the order of the stylesheets. */
+   sizes a toolbar wins whatever the order of the stylesheets. A toolbar is
+   stacked above what floats beside it (the panels of a toolbox), so its buttons
+   are never covered. */
 :where(.toolbar-component) {
     display: block;
+    position: relative;
+    z-index: var(--toolbar-z-index, 2);
     width: fit-content;
 }
 

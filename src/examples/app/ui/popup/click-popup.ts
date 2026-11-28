@@ -9,12 +9,15 @@ interface ClickPopup {
 /**
  * Adds a popup to the shell's `manual` container, to show where the map was
  * clicked. The same popup is reused: it moves to each new click, and the user
- * can drag it by the handle in its header.
+ * can drag it by the handle in its header. It stays inside the map, whatever
+ * the size of the window.
  */
 const createClickPopup = (shell: MapUIShell): ClickPopup => {
     const popup = new Popup();
     popup.label = 'Clicked point';
     popup.movable = true;
+    // The map is smaller than the window: stay inside it, not the window.
+    popup.boundary = shell;
 
     const body = document.createElement('div');
     popup.content = body;

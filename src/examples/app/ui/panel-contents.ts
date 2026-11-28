@@ -15,6 +15,30 @@ const createHelpContent = (): HTMLElement => {
     return help;
 };
 
+/** A long list of layers, to try a panel with more content than room. */
+const createLayersList = (): HTMLElement => {
+    const element = document.createElement('ul');
+    element.className = 'clicks-list';
+    for (let index = 1; index <= 40; index++) {
+        const item = document.createElement('li');
+        item.textContent = `Layer ${index}`;
+        element.append(item);
+    }
+    return element;
+};
+
+/** Some lines of text, more than a small map has room for. */
+const createInfoText = (): HTMLElement => {
+    const element = document.createElement('div');
+    for (let index = 1; index <= 12; index++) {
+        const line = document.createElement('p');
+        line.className = 'info-line';
+        line.textContent = `Line ${index} of a panel that is placed against the map.`;
+        element.append(line);
+    }
+    return element;
+};
+
 /** The list the clicks panel shows. It has no limit. */
 const createClicksList = (): ClicksList => {
     const element = document.createElement('ol');
@@ -35,5 +59,10 @@ const createClicksList = (): ClicksList => {
     };
 };
 
-export { createHelpContent, createClicksList };
+export {
+    createHelpContent,
+    createClicksList,
+    createLayersList,
+    createInfoText,
+};
 export type { ClicksList };

@@ -12,8 +12,9 @@ const css = PopupConstants.CSS_CLASSES;
  * Popup component: a panel that opens next to a point of the screen, such as
  * where the user clicked. It holds a `Panel` (header, close button, content)
  * and only adds the position: `showAt()` opens it and keeps it inside the
- * viewport. It is positioned in the viewport (`position: fixed`), so it can
- * be added anywhere, such as the map shell's `manual` container.
+ * viewport, or inside its `boundary`. It is positioned in the viewport
+ * (`position: fixed`), so it can be added anywhere, such as the map shell's
+ * `manual` container.
  *
  * It holds a panel instead of extending `Panel`: it is not one for the code
  * that looks for panels (a toolbar closing the others, say), and the panel's
@@ -29,6 +30,10 @@ const css = PopupConstants.CSS_CLASSES;
  *
  * - `label`, `open` and `closable` attributes: as in `Panel`, which they are
  *   passed to.
+ * - `boundary` property: an element the popup stays inside, such as the map it
+ *   floats over. `showAt()` uses it instead of the viewport, so a click near the
+ *   edge of a map that is smaller than the window does not put the popup outside
+ *   the map.
  * - `movable` attribute: adds a handle to the header, beside the close
  *   button, that moves the popup with the pointer or the arrow keys. It stays
  *   inside the element it was added to. `showAt()` puts it back where it says,
@@ -55,6 +60,12 @@ class Popup extends WebComponent<PopupElements> {
 
     /** The handle in the header; only exists while the popup is movable. */
     #dragHandle: DragButton | null = null;
+
+    /**
+     * The element `showAt()` keeps the popup inside. Without one, it is the
+     * viewport.
+     */
+    boundary: HTMLElement | null = null;
 
     /** Whether the popup is open. */
     get open(): boolean {
@@ -111,7 +122,7 @@ class Popup extends WebComponent<PopupElements> {
      * Opens the popup next to a point of the viewport (client coordinates,
      * like `MouseEvent.clientX` and `clientY`). The popup appears to the right
      * of and below the point; where there is no room it goes to the other
-     * side, and it never leaves the viewport.
+     * side, and it never leaves the `boundary` (the viewport by default).
      */
     showAt(x: number, y: number): void {
         this.open = true;
@@ -120,20 +131,31 @@ class Popup extends WebComponent<PopupElements> {
 
         const padding = PopupConstants.VIEWPORT_PADDING;
         const { width, height } = this.getBoundingClientRect();
+        const bounds = this.#bounds();
 
         let left = x;
-        if (left + width + padding > window.innerWidth) left -= width + padding;
+        if (left + width + padding > bounds.right) left -= width + padding;
         let top = y;
-        if (top + height + padding > window.innerHeight) {
-            top -= height + padding;
-        }
+        if (top + height + padding > bounds.bottom) top -= height + padding;
 
         // The minimum goes last: when the popup does not fit at all, its
         // top-left corner (the header and the close button) stays visible.
-        const maxLeft = window.innerWidth - width - padding;
-        const maxTop = window.innerHeight - height - padding;
-        this.style.left = `${Math.max(padding, Math.min(left, maxLeft))}px`;
-        this.style.top = `${Math.max(padding, Math.min(top, maxTop))}px`;
+        const maxLeft = bounds.right - width - padding;
+        const maxTop = bounds.bottom - height - padding;
+        this.style.left = `${Math.max(bounds.left + padding, Math.min(left, maxLeft))}px`;
+        this.style.top = `${Math.max(bounds.top + padding, Math.min(top, maxTop))}px`;
+    }
+
+    /** The area the popup stays inside, in viewport coordinates. */
+    #bounds(): { left: number; top: number; right: number; bottom: number } {
+        const { left, top, right, bottom } =
+            this.boundary?.getBoundingClientRect() ?? {
+                left: 0,
+                top: 0,
+                right: window.innerWidth,
+                bottom: window.innerHeight,
+            };
+        return { left, top, right, bottom };
     }
 
     /** Keeps the host children aside: the panel takes them in `afterRender`. */

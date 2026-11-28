@@ -37,9 +37,16 @@ const css = PanelConstants.CSS_CLASSES;
  * - `closable="false"` removes the close button and ignores Escape, for a
  *   panel only the application opens and closes (`open` still works).
  *
+ * To keep a panel inside the map it floats over, place it with
+ * `position: absolute` against the map (a corner of the map shell) and set
+ * `--panel-max-width: stretch` and `--panel-max-height: stretch`: the panel
+ * then never grows past the room left from where it is to the edge of the map,
+ * and its content scrolls.
+ *
  * CSS variables on the host: `--panel-width`, `--panel-content-max-height`,
  * `--panel-padding`, `--panel-background`, `--panel-color`,
- * `--panel-border-color`, `--panel-radius` and `--panel-shadow`.
+ * `--panel-border-color`, `--panel-radius`, `--panel-shadow`,
+ * `--panel-max-width` and `--panel-max-height`.
  */
 class Panel extends WebComponent<PanelElements> {
     static readonly tagName: string = PanelConstants.tagName;

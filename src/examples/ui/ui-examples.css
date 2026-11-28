@@ -97,11 +97,16 @@ table.matrix tbody th {
     background: #e8eef3;
 }
 
+/* Room for the tall panels of the sizes example. */
+.shell-tall {
+    height: 30rem;
+}
+
 .shell .map-container {
     background: #e8eef3;
 }
 
-.shell .panel-component {
+.shell .manual > .panel-component {
     position: absolute;
     top: 0;
     left: 3rem;

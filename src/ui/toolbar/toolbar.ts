@@ -32,7 +32,8 @@ const css = ToolbarConstants.CSS_CLASSES;
  * to the items and decides what they do.
  *
  * CSS variables on the host: `--toolbar-item-size`, `--toolbar-background`,
- * `--toolbar-border-color`, `--toolbar-radius` and `--toolbar-shadow`.
+ * `--toolbar-border-color`, `--toolbar-radius`, `--toolbar-shadow` and
+ * `--toolbar-z-index`.
  */
 class Toolbar extends WebComponent<ToolbarElements> {
     static readonly tagName: string = ToolbarConstants.tagName;

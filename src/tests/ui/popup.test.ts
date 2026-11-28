@@ -217,6 +217,56 @@ describe('Popup', () => {
             expect(popup.style.top).toBe('8px');
         });
 
+        describe('with a boundary', () => {
+            /** A boundary element whose box is `left, top, right, bottom`. */
+            const boundaryAt = (
+                left: number,
+                top: number,
+                right: number,
+                bottom: number
+            ): HTMLElement => {
+                const element = document.createElement('div');
+                element.getBoundingClientRect = () =>
+                    ({ left, top, right, bottom }) as unknown as DOMRect;
+                return element;
+            };
+
+            it('goes to the other side of the point at the edge of the boundary, not of the window', () => {
+                const popup = create();
+                sizeOf(popup, 200, 100);
+                popup.boundary = boundaryAt(100, 50, 500, 350);
+
+                // Plenty of room in the window, none left in the boundary.
+                popup.showAt(450, 300);
+
+                expect(popup.style.left).toBe(`${450 - 200 - 8}px`);
+                expect(popup.style.top).toBe(`${300 - 100 - 8}px`);
+            });
+
+            it('keeps 8px from the edges of the boundary', () => {
+                const popup = create();
+                sizeOf(popup, 200, 100);
+                popup.boundary = boundaryAt(100, 50, 500, 350);
+
+                popup.showAt(90, 40);
+
+                expect(popup.style.left).toBe('108px');
+                expect(popup.style.top).toBe('58px');
+            });
+
+            it('uses the viewport again when the boundary is removed', () => {
+                const popup = create();
+                sizeOf(popup, 200, 100);
+                popup.boundary = boundaryAt(100, 50, 500, 350);
+                popup.boundary = null;
+
+                popup.showAt(450, 300);
+
+                expect(popup.style.left).toBe('450px');
+                expect(popup.style.top).toBe('300px');
+            });
+        });
+
         it('keeps the top-left corner visible when it does not fit', () => {
             const popup = create();
             sizeOf(popup, window.innerWidth + 500, window.innerHeight + 500);

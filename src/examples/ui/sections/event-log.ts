@@ -1,6 +1,7 @@
 import { DisclosureButton, DragButton, ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Switch } from '@/ui/switch';
+import type { ToolChangeDetail } from '@/ui/toolbox';
 import type { ExampleSection } from './section.types';
 
 /**
@@ -28,6 +29,16 @@ export const eventLogSection: ExampleSection = {
             (event) => {
                 const panel = event.target as Panel;
                 write(`panel "${panel.label}": open=${panel.open}`);
+            },
+            { signal }
+        );
+
+        document.addEventListener(
+            'toolchange',
+            (event) => {
+                const { active } = (event as CustomEvent<ToolChangeDetail>)
+                    .detail;
+                write(`toolbox: active=${active ?? 'none'}`);
             },
             { signal }
         );

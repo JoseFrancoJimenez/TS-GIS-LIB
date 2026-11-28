@@ -1,3 +1,15 @@
+/* A custom element is inline by default, and `width` and `height` do nothing
+   on an inline box: the shell would have no size of its own. Zero specificity,
+   so a consumer class can still lay it out differently. */
+:where(.map-ui-shell) {
+    display: block;
+    /* The map is a window: what floats over it (the panels of a toolbox) is
+       cut at its edge instead of covering the page around it. `clip`, not
+       `hidden`, so the shell does not become a scroll container. `fixed`
+       elements, such as a popup, are not cut. */
+    overflow: clip;
+}
+
 .map-ui-shell {
     width: 100%;
     height: 100%;
@@ -16,10 +28,13 @@
         z-index: 10;
     }
 
+    /* A corner has no `z-index` of its own, so it is not a stacking context:
+       what it holds (the toolbars above the panels, a popup above both) is
+       stacked together with what the other corners hold, not corner by corner.
+       A panel of one corner then never covers a toolbar of another. */
     .map-corner {
         position: absolute;
         inset: 0.5rem 0.5rem;
-        z-index: 10;
         display: flex;
         gap: 0.25rem;
         pointer-events: none;
