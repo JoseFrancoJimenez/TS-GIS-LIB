@@ -26,7 +26,11 @@ const css = ToolbarConstants.CSS_CLASSES;
  * - Children of the host are the items. `addContent()` appends one.
  * - The toolbar is a single tab stop. Arrow keys (along the orientation),
  *   Home and End move between the items. Each item contributes its first
- *   enabled control (button, link or form field), so give each item one.
+ *   enabled control (button, link or form field), so give each item one. An
+ *   item that is a component with a shadow root that delegates focus
+ *   (`delegatesFocus`) is a control as a whole: the toolbar sets the tab stop
+ *   on it and focuses it, and it counts as disabled when it has the `disabled`
+ *   attribute.
  *
  * An item knows nothing about the toolbar: whoever builds the toolbar listens
  * to the items and decides what they do.
@@ -114,12 +118,31 @@ class Toolbar extends WebComponent<ToolbarElements> {
         const controls: HTMLElement[] = [];
         for (const item of this.elems.items.children) {
             if ((item as HTMLElement).hidden) continue;
-            const control = item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
-                ? item
-                : item.querySelector(ToolbarConstants.FOCUSABLE_SELECTOR);
-            if (control) controls.push(control as HTMLElement);
+            const control = this.#controlOf(item as HTMLElement);
+            if (control) controls.push(control);
         }
         return controls;
+    }
+
+    /**
+     * The control of an item, or `null` when it has none that is enabled.
+     *
+     * A component whose shadow root delegates focus is a control as a whole:
+     * its host is what takes the tab stop and the focus, and the browser sends
+     * both to the button inside, which the toolbar could not reach anyway. It
+     * is disabled when its host says so. Any other item is, or holds, a native
+     * control.
+     */
+    #controlOf(item: HTMLElement): HTMLElement | null {
+        if (item.shadowRoot?.delegatesFocus) {
+            return item.hasAttribute('disabled') ? null : item;
+        }
+
+        return item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
+            ? item
+            : item.querySelector<HTMLElement>(
+                  ToolbarConstants.FOCUSABLE_SELECTOR
+              );
     }
 
     /**
@@ -156,9 +179,14 @@ class Toolbar extends WebComponent<ToolbarElements> {
             return;
         }
 
-        const target = event.target as HTMLElement;
-        if (target.matches(ToolbarConstants.ARROW_KEYS_OWNERS_SELECTOR)) return;
+        // The control the key was pressed in, even inside a shadow root: the
+        // `target` of the event is then the host.
+        const origin = event.composedPath()[0] as HTMLElement;
+        if (origin.matches?.(ToolbarConstants.ARROW_KEYS_OWNERS_SELECTOR)) {
+            return;
+        }
 
+        const target = event.target as HTMLElement;
         const controls = this.#controls();
         const index = controls.indexOf(target);
         if (index === -1) return;

@@ -10,6 +10,40 @@ const button = (title: string, disabled = false): Button => {
     return element;
 };
 
+/**
+ * An item with a shadow root that delegates focus, such as `ShadowButton`.
+ * jsdom does not implement `delegatesFocus`, so the root says it has it and the
+ * host sends the focus to the button inside, as the browser does.
+ */
+class ShadowItem extends HTMLElement {
+    constructor() {
+        super();
+        const root = this.attachShadow({ mode: 'open' });
+        Object.defineProperty(root, 'delegatesFocus', { value: true });
+        root.innerHTML = '<button type="button">inside</button>';
+    }
+
+    get disabled(): boolean {
+        return this.hasAttribute('disabled');
+    }
+
+    set disabled(value: boolean) {
+        this.toggleAttribute('disabled', value);
+    }
+
+    override focus(options?: FocusOptions): void {
+        this.shadowRoot!.querySelector('button')!.focus(options);
+    }
+}
+
+customElements.define('toolbar-test-shadow-item', ShadowItem);
+
+const shadowItem = (disabled = false): ShadowItem => {
+    const item = new ShadowItem();
+    item.disabled = disabled;
+    return item;
+};
+
 const create = (...items: HTMLElement[]): Toolbar => {
     const toolbar = new Toolbar();
     toolbar.append(...items);
@@ -248,6 +282,94 @@ describe('Toolbar', () => {
             press(focused(toolbar, 0), 'ArrowDown');
 
             expect(document.activeElement).toBe(a);
+        });
+    });
+
+    describe('items that delegate focus from a shadow root', () => {
+        it('takes the tab stop on the host, since the button inside cannot be reached', () => {
+            const items = [shadowItem(), shadowItem(), shadowItem()];
+            create(...items);
+
+            expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+        });
+
+        it('skips a host that is disabled', () => {
+            const [first, second] = [shadowItem(true), shadowItem()];
+            create(first, second);
+
+            expect(second.tabIndex).toBe(0);
+        });
+
+        it('keeps one tab stop when the active host gets disabled', async () => {
+            const [first, second] = [shadowItem(), shadowItem()];
+            create(first, second);
+            first.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+            first.disabled = true;
+            await Promise.resolve();
+
+            expect(second.tabIndex).toBe(0);
+        });
+
+        it('moves the tab stop to the host that was focused last', () => {
+            const items = [shadowItem(), shadowItem(), shadowItem()];
+            create(...items);
+
+            // The focus comes from inside the shadow root; its `target` is the host.
+            items[1].dispatchEvent(
+                new FocusEvent('focusin', { bubbles: true })
+            );
+
+            expect(items.map((item) => item.tabIndex)).toEqual([-1, 0, -1]);
+        });
+
+        it('moves between them with the arrow keys, focusing the host', () => {
+            const items = [shadowItem(), shadowItem(), shadowItem()];
+            const toolbar = create(...items);
+            toolbar.orientation = 'horizontal';
+
+            press(items[0], 'ArrowRight');
+            expect(document.activeElement).toBe(items[1]);
+
+            press(items[1], 'End');
+            expect(document.activeElement).toBe(items[2]);
+
+            press(items[2], 'ArrowRight');
+            expect(document.activeElement).toBe(items[0]);
+        });
+
+        it('works along with buttons that are in the page', () => {
+            const light = button('Light');
+            const shadow = shadowItem();
+            const toolbar = create(light, shadow);
+            const [inner] = controls(toolbar);
+
+            // The first control is the light button's; the host comes after it.
+            expect(inner.tabIndex).toBe(0);
+            expect(shadow.tabIndex).toBe(-1);
+
+            press(inner, 'ArrowDown');
+            expect(document.activeElement).toBe(shadow);
+        });
+
+        it('leaves the arrows to a text field inside the shadow root', () => {
+            const item = shadowItem();
+            const input = document.createElement('input');
+            item.shadowRoot!.append(input);
+            const toolbar = create(button('A'), item);
+            toolbar.orientation = 'horizontal';
+
+            // Inside a shadow root the event reaches the toolbar retargeted to
+            // the host, so the toolbar looks at where it started.
+            const event = new KeyboardEvent('keydown', {
+                key: 'ArrowLeft',
+                bubbles: true,
+                composed: true,
+                cancelable: true,
+            });
+            input.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
         });
     });
 });

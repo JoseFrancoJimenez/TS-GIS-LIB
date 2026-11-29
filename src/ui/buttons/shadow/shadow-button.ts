@@ -32,8 +32,9 @@ const css = ShadowButtonConstants.CSS_CLASSES;
  * - **Customizing**: variables, as before, plus `::part(control)` and
  *   `::part(label)`.
  * - **From outside**, the inner button is not visible: a `querySelector()` of
- *   the page does not find it (a Toolbar, which looks for the button inside
- *   each item, needs to take the host as the control instead).
+ *   the page does not find it. The Toolbar knows: it takes the host, which
+ *   delegates focus, as the control of the item (tab stop, arrow keys and
+ *   `disabled` all go through the host).
  */
 class ShadowButton extends ShadowWebComponent<ShadowButtonElements> {
     static readonly tagName: string = ShadowButtonConstants.tagName;
