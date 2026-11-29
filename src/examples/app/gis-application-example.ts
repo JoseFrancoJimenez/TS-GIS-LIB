@@ -9,6 +9,7 @@ import { createInfoPanel } from './ui/info-panel';
 import { connectSearch } from './ui/location-search';
 import { createClicksList } from './ui/panel-contents';
 import type { ClicksList } from './ui/panel-contents';
+import { stackPanels } from './ui/panel-stacking';
 import { createClickPopup } from './ui/popup/click-popup';
 import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
 
@@ -52,7 +53,8 @@ class GISApplicationExample extends GISApplication {
 
         // Not in a toolbar: placed against the map, in its free area.
         // (The default OpenLayers zoom control sits in the top-left corner.)
-        map.shell.addContent(createInfoPanel());
+        const infoPanel = createInfoPanel();
+        map.shell.addContent(infoPanel);
 
         const clicks = createClicksList();
         const widgets = createToolbarWidgets(map, clicks);
@@ -60,6 +62,12 @@ class GISApplicationExample extends GISApplication {
             TOOLBARS
         );
         connectSearch(widgets.search, map, toolbars.panels.toolbox);
+
+        // The panel opened last is in front, whichever corner it is in.
+        stackPanels(
+            Object.values(toolbars).map(({ toolbox }) => toolbox),
+            [infoPanel]
+        );
 
         this.#showClicks(map, clicks);
     }
