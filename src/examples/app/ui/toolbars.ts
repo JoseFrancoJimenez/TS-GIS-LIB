@@ -1,5 +1,6 @@
 import type { LibMap } from '@/components/mapping/map.types';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
+import { createSearch, SEARCH_TOOL } from './location-search';
 import { createMapButtons } from './map-buttons';
 import { createHelpContent, createLayersList } from './panel-contents';
 import type { ClicksList } from './panel-contents';
@@ -10,6 +11,7 @@ import type { ClicksList } from './panel-contents';
  */
 const createToolbarWidgets = (map: LibMap, clicks: ClicksList) => ({
     ...createMapButtons(map),
+    search: createSearch(),
     help: createHelpContent(),
     clicks: clicks.element,
     layers: createLayersList(),
@@ -42,12 +44,19 @@ const TOOLBARS = {
             { id: 'vancouver', type: 'widget', widget: 'vancouver' },
         ],
     },
-    // Help, the clicks and a long list in one panel.
+    // The search of places, help, the clicks and a long list in one panel.
     panels: {
         position: 'topRight',
         label: 'Panels',
         classNames: ['map-toolbox'],
         items: [
+            {
+                id: SEARCH_TOOL,
+                type: 'panel',
+                widget: 'search',
+                title: 'Search a place',
+                icon: 'fa-solid fa-magnifying-glass',
+            },
             {
                 id: 'help',
                 type: 'panel',

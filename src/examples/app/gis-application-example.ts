@@ -6,6 +6,7 @@ import type { LibMap, Subscription } from '@/components/mapping/map.types';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
 import { createInfoPanel } from './ui/info-panel';
+import { connectSearch } from './ui/location-search';
 import { createClicksList } from './ui/panel-contents';
 import type { ClicksList } from './ui/panel-contents';
 import { createClickPopup } from './ui/popup/click-popup';
@@ -14,8 +15,9 @@ import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
 /**
  * Example application: shows the clicked coordinates in a popup, and has
  * toolbars made by the `ToolbarBuilder` from `ui/toolbars.ts`: two on the
- * right (buttons that move the map, and buttons that show help, the clicks and
- * a long list in a panel) and two in the bottom corners, whose panels grow
+ * right (buttons that move the map, and buttons that show a search of places,
+ * help, the clicks and a long list in a panel) and two in the bottom corners,
+ * whose panels grow
  * upwards. The map is small on purpose, to see how the panels behave when there
  * is little room. The "Map info" panel is placed against the map and capped to
  * its room.
@@ -53,10 +55,11 @@ class GISApplicationExample extends GISApplication {
         map.shell.addContent(createInfoPanel());
 
         const clicks = createClicksList();
-        new ToolbarBuilder(
-            map.shell,
-            createToolbarWidgets(map, clicks)
-        ).buildMany(TOOLBARS);
+        const widgets = createToolbarWidgets(map, clicks);
+        const toolbars = new ToolbarBuilder(map.shell, widgets).buildMany(
+            TOOLBARS
+        );
+        connectSearch(widgets.search, map, toolbars.panels.toolbox);
 
         this.#showClicks(map, clicks);
     }

@@ -13,6 +13,15 @@
 
 /* The size each tool of a toolbox needs. The toolbox puts the id of the open
    tool in its `active` attribute, so the app's styles pick it from there. */
+.map-toolbox[active='search'] {
+    --toolbox-panel-width: 20rem;
+}
+
+/* The search fills the panel, and so does its list. */
+.location-search {
+    --typeahead-width: 100%;
+}
+
 .map-toolbox[active='clicks'] {
     --panel-content-max-height: 10rem;
 }
