@@ -1,0 +1,83 @@
+/* Styles of the shadow button. They live in its shadow root: the page's styles
+   do not reach them, and these do not leak out. The page customizes the button
+   with the same variables as the light one (--button-component-*), which do
+   cross the boundary, and with `::part(control)`, `::part(label)`. */
+
+:host {
+    display: inline-block;
+}
+
+/* A `display` set on the host would beat the browser's own `[hidden]` rule. */
+:host([hidden]) {
+    display: none;
+}
+
+.button__element {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--button-component-gap, 6px);
+    min-width: var(--button-component-min-width, 0);
+    min-height: var(--button-component-min-height, 0);
+    padding: var(--button-component-padding, 0.45em 0.9em);
+    border: 1px solid
+        var(
+            --button-component-border-color,
+            color-mix(in srgb, currentColor 25%, transparent)
+        );
+    border-radius: var(--button-component-radius, 6px);
+    background: var(
+        --button-component-background,
+        color-mix(in srgb, currentColor 6%, transparent)
+    );
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.button__element:hover:not(:disabled) {
+    background: var(
+        --button-component-hover-background,
+        color-mix(in srgb, currentColor 12%, transparent)
+    );
+}
+
+.button__element:active:not(:disabled) {
+    background: var(
+        --button-component-active-background,
+        color-mix(in srgb, currentColor 18%, transparent)
+    );
+}
+
+.button__element:disabled {
+    cursor: not-allowed;
+    opacity: var(--button-component-disabled-opacity, 0.5);
+}
+
+.button__element:focus-visible {
+    outline: 2px solid var(--ui-focus-ring, #5b8af5);
+    outline-offset: 2px;
+}
+
+/* The icon is whatever the page puts in the `icon` slot. The slot has no box of
+   its own, so with no icon there is nothing between the button's edge and the
+   label (and no gap): the empty-span rule of the light button is not needed. */
+::slotted([slot='icon']) {
+    order: 0;
+}
+
+.button__label {
+    order: 1;
+}
+
+:host([icon-position='end']) ::slotted([slot='icon']) {
+    order: 2;
+}
+
+.button__label:empty {
+    display: none;
+}

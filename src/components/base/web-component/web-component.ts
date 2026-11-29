@@ -1,5 +1,8 @@
 import { WARNINGS } from './web-component.constants';
 
+/** The class (or classes) a component adds to its host: see `rootClass`. */
+type RootClasses = string | readonly string[];
+
 /**
  * Base class for web components. `render()` builds the DOM from an HTML string
  * and exposes the elements marked with `data-elem="name"` through `elems`.
@@ -28,6 +31,12 @@ import { WARNINGS } from './web-component.constants';
  * slots of shadow DOM, so a child ends up inside the slot element, not as a
  * direct child of the host.
  *
+ * Where the template goes is up to four protected members: `root` (where the
+ * component renders; the host itself here), `childrenToPlace` (the host's
+ * children the template replaces), `attach()` (puts the template in the root)
+ * and `place()` (puts a node in a slot). A component that needs a shadow root
+ * extends `ShadowWebComponent`, which overrides them.
+ *
  * A method that needs `elems` can wrap its work in `whenRendered()`, so it
  * also works when called before the component is connected.
  *
@@ -52,9 +61,6 @@ import { WARNINGS } from './web-component.constants';
  * }
  * ```
  */
-/** The class (or classes) a component adds to its host: see `rootClass`. */
-type RootClasses = string | readonly string[];
-
 class WebComponent<
     T extends Record<string, HTMLElement> = Record<string, HTMLElement>,
 > extends HTMLElement {
@@ -66,6 +72,24 @@ class WebComponent<
     #rendered = false;
     #renderQueue: Array<() => void> = [];
     #abortController = new AbortController();
+
+    /**
+     * Where the component renders: the host itself. A subclass that renders
+     * somewhere else (a shadow root) returns that.
+     */
+    protected get root(): HTMLElement | ShadowRoot {
+        return this;
+    }
+
+    /**
+     * The host's own children that `place()` has to put in a slot once the
+     * template is in. Attaching the template replaces them, so `render()` takes
+     * them before it does. A subclass whose root is not the host leaves them
+     * where they are, and returns none.
+     */
+    protected get childrenToPlace(): Node[] {
+        return Array.from(this.childNodes);
+    }
 
     /**
      * Whether `render()` has built the DOM for this instance at least once.
@@ -119,7 +143,7 @@ class WebComponent<
      * and a warning is logged in development.
      */
     addContent(node: Node, slot = ''): void {
-        this.whenRendered(() => this.#place(node, slot));
+        this.whenRendered(() => this.place(node, slot));
     }
 
     /**
@@ -140,7 +164,7 @@ class WebComponent<
 
     /**
      * Parses `html` into a template, clones it, extracts the `data-elem` map
-     * from the detached clone, then attaches the clone to this element.
+     * from the detached clone, then attaches the clone (`attach()`).
      *
      * Does nothing if the component already rendered.
      */
@@ -148,19 +172,18 @@ class WebComponent<
         if (this.#rendered) return;
 
         this.beforeRender();
-        const hostChildren = Array.from(this.childNodes);
         const template = document.createElement('template');
         template.innerHTML = html;
         const clone = template.content.cloneNode(true) as DocumentFragment;
 
         this.#elems = this.#extractElems(clone) as T;
-        this.#slots = this.#extractSlots(clone);
-        this.replaceChildren(clone);
+        const hostChildren = this.childrenToPlace;
+        this.attach(clone);
         const { rootClass } = this.constructor as typeof WebComponent;
         const rootClasses =
             typeof rootClass === 'string' ? [rootClass] : rootClass;
         this.classList.add(...rootClasses.filter(Boolean));
-        hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
+        hostChildren.forEach((node) => this.place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();
 
@@ -195,11 +218,17 @@ class WebComponent<
         return node instanceof Element ? (node.getAttribute('slot') ?? '') : '';
     }
 
+    /** Puts the rendered template in the `root`, replacing what it had. */
+    protected attach(fragment: DocumentFragment): void {
+        this.#slots = this.#extractSlots(fragment);
+        this.root.replaceChildren(fragment);
+    }
+
     /**
      * Appends `node` to the named slot. Without that slot the node is left out
      * of the DOM; blank text between elements is dropped without a warning.
      */
-    #place(node: Node, slot: string): void {
+    protected place(node: Node, slot: string): void {
         const target = this.#slots.get(slot);
         if (target) {
             target.append(node);

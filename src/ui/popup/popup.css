@@ -41,7 +41,10 @@ popup-component:not(:defined) {
     z-index: var(--popup-z-index, 1000);
     pointer-events: auto;
 
-    &:not([open]) {
+    /* Closed, or hidden: the host's `display` would beat the browser's own
+       `[hidden]` rule. */
+    &:not([open]),
+    &[hidden] {
         display: none;
     }
 

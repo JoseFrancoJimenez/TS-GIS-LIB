@@ -5,6 +5,11 @@ switch-component:not(:defined) {
 .switch-component {
     display: inline-block;
 
+    /* The `display` above would beat the browser's own `[hidden]` rule. */
+    &[hidden] {
+        display: none;
+    }
+
     .switch__element {
         display: inline-flex;
         align-items: center;

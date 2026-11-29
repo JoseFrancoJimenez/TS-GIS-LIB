@@ -31,7 +31,10 @@ panel-component:not(:defined) {
        --panel-background / --panel-color / --panel-border-color
        --panel-radius / --panel-shadow
     ── */
-    &:not([open]) {
+    /* Closed, or hidden: the host's `display` would beat the browser's own
+       `[hidden]` rule. */
+    &:not([open]),
+    &[hidden] {
         display: none;
     }
 
