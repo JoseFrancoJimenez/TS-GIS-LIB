@@ -337,13 +337,14 @@ describe('WebComponent', () => {
             expect([...element.classList].sort()).toEqual([
                 'extending',
                 'rooted',
+                'web-component',
             ]);
         });
 
-        it('adds no class when the component does not set one', () => {
+        it('adds only the base class when the component does not set one', () => {
             const element = document.body.appendChild(new PlainComponent());
 
-            expect(element.classList.length).toBe(0);
+            expect([...element.classList]).toEqual(['web-component']);
         });
 
         it('keeps the classes the host already had', () => {
@@ -352,7 +353,21 @@ describe('WebComponent', () => {
 
             document.body.append(element);
 
-            expect([...element.classList]).toEqual(['mine', 'rooted']);
+            expect([...element.classList]).toEqual([
+                'mine',
+                'web-component',
+                'rooted',
+            ]);
+        });
+    });
+
+    describe('base class', () => {
+        it('is on every component: the base stylesheet makes `hidden` work through it', () => {
+            const rooted = document.body.appendChild(new RootedComponent());
+            const plain = document.body.appendChild(new PlainComponent());
+
+            expect(rooted.classList.contains('web-component')).toBe(true);
+            expect(plain.classList.contains('web-component')).toBe(true);
         });
     });
 });

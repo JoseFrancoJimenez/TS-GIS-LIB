@@ -1,4 +1,5 @@
-import { WARNINGS } from './web-component.constants';
+import './web-component.css';
+import { BASE_CLASS, WARNINGS } from './web-component.constants';
 
 /** The class (or classes) a component adds to its host: see `rootClass`. */
 type RootClasses = string | readonly string[];
@@ -20,7 +21,12 @@ type RootClasses = string | readonly string[];
  * subclass registered under its own tag name is styled the same way). It is a
  * class name, or an array of them: a component that extends another one lists
  * the classes of both, so it is styled by both. A subclass that does not set
- * it gets no class.
+ * it gets only the base class.
+ *
+ * Hiding: every component also gets the class `web-component`, and the base
+ * stylesheet uses it to make `hidden` always work (`element.hidden = true`, or
+ * the attribute in the markup). A component does not need a `[hidden]` rule of
+ * its own, whatever `display` it sets on its host.
  *
  * Slots: elements of the template marked `data-slot` (default slot) or
  * `data-slot="name"` (named slot) receive the host's children. When rendering,
@@ -182,7 +188,7 @@ class WebComponent<
         const { rootClass } = this.constructor as typeof WebComponent;
         const rootClasses =
             typeof rootClass === 'string' ? [rootClass] : rootClass;
-        this.classList.add(...rootClasses.filter(Boolean));
+        this.classList.add(BASE_CLASS, ...rootClasses.filter(Boolean));
         hostChildren.forEach((node) => this.place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();

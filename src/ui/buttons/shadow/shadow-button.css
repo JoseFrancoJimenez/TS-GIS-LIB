@@ -7,11 +7,6 @@
     display: inline-block;
 }
 
-/* A `display` set on the host would beat the browser's own `[hidden]` rule. */
-:host([hidden]) {
-    display: none;
-}
-
 .button__element {
     display: inline-flex;
     align-items: center;

@@ -1,0 +1,9 @@
+/* `hidden` always hides a component. The browser's own `[hidden]` rule has the
+   lowest priority, so any `display` a component sets on its host (`flex`,
+   `inline-block`...) would win over it and a hidden component would still show.
+   `!important` puts this above all of them, so no component needs a `[hidden]`
+   rule of its own, and a consumer's CSS cannot show it by mistake: to show it
+   again, remove `hidden`. The `web-component` class is added by `render()`. */
+.web-component[hidden] {
+    display: none !important;
+}

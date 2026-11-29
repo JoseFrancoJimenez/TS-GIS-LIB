@@ -49,11 +49,6 @@ toolbox-component:not(:defined) {
            .app-toolbox[active='table'] { --toolbox-panel-width: 32rem; }
     ── */
 
-    /* The `display` of the host would beat the browser's own `[hidden]` rule. */
-    &[hidden] {
-        display: none;
-    }
-
     .toolbox__panel-anchor {
         display: block;
         flex: none;

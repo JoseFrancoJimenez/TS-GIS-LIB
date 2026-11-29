@@ -6,12 +6,6 @@ toggle-button-component:not(:defined) {
 .button-component {
     display: inline-block;
 
-    /* The `display` above would beat the browser's own `[hidden]` rule, and a
-       hidden button would still show. */
-    &[hidden] {
-        display: none;
-    }
-
     .button__element {
         display: inline-flex;
         align-items: center;

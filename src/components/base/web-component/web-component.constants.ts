@@ -7,4 +7,10 @@ const WARNINGS = {
     },
 } as const;
 
-export { WARNINGS };
+/**
+ * Class every component gets on its host, besides its own root class. The
+ * base styles hang from it: see `web-component.css`.
+ */
+const BASE_CLASS = 'web-component';
+
+export { WARNINGS, BASE_CLASS };

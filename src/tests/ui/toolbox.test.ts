@@ -392,6 +392,7 @@ describe('Toolbox', () => {
             expect([...panel.classList].sort()).toEqual([
                 'panel-component',
                 'toolbox__panel',
+                'web-component',
             ]);
 
             buttonOf(toolbox, 'b').click();

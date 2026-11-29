@@ -40,10 +40,6 @@ pill-component:not(:defined) {
        --pill-toggle-background         the round button (default: the box's
                                         background)
     ── */
-    /* The `display` of the host would beat the browser's own `[hidden]` rule. */
-    &[hidden] {
-        display: none;
-    }
 
     /* One of the two is shown: the content when expanded, the pill when not. */
     &:not([expanded]) .pill__content,

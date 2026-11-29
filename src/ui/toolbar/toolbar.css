@@ -21,11 +21,6 @@ toolbar-component:not(:defined) {
        --toolbar-radius / --toolbar-shadow
     ── */
 
-    /* The `display` of the host would beat the browser's own `[hidden]` rule. */
-    &[hidden] {
-        display: none;
-    }
-
     .toolbar__items {
         --toolbar-inner-radius: calc(var(--toolbar-radius, 0.3rem) - 1px);
 
