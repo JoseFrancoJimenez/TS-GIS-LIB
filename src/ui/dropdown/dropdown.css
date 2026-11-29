@@ -44,20 +44,18 @@ dropdown-component:not(:defined) {
        --dropdown-heading-color / --dropdown-heading-background
                                  an item that is not an option: the heading of
                                  a group
+       --dropdown-message-color  the text of a message, in place of the list
        --dropdown-gap            space between the anchor and the list
        --dropdown-min-width      the list is at least this wide, whatever the
                                  anchor
        --dropdown-z-index        only for browsers with no popovers
     ── */
 
-    .dropdown__list {
+    .dropdown__list,
+    .dropdown__message {
         box-sizing: border-box;
-        max-height: var(--dropdown-max-height, min(250px, 30vh));
         margin: 0;
         padding: 0;
-        overflow-x: hidden;
-        overflow-y: auto;
-        list-style: none;
         border: 1px solid var(--dropdown-border-color, #64748b);
         border-radius: var(--dropdown-radius, 0.375rem);
         background: var(--dropdown-background, #fff);
@@ -69,6 +67,20 @@ dropdown-component:not(:defined) {
             0 4px 10px rgb(15 23 42 / 18%)
         );
         font-weight: 400;
+    }
+
+    .dropdown__list {
+        max-height: var(--dropdown-max-height, min(250px, 30vh));
+        overflow-x: hidden;
+        overflow-y: auto;
+        list-style: none;
+    }
+
+    /* A line of text in place of the list: "searching", "no matches". */
+    .dropdown__message {
+        padding: var(--dropdown-item-padding, 0.5rem 0.65rem);
+        color: var(--dropdown-message-color, #64748b);
+        overflow-wrap: anywhere;
     }
 
     /* A row is separated from the next one, but the last row of the list, which

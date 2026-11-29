@@ -1192,6 +1192,117 @@ describe('Dropdown', () => {
         });
     });
 
+    describe('message', () => {
+        const message = (dropdown: Dropdown<string>): HTMLElement =>
+            dropdown.querySelector<HTMLElement>('.dropdown__message')!;
+
+        it('has none to begin with: the list is what is shown', () => {
+            const dropdown = create();
+
+            expect(dropdown.message).toBe('');
+            expect(message(dropdown).hidden).toBe(true);
+            expect(dropdown.elems.list.hidden).toBe(false);
+        });
+
+        it('shows its text in place of the list', () => {
+            const dropdown = create();
+
+            dropdown.message = 'No matches';
+
+            expect(dropdown.message).toBe('No matches');
+            expect(message(dropdown).hidden).toBe(false);
+            expect(message(dropdown).textContent).toBe('No matches');
+            expect(dropdown.elems.list.hidden).toBe(true);
+        });
+
+        it('shows the list again when it is cleared', () => {
+            const dropdown = create();
+            dropdown.message = 'Searching';
+
+            dropdown.message = '';
+
+            expect(message(dropdown).hidden).toBe(true);
+            expect(dropdown.elems.list.hidden).toBe(false);
+        });
+
+        it('is text, never HTML', () => {
+            const dropdown = create();
+
+            dropdown.message = '<b>No</b> matches';
+
+            expect(message(dropdown).querySelector('b')).toBeNull();
+            expect(message(dropdown).textContent).toBe('<b>No</b> matches');
+        });
+
+        it('does not take the focus from the owner when it is pressed', () => {
+            const dropdown = create();
+            dropdown.message = 'Searching';
+            const press = new MouseEvent('mousedown', {
+                bubbles: true,
+                cancelable: true,
+            });
+
+            message(dropdown).dispatchEvent(press);
+
+            expect(press.defaultPrevented).toBe(true);
+        });
+
+        it('is on the screen when it is open, even with no items', () => {
+            const dropdown = create([]);
+            dropdown.open = true;
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+
+            dropdown.message = 'No matches';
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+
+            dropdown.message = '';
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+        });
+
+        it('is not on the screen while the dropdown is closed', () => {
+            const dropdown = create([]);
+
+            dropdown.message = 'No matches';
+
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+        });
+
+        it('enters the top layer, and leaves it, as the list does', () => {
+            const show = vi.fn();
+            const hide = vi.fn();
+            Object.defineProperty(HTMLElement.prototype, 'showPopover', {
+                value: show,
+                configurable: true,
+                writable: true,
+            });
+            Object.defineProperty(HTMLElement.prototype, 'hidePopover', {
+                value: hide,
+                configurable: true,
+                writable: true,
+            });
+            const dropdown = create([]);
+            dropdown.open = true;
+
+            dropdown.message = 'Searching';
+            expect(show).toHaveBeenCalledTimes(1);
+
+            dropdown.message = '';
+            expect(hide).toHaveBeenCalledTimes(1);
+        });
+
+        it('can be set before the dropdown is in the page', () => {
+            const dropdown = new Dropdown<string>();
+            dropdown.message = 'Searching';
+            dropdown.open = true;
+
+            document.body.append(dropdown);
+
+            expect(message(dropdown).textContent).toBe('Searching');
+            expect(dropdown.elems.list.hidden).toBe(true);
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+        });
+    });
+
     describe('removal', () => {
         it('stops following the anchor when it leaves the page', () => {
             const dropdown = create();

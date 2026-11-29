@@ -16,7 +16,7 @@ export const selectSection: ExampleSection = {
     title: 'Select',
     sourcePath: 'src/ui/select/select.ts',
     description:
-        'A field that shows the item that was picked and opens the list of the items there are. It is a text field that cannot be typed in, with a dropdown under it: it knows its items and does not filter them. Click it, or use the arrow keys, Enter or Space, to open it; the arrows move, Enter or a click pick, Escape closes. The first one has a value from the start, two headings, drawn with an icon, that group the items (text that cannot be selected, which the keys skip) and a disabled item (dimmed: the keys stop on it, but it cannot be picked). In the second the page adds and removes items, and says how the list draws each one. The select tells the page when the user picks another item, but not when the page itself changes the value or the items.',
+        'A field that shows the item that was picked and opens the list of the items there are. It is a text field that cannot be typed in, with a dropdown under it: it knows its items and does not filter them. Click it, or use the arrow keys, Enter or Space, to open it; the arrows move, Enter or a click pick, Escape closes. The first one has a value from the start, two headings, drawn with an icon, that group the items (text that cannot be selected, which the keys skip) and a disabled item (dimmed: the keys stop on it, but it cannot be picked). In the second the page adds and removes items (a removed one goes back to the layers it can add), and says how the list draws each one. The select tells the page when the user picks another item, but not when the page itself changes the value or the items.',
     render(container) {
         // Items the page already has, strings. `value` is the picked item and
         // has to be one of the items.
@@ -100,7 +100,9 @@ export const selectSection: ExampleSection = {
             { name: 'Rivers', type: 'Line' },
         ];
 
-        // The page adds items one at a time, and removes the one that is picked.
+        // The page adds items one at a time, and removes the one that is
+        // picked. A removed layer goes back to the spare ones, at the end, so
+        // it can be added again.
         const spare: Layer[] = [
             { name: 'Buildings', type: 'Polygon' },
             { name: 'Airports', type: 'Point' },
@@ -127,7 +129,11 @@ export const selectSection: ExampleSection = {
             syncButtons();
         });
         remove.addEventListener('click', () => {
-            if (layers.value) layers.removeItem(layers.value);
+            const picked = layers.value;
+            if (picked) {
+                layers.removeItem(picked);
+                spare.push(picked);
+            }
             syncButtons();
         });
 

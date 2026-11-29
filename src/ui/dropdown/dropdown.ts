@@ -43,7 +43,12 @@ const css = DropdownConstants.CSS_CLASSES;
  *
  * - `items` property: what the list shows, of any type. The list is drawn again
  *   and no item is active. With no items the dropdown is not shown, even if it
- *   is `open`.
+ *   is `open`, unless it has a `message`.
+ * - `message` property: a line of text shown in place of the list (what a
+ *   typeahead says while it searches, or when it found nothing), by default
+ *   none. While there is one the list is hidden, so the owner clears the items
+ *   first. It is not announced: a screen reader user is told by the owner (the
+ *   dropdown is not on the screen, so a live region in it would not be heard).
  * - `renderItem` property: how an item is drawn, a function from the item to a
  *   string (shown as text, never parsed as HTML) or to a node (put in the
  *   option as it is, to show an icon, two lines...). By default it is the
@@ -100,8 +105,9 @@ const css = DropdownConstants.CSS_CLASSES;
  * `--dropdown-active-background` and `--dropdown-active-color` (of an item),
  * `--dropdown-disabled-color` and `--dropdown-disabled-active-background` (of
  * a disabled one), `--dropdown-heading-color` and
- * `--dropdown-heading-background` (of a heading), `--dropdown-gap` and `--dropdown-min-width` (of the host) and
- * `--dropdown-z-index` (for browsers without popovers).
+ * `--dropdown-heading-background` (of a heading), `--dropdown-message-color`
+ * (of the message), `--dropdown-gap` and `--dropdown-min-width` (of the host)
+ * and `--dropdown-z-index` (for browsers without popovers).
  */
 class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     static readonly tagName: string = DropdownConstants.tagName;
@@ -112,6 +118,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     }
 
     #items: readonly T[] = [];
+    #message = '';
     #options: HTMLElement[] = [];
     #renderItem: DropdownRender<T> = (item) => String(item);
     #isItemDisabled: DropdownPredicate<T> = () => false;
@@ -163,6 +170,17 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#activeIndex = -1;
         this.#renderOptions();
         if (hadActive) this.#announceActive();
+    }
+
+    /** The text shown in place of the list, empty for none. */
+    get message(): string {
+        return this.#message;
+    }
+
+    set message(message: string) {
+        this.#message = message;
+        this.#syncMessage();
+        this.#sync();
     }
 
     /** How an item is drawn. */
@@ -318,13 +336,17 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.setAttribute('popover', 'manual');
         this.#syncLabel();
 
-        const { list } = this.elems;
+        const { list, message } = this.elems;
         // The focus stays where it is, in the owner's input or button: a press
-        // on an item would move it (and blur the input) before the click.
-        list.addEventListener('mousedown', (event) => event.preventDefault());
+        // on an item (or on the message) would move it, and blur the input,
+        // before the click.
+        const keepFocus = (event: MouseEvent): void => event.preventDefault();
+        list.addEventListener('mousedown', keepFocus);
+        message.addEventListener('mousedown', keepFocus);
         list.addEventListener('click', this.#onClick);
         list.addEventListener('mousemove', this.#onMouseMove);
 
+        this.#syncMessage();
         this.#renderOptions();
     }
 
@@ -344,7 +366,20 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
      * which are not `li`s, so `div`s are what is valid HTML.
      */
     html(): string {
-        return `<div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>`;
+        return `
+            <div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>
+            <div class="${css.message}" data-elem="message" hidden></div>
+        `;
+    }
+
+    /** Shows the message in place of the list, or the list if there is none. */
+    #syncMessage(): void {
+        if (!this.rendered) return;
+
+        const { list, message } = this.elems;
+        message.textContent = this.#message;
+        message.hidden = this.#message === '';
+        list.hidden = this.#message !== '';
     }
 
     #syncLabel(): void {
@@ -517,13 +552,14 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     };
 
     /**
-     * Shows the list when it is open and has something to show, and hides it
-     * otherwise.
+     * Shows the list when it is open and has something to show (items, or a
+     * message), and hides it otherwise.
      */
     #sync(): void {
         if (!this.rendered) return;
 
-        const shown = this.open && this.#items.length > 0 && this.isConnected;
+        const hasContent = this.#items.length > 0 || this.#message !== '';
+        const shown = this.open && hasContent && this.isConnected;
         if (shown === this.#isShown) {
             if (shown) this.#reposition();
             return;

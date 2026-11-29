@@ -25,6 +25,7 @@ type DropdownActiveChangeDetail = { index: number; id: string };
  */
 interface DropdownElements extends ElemsRecord {
     list: HTMLElement;
+    message: HTMLElement;
 }
 
 export type {

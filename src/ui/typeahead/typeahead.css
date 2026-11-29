@@ -1,0 +1,70 @@
+typeahead-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes it wins whatever
+   the order of the stylesheets. It is as wide as a text field, and the list is
+   as wide as the field. */
+:where(.typeahead-component) {
+    display: inline-block;
+    box-sizing: border-box;
+    width: var(--typeahead-width, 16rem);
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.typeahead-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the field:
+       --typeahead-width            (default 16rem)
+       --typeahead-background / --typeahead-color / --typeahead-border-color
+       --typeahead-radius / --typeahead-padding
+       --typeahead-error-color      the message and the border after a search
+                                    that failed
+       The list is a dropdown: its --dropdown-* variables work here too.
+    ── */
+
+    .typeahead__field {
+        position: relative;
+        display: flex;
+    }
+
+    .typeahead__input {
+        box-sizing: border-box;
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+        padding: var(--typeahead-padding, 0.4rem 0.6rem);
+        border: 1px solid var(--typeahead-border-color, #767676);
+        border-radius: var(--typeahead-radius, 0.25rem);
+        background: var(--typeahead-background, #fff);
+        color: var(--typeahead-color, inherit);
+        font: inherit;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    }
+
+    /* A search that failed: the message of the list and the field say so. */
+    &.is-failed {
+        --dropdown-message-color: var(--typeahead-error-color, #b91c1c);
+
+        .typeahead__input {
+            border-color: var(--typeahead-error-color, #b91c1c);
+        }
+    }
+
+    /* For screen readers only: in the page, but not seen. */
+    .typeahead__status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

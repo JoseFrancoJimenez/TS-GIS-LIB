@@ -4,6 +4,8 @@ const CSS_CLASSES = {
     root: 'dropdown-component',
     list: 'dropdown__list',
     option: 'dropdown__option',
+    /** A line of text shown in place of the list. */
+    message: 'dropdown__message',
     active: 'is-active',
     /** A heading: an item that is not an option, the label of a group. */
     heading: 'dropdown__heading',

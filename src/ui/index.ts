@@ -9,3 +9,4 @@ export * as Popup from './popup/index.ts';
 export * as Toolbox from './toolbox/index.ts';
 export * as Dropdown from './dropdown/index.ts';
 export * as Select from './select/index.ts';
+export * as Typeahead from './typeahead/index.ts';
