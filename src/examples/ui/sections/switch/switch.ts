@@ -1,5 +1,6 @@
+import '../../shared/layout.css';
 import { Switch } from '@/ui/switch';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const switchSection: ExampleSection = {
     id: 'switch',

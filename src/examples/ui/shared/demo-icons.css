@@ -1,0 +1,12 @@
+/* Icon stand-ins so the buttons need no icon font. */
+.demo-icon-save::before {
+    content: '\1F4BE';
+}
+
+.demo-icon-next::before {
+    content: '\2192';
+}
+
+.demo-icon-layers::before {
+    content: '\2630';
+}

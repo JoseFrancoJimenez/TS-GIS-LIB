@@ -1,0 +1,20 @@
+/* The size each tool of a toolbox needs. The toolbox puts the id of the open
+   tool in its `active` attribute, so the page's styles pick it from there.
+   The notes in toolbox-sizes.ts say these sizes again: keep them in step. */
+.sizes-toolbox[active='list'] {
+    --panel-content-max-height: 8rem;
+}
+
+.sizes-toolbox[active='table'] {
+    --toolbox-panel-width: 30rem;
+    --panel-content-max-height: 12rem;
+}
+
+.sizes-toolbox[active='form'] {
+    --toolbox-panel-width: 20rem;
+}
+
+.sizes-toolbox[active='tall'] {
+    --toolbox-panel-width: 12rem;
+    --panel-content-max-height: 20rem;
+}

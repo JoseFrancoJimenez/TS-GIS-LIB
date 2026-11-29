@@ -1,7 +1,9 @@
+import '../../shared/shell.css';
+import './toolbox.css';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
-import { actionTool, panelTool, pressActiveTool } from '../shared/tools';
-import type { ExampleSection } from './section.types';
+import { actionTool, panelTool, pressActiveTool } from '../../shared/tools';
+import type { ExampleSection } from '../section.types';
 
 const text = (message: string): HTMLElement => {
     const paragraph = document.createElement('p');

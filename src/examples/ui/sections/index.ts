@@ -1,16 +1,16 @@
-import { buttonSection } from './button';
-import { dragButtonSection } from './drag-button';
-import { eventLogSection } from './event-log';
-import { loadingIndicatorSection } from './loading-indicator';
-import { panelSection } from './panel';
-import { pillSection } from './pill';
-import { popupSection } from './popup';
-import { shadowButtonSection } from './shadow-button';
-import { switchSection } from './switch';
-import { toggleButtonSection } from './toggle-button';
-import { toolbarSection } from './toolbar';
-import { toolboxSection } from './toolbox';
-import { toolboxSizesSection } from './toolbox-sizes';
+import { buttonSection } from './button/button';
+import { dragButtonSection } from './drag-button/drag-button';
+import { eventLogSection } from './event-log/event-log';
+import { loadingIndicatorSection } from './loading-indicator/loading-indicator';
+import { panelSection } from './panel/panel';
+import { pillSection } from './pill/pill';
+import { popupSection } from './popup/popup';
+import { shadowButtonSection } from './shadow-button/shadow-button';
+import { switchSection } from './switch/switch';
+import { toggleButtonSection } from './toggle-button/toggle-button';
+import { toolbarSection } from './toolbar/toolbar';
+import { toolboxSection } from './toolbox/toolbox';
+import { toolboxSizesSection } from './toolbox-sizes/toolbox-sizes';
 import type { ExampleSection } from './section.types';
 
 /** The sections of the page, in the order they are shown. */

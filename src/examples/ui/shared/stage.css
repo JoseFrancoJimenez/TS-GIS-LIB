@@ -1,0 +1,14 @@
+/* Stand-in for the map the panels sit on. */
+.stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    height: 18rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+    background: #e8eef3;
+}

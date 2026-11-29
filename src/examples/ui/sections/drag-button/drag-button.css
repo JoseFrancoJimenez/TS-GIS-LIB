@@ -1,0 +1,25 @@
+/* The container a card is dragged inside. */
+.slot {
+    width: 16rem;
+    height: 7rem;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+}
+
+.card {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.85rem;
+}
+
+.card.dragging {
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}

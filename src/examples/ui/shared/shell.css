@@ -1,0 +1,37 @@
+/* The map shell with a plain background instead of a map. The panels go in
+   its free-positioning area, so the page places them. */
+.shell {
+    height: 20rem;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+    background: #e8eef3;
+}
+
+.shell .map-container {
+    background: #e8eef3;
+}
+
+/* The box a toolbox's map shell sits in. Drag its bottom-right corner to give
+   it another size and see how the panel behaves in a container that is bigger
+   or smaller. The shell fills it and cuts what does not fit (it is not the
+   shell itself that resizes: `overflow: hidden` would make it a scroll
+   container, which scrolls when a panel that sticks out takes focus). */
+.resizable {
+    height: 20rem;
+    min-width: 8rem;
+    min-height: 6rem;
+    max-width: 100%;
+    overflow: hidden;
+    resize: both;
+    border-radius: 6px;
+}
+
+/* Room for the tall panels of the sizes example. */
+.resizable-tall {
+    height: 30rem;
+}
+
+.resizable > .shell {
+    box-sizing: border-box;
+    height: 100%;
+}

@@ -1,6 +1,8 @@
+import '../../shared/layout.css';
+import '../../shared/map-demo.css';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
 import { Switch } from '@/ui/switch';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 /**
  * Puts an indicator in the middle of a box that stands in for the map. An

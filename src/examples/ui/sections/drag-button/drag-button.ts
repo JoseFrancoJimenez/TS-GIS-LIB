@@ -1,5 +1,7 @@
+import '../../shared/layout.css';
+import './drag-button.css';
 import { DragButton } from '@/ui/buttons';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const dragButtonSection: ExampleSection = {
     id: 'drag-button',

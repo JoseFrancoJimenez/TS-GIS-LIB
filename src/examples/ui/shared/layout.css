@@ -1,0 +1,33 @@
+/* Rows the examples lay their components out in. */
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.row + .row {
+    margin-top: 1rem;
+}
+
+/* A row whose items have different heights, such as a button and the box it
+   shows: they line up at the top. */
+.row-start {
+    align-items: flex-start;
+}
+
+/* A row of items, each in a box of its own, so neighbours cannot be mistaken
+   for one another. It wraps when the page is narrow. */
+.boxed-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.boxed-row > * {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}

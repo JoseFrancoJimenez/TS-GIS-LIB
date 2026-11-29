@@ -1,5 +1,7 @@
+import '../../shared/layout.css';
+import '../../shared/demo-icons.css';
 import { ToggleButton } from '@/ui/buttons';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const toggleButtonSection: ExampleSection = {
     id: 'toggle-button',

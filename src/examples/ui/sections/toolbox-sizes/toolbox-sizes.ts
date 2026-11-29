@@ -1,8 +1,10 @@
+import '../../shared/shell.css';
+import './toolbox-sizes.css';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
-import { panelTool, pressActiveTool } from '../shared/tools';
-import type { ExampleSection } from './section.types';
+import { panelTool, pressActiveTool } from '../../shared/tools';
+import type { ExampleSection } from '../section.types';
 
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {
@@ -94,7 +96,7 @@ const withNote = (size: string, content: HTMLElement): HTMLElement => {
 
 /**
  * Five tools. The size each one needs is not set here but in
- * `ui-examples.css`, under `.sizes-toolbox[active='<id>']`: the note in each
+ * `toolbox-sizes.css`, under `.sizes-toolbox[active='<id>']`: the note in each
  * content says it again, so it can be checked against what the panel does.
  */
 const toolsFor = (): ToolboxTool[] => {

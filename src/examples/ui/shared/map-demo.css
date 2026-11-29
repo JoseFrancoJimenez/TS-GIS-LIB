@@ -1,0 +1,29 @@
+/* A small stand-in for the map, for what floats over it (a pill, a loading
+   indicator): a patch of the page with the map's background. It is `position:
+   relative`, so what is placed with `position: absolute` is placed against it,
+   as against the map. Drag its bottom-right corner to give it another size and
+   see how the component behaves in a map that is bigger or smaller: `overflow:
+   hidden` is what makes `resize` work. */
+.map-demo {
+    position: relative;
+    width: 20rem;
+    height: 11rem;
+    min-width: 8rem;
+    min-height: 5rem;
+    max-width: 100%;
+    overflow: hidden;
+    resize: both;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border: 1px dashed #bbb;
+    border-radius: 6px;
+    background: #e8eef3;
+}
+
+/* What is in the patch goes in its middle, across and down. The component does
+   not center itself: the page that places it does. */
+.map-demo-centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

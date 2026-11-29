@@ -1,0 +1,5 @@
+/* The size each tool of a toolbox needs. The toolbox puts the id of the open
+   tool in its `active` attribute, so the page's styles pick it from there. */
+.demo-toolbox[active='table'] {
+    --toolbox-panel-width: 26rem;
+}

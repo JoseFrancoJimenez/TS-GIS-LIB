@@ -1,5 +1,7 @@
+import '../../shared/layout.css';
+import '../../shared/demo-icons.css';
 import { Button } from '@/ui/buttons';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const buttonSection: ExampleSection = {
     id: 'button',

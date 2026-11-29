@@ -1,6 +1,8 @@
+import '../../shared/layout.css';
+import '../../shared/map-demo.css';
 import { Button } from '@/ui/buttons';
 import { Pill } from '@/ui/pill';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const pillSection: ExampleSection = {
     id: 'pill',

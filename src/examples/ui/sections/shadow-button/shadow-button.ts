@@ -1,5 +1,7 @@
+import '../../shared/layout.css';
+import './shadow-button.css';
 import { Button, ShadowButton } from '@/ui/buttons';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 export const shadowButtonSection: ExampleSection = {
     id: 'shadow-button',

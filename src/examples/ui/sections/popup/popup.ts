@@ -1,5 +1,6 @@
+import '../../shared/stage.css';
 import { Popup } from '@/ui/popup';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 /** A popup that opens next to the point where the box was clicked. */
 export const popupSection: ExampleSection = {

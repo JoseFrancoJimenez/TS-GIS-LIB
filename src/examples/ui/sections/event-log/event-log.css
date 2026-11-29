@@ -1,0 +1,7 @@
+.log {
+    height: 8rem;
+    overflow: auto;
+    padding: 0.5rem;
+    background: #f4f4f4;
+    font: 0.85rem monospace;
+}

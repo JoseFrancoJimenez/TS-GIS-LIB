@@ -1,9 +1,10 @@
+import './event-log.css';
 import { DragButton, ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
 import type { Switch } from '@/ui/switch';
 import type { ToolChangeDetail } from '@/ui/toolbox';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 /**
  * Writes down the events the other sections dispatch. It listens on the

@@ -1,8 +1,9 @@
+import '../../shared/shell.css';
 import { Button } from '@/ui/buttons';
 import { MapUIShell } from '@/ui/mapShell';
 import { Panel } from '@/ui/panel';
 import { Toolbar } from '@/ui/toolbar';
-import type { ExampleSection } from './section.types';
+import type { ExampleSection } from '../section.types';
 
 const TOOLS = [
     { label: 'Layers', icon: 'fa-layer-group', text: 'Roads, rivers' },
