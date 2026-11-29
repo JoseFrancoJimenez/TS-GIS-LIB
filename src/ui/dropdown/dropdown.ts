@@ -52,19 +52,22 @@ const css = DropdownConstants.CSS_CLASSES;
  *   so the function only fills it.
  * - `isItemDisabled` property: a function from an item to whether it is
  *   disabled (by default none). A disabled item is an option that cannot be
- *   used now: it is in the list, dimmed and with `aria-disabled`, so the user
- *   sees it is there, but it is never the active one: the keys skip it, the
- *   mouse passes over it and a click on it does nothing.
+ *   used now: it is in the list, dimmed and with `aria-disabled`, and it cannot
+ *   be picked (Enter, or a click, does nothing). It is not skipped: the keys and
+ *   the mouse stop on it, as the ARIA Authoring Practices ask of the options of
+ *   a listbox, so that a screen reader user, who finds things by moving the
+ *   focus, learns it is there.
  * - `isItemSelectable` property: a function from an item to whether it is an
- *   option at all (by default all are). One that is not is drawn as plain text
- *   (bold and dim, for a category heading, say) with no `role="option"`, so a
- *   screen reader does not count it as an item, and it is skipped just like a
- *   disabled one. Use it to group the items under headings.
+ *   option at all (by default all are). One that is not is a heading: plain
+ *   text (bold and dim) with no `role="option"`, which the keys skip and the
+ *   mouse passes over. It heads a group: the items that follow it, up to the
+ *   next heading, are inside an element with `role="group"` that it names
+ *   (`aria-labelledby`), as in the Authoring Practices' listbox with grouped
+ *   options. Items before the first heading belong to no group.
  *
  *   Both are asked when the options are drawn (when `items`, `renderItem` or
  *   either of them change), so if what they look at changes, assign `items`
- *   again. An item that stops being able to be active, and was the active one,
- *   leaves none active.
+ *   again. If the active item stops being an option, none is active.
  * - `anchor` property: the element the list goes under. It is set by whoever
  *   puts the dropdown to use: the dropdown does not look for it. The list is
  *   placed when it is shown and follows the anchor when the anchor changes
@@ -77,10 +80,11 @@ const css = DropdownConstants.CSS_CLASSES;
  * - `value` property: the item shown as selected (`aria-selected`, bold). It
  *   is set by a pick, or by the owner for an item it already knows; setting it
  *   does not dispatch anything.
- * - `activeIndex` property: the item the keys are on, `-1` (or out of range,
- *   disabled or not selectable) for none. `move(delta)` moves it and wraps at
- *   the ends, skipping the items that are disabled or not selectable; with none
- *   active, `1` goes to the first and `-1` to the last. The mouse sets it too.
+ * - `activeIndex` property: the item the keys are on, `-1` (or out of range, or
+ *   a heading) for none. `move(delta)` moves it and wraps at the ends, skipping
+ *   the headings; with none active, `1` goes to the first and `-1` to the last.
+ *   The mouse sets it too. A disabled item can be the active one, but
+ *   `selectActive()` does not pick it.
  * - `itemselect` event (bubbles): the user picked an item, `{ item, index }` as
  *   detail. `activechange` event (bubbles): the active item changed, whoever
  *   changed it, `{ index, id }` as detail.
@@ -94,9 +98,9 @@ const css = DropdownConstants.CSS_CLASSES;
  * `--dropdown-max-height` (of the list, which scrolls past it),
  * `--dropdown-item-padding`, `--dropdown-separator-color`,
  * `--dropdown-active-background` and `--dropdown-active-color` (of an item),
- * `--dropdown-disabled-color` (of a disabled one), `--dropdown-heading-color` and
- * `--dropdown-heading-background` (of one that cannot be selected),
- * `--dropdown-gap` and `--dropdown-min-width` (of the host) and
+ * `--dropdown-disabled-color` and `--dropdown-disabled-active-background` (of
+ * a disabled one), `--dropdown-heading-color` and
+ * `--dropdown-heading-background` (of a heading), `--dropdown-gap` and `--dropdown-min-width` (of the host) and
  * `--dropdown-z-index` (for browsers without popovers).
  */
 class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
@@ -171,7 +175,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#renderOptions();
     }
 
-    /** Which items are disabled: in the list, but not to be used. */
+    /** Which items are disabled: in the list, but not to be picked. */
     get isItemDisabled(): DropdownPredicate<T> {
         return this.#isItemDisabled;
     }
@@ -179,10 +183,9 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     set isItemDisabled(isDisabled: DropdownPredicate<T>) {
         this.#isItemDisabled = isDisabled;
         this.#renderOptions();
-        this.#dropActive();
     }
 
-    /** Which items are options: the others are only text. */
+    /** Which items are options: the others are headings, only text. */
     get isItemSelectable(): DropdownPredicate<T> {
         return this.#isItemSelectable;
     }
@@ -242,7 +245,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
 
     /**
      * Moves the active item `delta` items on (back if it is negative), wrapping
-     * at the ends and skipping the ones that are disabled or not selectable.
+     * at the ends and skipping the headings. A disabled item is not skipped.
      */
     move(delta: number): void {
         const step = delta < 0 ? -1 : 1;
@@ -251,37 +254,42 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         if (index < 0 && step < 0) index = this.#items.length;
 
         for (let hop = 0; hop < Math.abs(delta); hop++) {
-            index = this.#nextUsable(index, step);
+            index = this.#nextOption(index, step);
             if (index < 0) return;
         }
         this.#setActive(index, true);
     }
 
     /**
-     * Whether the item at `index` can be the active one, and be picked: it is
-     * an option, and it is not disabled.
+     * Whether the item at `index` can be the active one: it is an option, a
+     * disabled one included, and not a heading.
      */
-    #isUsable(index: number): boolean {
+    #isOption(index: number): boolean {
+        return this.#selectable[index];
+    }
+
+    /** Whether the item at `index` can be picked: an option that is not disabled. */
+    #canBePicked(index: number): boolean {
         return this.#selectable[index] && !this.#disabled[index];
     }
 
     /**
-     * The first item that can be the active one after `from`, going `step`
-     * places at a time and wrapping; `-1` if none can.
+     * The first option after `from`, going `step` places at a time and
+     * wrapping; `-1` if there is none.
      */
-    #nextUsable(from: number, step: number): number {
+    #nextOption(from: number, step: number): number {
         const count = this.#items.length;
         let index = from;
         for (let tried = 0; tried < count; tried++) {
             index = (((index + step) % count) + count) % count;
-            if (this.#isUsable(index)) return index;
+            if (this.#isOption(index)) return index;
         }
         return -1;
     }
 
-    /** Leaves none active if the active item can no longer be. */
+    /** Leaves none active if the active item is no longer an option. */
     #dropActive(): void {
-        if (this.#activeIndex >= 0 && !this.#isUsable(this.#activeIndex)) {
+        if (this.#activeIndex >= 0 && !this.#isOption(this.#activeIndex)) {
             this.#setActive(-1, false);
         }
     }
@@ -331,8 +339,12 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         else this.#sync();
     }
 
+    /**
+     * The list is a `div`, not a `ul`: it holds options and groups of them,
+     * which are not `li`s, so `div`s are what is valid HTML.
+     */
     html(): string {
-        return `<ul class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></ul>`;
+        return `<div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>`;
     }
 
     #syncLabel(): void {
@@ -342,8 +354,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     }
 
     /**
-     * Draws the options again, one per item. The text of an item is set as
-     * text and a node is added as it is: nothing is parsed as HTML.
+     * Draws the options again, one row per item (`#options` has them all, in
+     * the order of the items), and puts them in the list: a heading starts a
+     * group that holds it and the options after it. The text of an item is set
+     * as text and a node is added as it is: nothing is parsed as HTML.
      */
     #renderOptions(): void {
         if (!this.rendered) return;
@@ -351,28 +365,46 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#selectable = this.#items.map((item) =>
             this.#isItemSelectable(item)
         );
-        // Whether an item that is not an option is disabled means nothing.
+        // Whether a heading is disabled means nothing.
         this.#disabled = this.#items.map(
             (item, index) =>
                 this.#selectable[index] && this.#isItemDisabled(item)
         );
         this.#options = this.#items.map((item, index) => {
-            const option = document.createElement('li');
-            option.id = `${this.#listId}-option-${index}`;
-            option.className = css.option;
+            const row = document.createElement('div');
+            row.id = `${this.#listId}-option-${index}`;
+            row.className = css.option;
             if (!this.#selectable[index]) {
-                option.setAttribute('role', 'presentation');
-                option.classList.add(css.unselectable);
+                // The label of its group: not an option, only text.
+                row.setAttribute('role', 'presentation');
+                row.classList.add(css.heading);
             } else {
-                option.setAttribute('role', 'option');
+                row.setAttribute('role', 'option');
                 if (this.#disabled[index]) {
-                    option.setAttribute('aria-disabled', 'true');
+                    row.setAttribute('aria-disabled', 'true');
                 }
             }
-            option.append(this.#renderItem(item));
-            return option;
+            row.append(this.#renderItem(item));
+            return row;
         });
-        this.elems.list.replaceChildren(...this.#options);
+
+        const children: HTMLElement[] = [];
+        let group: HTMLElement | null = null;
+        for (const [index, row] of this.#options.entries()) {
+            if (!this.#selectable[index]) {
+                group = document.createElement('div');
+                group.className = css.group;
+                group.setAttribute('role', 'group');
+                group.setAttribute('aria-labelledby', row.id);
+                group.append(row);
+                children.push(group);
+            } else if (group) {
+                group.append(row);
+            } else {
+                children.push(row);
+            }
+        }
+        this.elems.list.replaceChildren(...children);
 
         this.#syncSelected();
         this.#syncActive();
@@ -398,16 +430,16 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     }
 
     /**
-     * Makes `index` the active item (none if it is not an item, or it cannot
-     * be selected) and says so. `scroll` brings it into view: not for the
-     * mouse, which is over it.
+     * Makes `index` the active item (none if it is not an item, or it is a
+     * heading) and says so. `scroll` brings it into view: not for the mouse,
+     * which is over it.
      */
     #setActive(index: number, scroll: boolean): void {
         const next =
             Number.isInteger(index) &&
             index >= 0 &&
             index < this.#items.length &&
-            this.#isUsable(index)
+            this.#isOption(index)
                 ? index
                 : -1;
         if (next === this.#activeIndex) return;
@@ -437,12 +469,12 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     }
 
     /**
-     * Picks the item at `index`, unless it is disabled or is not an option.
-     * The list stays as it is.
+     * Picks the item at `index`, unless it is disabled or is a heading. The
+     * list stays as it is.
      */
     #select(index: number): void {
         if (index < 0 || index >= this.#items.length) return;
-        if (!this.#isUsable(index)) return;
+        if (!this.#canBePicked(index)) return;
 
         const item = this.#items[index];
         this.#value = item;
@@ -479,9 +511,9 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
             return;
         }
 
-        // Over what cannot be active the active one stays where it was.
+        // Over a heading the active one stays where it was.
         const index = this.#indexOfOption(event.target);
-        if (index >= 0 && this.#isUsable(index)) this.#setActive(index, false);
+        if (index >= 0 && this.#isOption(index)) this.#setActive(index, false);
     };
 
     /**

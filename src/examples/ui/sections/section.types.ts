@@ -3,6 +3,12 @@ export interface ExampleSection {
     /** Becomes the `data-elem` of the container the section renders into. */
     id: string;
     title: string;
+    /**
+     * Path, from the root of the repository, of the file of the component the
+     * section shows (not of the example). The page prints it next to the
+     * title. A section that does not show one component leaves it out.
+     */
+    sourcePath?: string;
     /** Plain text shown under the title. */
     description?: string;
     /**

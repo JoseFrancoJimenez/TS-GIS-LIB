@@ -5,8 +5,10 @@ const CSS_CLASSES = {
     list: 'dropdown__list',
     option: 'dropdown__option',
     active: 'is-active',
-    /** A item that cannot be selected, such as a category heading. */
-    unselectable: 'is-unselectable',
+    /** A heading: an item that is not an option, the label of a group. */
+    heading: 'dropdown__heading',
+    /** A heading and the options that follow it, up to the next heading. */
+    group: 'dropdown__group',
     /** On the host while the list is on the screen. */
     shown: 'is-shown',
 } as const;

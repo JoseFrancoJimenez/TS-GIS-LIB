@@ -5,6 +5,7 @@ import type { ExampleSection } from '../section.types';
 export const switchSection: ExampleSection = {
     id: 'switch',
     title: 'Switch',
+    sourcePath: 'src/ui/switch/switch.ts',
     description:
         'Each switch is in its own box. A click flips it between on and off.',
     render(container) {

@@ -6,6 +6,7 @@ import type { ExampleSection } from '../section.types';
 export const popupSection: ExampleSection = {
     id: 'popup',
     title: 'Popup',
+    sourcePath: 'src/ui/popup/popup.ts',
     description:
         'Click the box to open the popup next to the pointer. Near an edge it goes to the other side of the pointer and stays inside the box. Drag it by the handle in its header, also inside the box; the next click puts it back next to the pointer.',
     render(container) {

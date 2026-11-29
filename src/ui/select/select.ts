@@ -47,11 +47,13 @@ const css = SelectConstants.CSS_CLASSES;
  *   string or a node. The field shows the `itemLabel` anyway, because it is a
  *   text field. `null` (the default) draws the label.
  * - `isItemDisabled` property: which items are disabled, as in the `Dropdown`:
- *   they are in the list, dimmed, but the keys skip them and they cannot be
- *   picked (a click on them does nothing and the list stays open).
+ *   they are in the list, dimmed, and the keys stop on them (a screen reader
+ *   user finds them by moving), but they cannot be picked: Enter or a click on
+ *   one does nothing and the list stays open.
  * - `isItemSelectable` property: which items are options at all, as in the
- *   `Dropdown`: the others are text, such as the heading of a group, and are
- *   skipped the same way. Neither kind is ever the value.
+ *   `Dropdown`: the others are the headings of groups (the items that follow
+ *   one, up to the next heading, are grouped under it for a screen reader),
+ *   plain text that the keys skip. They are never the value.
  * - `placeholder` attribute: what the field shows with no value. `label`
  *   attribute: its accessible name, which a screen reader needs since the field
  *   does not have a visible label of its own. `disabled` attribute: it does not

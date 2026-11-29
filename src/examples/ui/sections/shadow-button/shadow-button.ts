@@ -6,6 +6,7 @@ import type { ExampleSection } from '../section.types';
 export const shadowButtonSection: ExampleSection = {
     id: 'shadow-button',
     title: 'Shadow button',
+    sourcePath: 'src/ui/buttons/shadow/shadow-button.ts',
     description:
         'The same button, rendered in a shadow root. First row: text, an icon of Font Awesome (a font of the page, shown through a slot), both, the icon at the end and a disabled one. Second row: a page rule that restyles every <code>button</code> inside its box (uppercase, wide letters, a pink shadow) reaches the inner button of the light Button, not the one of the shadow button.',
     render(container) {

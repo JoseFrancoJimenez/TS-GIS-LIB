@@ -16,12 +16,13 @@ interface Layer {
 /** The title of a group of layers: it is in the list, but it is not a layer. */
 interface Heading {
     heading: string;
+    icon: string;
 }
 
 type Entry = Layer | Heading;
 
 const ENTRIES: Entry[] = [
-    { heading: 'Transport' },
+    { heading: 'Transport', icon: 'fa-truck' },
     {
         name: 'Roads',
         icon: 'fa-road',
@@ -36,7 +37,7 @@ const ENTRIES: Entry[] = [
         features: 214,
         available: false,
     },
-    { heading: 'Water' },
+    { heading: 'Water', icon: 'fa-droplet' },
     {
         name: 'Rivers',
         icon: 'fa-water',
@@ -44,7 +45,7 @@ const ENTRIES: Entry[] = [
         features: 982,
         available: true,
     },
-    { heading: 'Infrastructure' },
+    { heading: 'Infrastructure', icon: 'fa-city' },
     {
         name: 'Buildings',
         icon: 'fa-building',
@@ -143,8 +144,9 @@ const drive = <T>(
 export const dropdownSection: ExampleSection = {
     id: 'dropdown',
     title: 'Dropdown',
+    sourcePath: 'src/ui/dropdown/dropdown.ts',
     description:
-        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked, and the keys skip both. A disabled one (Airports, a layer that is not available) is an option dimmed so the user sees it is there. One that cannot be selected (the headings Transport, Water and Infrastructure) is not an option, only text to group the others by. A long list scrolls.',
+        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked. A disabled one (Airports, a layer that is not available) is an option, dimmed: the keys stop on it, so that a screen reader user finds it, but Enter and a click do nothing. A heading (Transport, Water and Infrastructure, each with an icon the page draws) is not an option, only text that groups the layers after it: the keys skip it, and a screen reader knows those layers by the group. A long list scrolls.',
     render(container) {
         // Strings. With no `renderItem`, an item is drawn as text.
         const plain = new Dropdown<string>();
@@ -177,14 +179,26 @@ export const dropdownSection: ExampleSection = {
         rich.label = 'Layers';
         rich.items = ENTRIES;
         rich.renderItem = (entry) => {
-            // A heading is only its text.
-            if ('heading' in entry) return entry.heading;
+            // A heading: an icon and its text. The icon is for the eyes, so the
+            // screen reader, which names the group by the text, skips it.
+            if ('heading' in entry) {
+                const title = document.createElement('span');
+
+                const headingIcon = document.createElement('i');
+                headingIcon.className = `fa-solid ${entry.icon}`;
+                headingIcon.setAttribute('aria-hidden', 'true');
+                headingIcon.style.marginRight = '0.5rem';
+
+                title.append(headingIcon, entry.heading);
+                return title;
+            }
 
             const row = document.createElement('div');
             row.className = 'layer-row';
 
             const icon = document.createElement('i');
             icon.className = `fa-solid ${entry.icon}`;
+            icon.setAttribute('aria-hidden', 'true');
 
             const name = document.createElement('strong');
             name.textContent = entry.name;
@@ -198,11 +212,12 @@ export const dropdownSection: ExampleSection = {
             return row;
         };
         // A heading is not an option, only text: it cannot be selected, and the
-        // keys skip it, which is how the list is grouped.
+        // keys skip it. It heads a group: the layers after it, up to the next
+        // heading, are grouped under it, and a screen reader knows them by it.
         rich.isItemSelectable = (entry) => !('heading' in entry);
-        // A layer that is not available is disabled: it is in the list, dimmed
-        // so the user sees it is there, but the keys skip it and it cannot be
-        // picked.
+        // A layer that is not available is disabled: it is in the list, dimmed,
+        // and the keys stop on it so that a screen reader user finds it, but
+        // Enter and a click do nothing.
         rich.isItemDisabled = (entry) => 'name' in entry && !entry.available;
         // The page knows which layer is the current one: the list shows it.
         const rivers = ENTRIES[4];

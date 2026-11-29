@@ -28,9 +28,9 @@ class UIExamplesApp extends GISApplication {
 
     html(): string {
         const sections = SECTIONS.map(
-            ({ id, title, description }) => `
+            ({ id, title, sourcePath, description }) => `
                 <section>
-                    <h2>${title}</h2>
+                    <h2>${title}${sourcePath ? ` <small class="source-path">see: ${sourcePath}</small>` : ''}</h2>
                     ${description ? `<p>${description}</p>` : ''}
                     <div data-elem="${id}"></div>
                 </section>`

@@ -27,6 +27,7 @@ const list = (items: string[]): HTMLElement => {
 export const panelSection: ExampleSection = {
     id: 'panel',
     title: 'Panel',
+    sourcePath: 'src/ui/panel/panel.ts',
     description:
         'Opening one panel closes the other (the page does it, not the panel). Escape or the close button closes the open one.',
     render(container) {

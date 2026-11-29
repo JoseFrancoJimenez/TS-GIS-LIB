@@ -11,3 +11,12 @@ body {
 section {
     margin-block: 2rem;
 }
+
+/* The path of the component a section shows, in the title. */
+h2 .source-path {
+    margin-left: 0.75rem;
+    font:
+        400 0.75rem ui-monospace,
+        monospace;
+    color: #64748b;
+}

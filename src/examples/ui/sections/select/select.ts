@@ -14,8 +14,9 @@ interface Layer {
 export const selectSection: ExampleSection = {
     id: 'select',
     title: 'Select',
+    sourcePath: 'src/ui/select/select.ts',
     description:
-        'A field that shows the item that was picked and opens the list of the items there are. It is a text field that cannot be typed in, with a dropdown under it: it knows its items and does not filter them. Click it, or use the arrow keys, Enter or Space, to open it; the arrows move, Enter or a click pick, Escape closes. The first one has a value from the start, two headings that group the items (text that cannot be selected) and a disabled item (dimmed, not to be picked); the keys skip both. In the second the page adds and removes items, and says how the list draws each one. The select tells the page when the user picks another item, but not when the page itself changes the value or the items.',
+        'A field that shows the item that was picked and opens the list of the items there are. It is a text field that cannot be typed in, with a dropdown under it: it knows its items and does not filter them. Click it, or use the arrow keys, Enter or Space, to open it; the arrows move, Enter or a click pick, Escape closes. The first one has a value from the start, two headings, drawn with an icon, that group the items (text that cannot be selected, which the keys skip) and a disabled item (dimmed: the keys stop on it, but it cannot be picked). In the second the page adds and removes items, and says how the list draws each one. The select tells the page when the user picks another item, but not when the page itself changes the value or the items.',
     render(container) {
         // Items the page already has, strings. `value` is the picked item and
         // has to be one of the items.
@@ -32,12 +33,33 @@ export const selectSection: ExampleSection = {
             'Lakes',
         ];
         // The headings are not options, only text: they cannot be selected, and
-        // the keys skip them. That is how the list is grouped.
+        // the keys skip them. Each one heads a group: the items after it, up to
+        // the next heading, are grouped under it for a screen reader.
         known.isItemSelectable = (item) =>
             item !== 'Transport' && item !== 'Water';
-        // Railways is disabled: it is in the list, dimmed, but the keys skip it
-        // and it cannot be picked.
+        // Railways is disabled: it is in the list, dimmed, and the keys stop on
+        // it so that a screen reader user finds it, but it cannot be picked.
         known.isItemDisabled = (layer) => layer === 'Railways';
+        // The page draws the headings with an icon; the other items are text.
+        // (The field shows the text of the value, with `itemLabel`.)
+        const headingIcons: Record<string, string> = {
+            Transport: 'fa-truck',
+            Water: 'fa-droplet',
+        };
+        known.renderItem = (item) => {
+            const headingIcon = headingIcons[item];
+            if (!headingIcon) return item;
+
+            const title = document.createElement('span');
+
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${headingIcon}`;
+            icon.setAttribute('aria-hidden', 'true');
+            icon.style.marginRight = '0.5rem';
+
+            title.append(icon, item);
+            return title;
+        };
         known.value = 'Rivers';
 
         // `valuechange` is for what the user does: the value set above did not

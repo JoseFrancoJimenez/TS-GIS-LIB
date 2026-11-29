@@ -6,6 +6,7 @@ import type { ExampleSection } from '../section.types';
 export const buttonSection: ExampleSection = {
     id: 'button',
     title: 'Button',
+    sourcePath: 'src/ui/buttons/base/button.ts',
     description:
         'Each button is in its own box. First the ways to fill a button (text, icon, or both), then two disabled buttons.',
     render(container) {

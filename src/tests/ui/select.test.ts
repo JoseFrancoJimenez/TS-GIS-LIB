@@ -604,23 +604,34 @@ describe('Select', () => {
             expect(isOpen(select)).toBe(true);
         });
 
-        it('are skipped by the keys', () => {
-            const select = withParksDisabled();
-            select.elems.input.click();
-
-            press(select, 'ArrowDown');
-            press(select, 'ArrowDown');
-
-            expect(dropdownOf(select).activeItem).toBe('Rivers');
-            expect(select.isItemDisabled('Parks')).toBe(true);
-        });
-
-        it('are not the value either', () => {
+        it('are reached by the keys, but Enter does not pick them', () => {
             const select = withParksDisabled();
             const heard = listen(select);
             select.elems.input.click();
 
             press(select, 'ArrowDown');
+            press(select, 'ArrowDown');
+            expect(dropdownOf(select).activeItem).toBe('Parks');
+            expect(
+                select.elems.input.getAttribute('aria-activedescendant')
+            ).toBe(options(select)[1].id);
+
+            press(select, 'Enter');
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(select.value).toBeUndefined();
+            expect(isOpen(select)).toBe(true);
+            expect(select.isItemDisabled('Parks')).toBe(true);
+        });
+
+        it('leave the next item free to be picked', () => {
+            const select = withParksDisabled();
+            const heard = listen(select);
+            select.elems.input.click();
+
+            press(select, 'ArrowDown');
+            press(select, 'ArrowDown');
+            press(select, 'Enter');
             press(select, 'ArrowDown');
             press(select, 'Enter');
 
@@ -669,6 +680,25 @@ describe('Select', () => {
 
             expect(visited).toEqual(['Roads', 'Rivers', 'Roads']);
             expect(select.isItemSelectable('Water')).toBe(false);
+        });
+
+        it('head a group of the items after them, for a screen reader', () => {
+            const select = withHeadings();
+
+            const groups = Array.from(
+                select.querySelectorAll<HTMLElement>('[role=group]')
+            );
+
+            expect(groups).toHaveLength(2);
+            expect(groups.map((g) => g.textContent)).toEqual([
+                'TransportRoads',
+                'WaterRivers',
+            ]);
+            expect(
+                document.getElementById(
+                    groups[0].getAttribute('aria-labelledby') ?? ''
+                )?.textContent
+            ).toBe('Transport');
         });
 
         it('are never the value', () => {
