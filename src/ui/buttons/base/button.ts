@@ -18,8 +18,6 @@ const css = ButtonConstants.CSS_CLASSES;
  *
  * Subclasses extend `observedAttributes` and override `afterRender` /
  * `attributeChangedCallback` (calling `super`) to add their own behavior.
- * They can also override `forwardedAria` to forward ARIA attributes from the
- * host to the inner button.
  */
 class Button<
     E extends ButtonElements = ButtonElements,
@@ -64,11 +62,6 @@ class Button<
         this.toggleAttribute('disabled', value);
     }
 
-    /** ARIA attributes forwarded from the host to the inner button. */
-    protected get forwardedAria(): readonly string[] {
-        return ButtonConstants.FORWARDED_ARIA;
-    }
-
     /**
      * Syncs the freshly rendered `elems` with the current host attributes.
      */
@@ -77,9 +70,6 @@ class Button<
         control.disabled = this.disabled;
         label.textContent = this.text;
         this.#setIcon(this.icon);
-        for (const name of this.forwardedAria) {
-            this.#forwardAria(name);
-        }
         this.#syncAccessibleName();
     }
 
@@ -111,11 +101,6 @@ class Button<
             case 'disabled':
                 this.elems.control.disabled = newValue !== null;
                 return;
-
-            default:
-                if (this.forwardedAria.includes(name)) {
-                    this.#forwardAria(name);
-                }
         }
     }
 
@@ -152,16 +137,6 @@ class Button<
         const element = document.createElement('i');
         element.className = classNames;
         icon.append(element);
-    }
-
-    /**
-     * Forwards one ARIA attribute from the (non-focusable) host to the inner control.
-     */
-    #forwardAria(name: string): void {
-        const { control } = this.elems;
-        const value = this.getAttribute(name);
-        if (value !== null) control.setAttribute(name, value);
-        else control.removeAttribute(name);
     }
 
     /**

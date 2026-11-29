@@ -71,7 +71,7 @@ interface ToolEntry {
  *
  * - `active` attribute: the `id` of the open tool. Without it, or with an `id`
  *   no tool with content has (yet), the panel is closed. The header of the
- *   panel is the `title` of the active tool.
+ *   panel is the `title` of the active tool; `setToolTitle()` changes it.
  * - `orientation` attribute: of the toolbar, `vertical` (default) or
  *   `horizontal`. `label` attribute: the accessible name of the toolbar.
  * - `placement` attribute: the side of the toolbar the panel opens on,
@@ -211,6 +211,23 @@ class Toolbox extends WebComponent<ToolboxElements> {
             this.#removeTool(id);
             if (this.active === id) this.active = null;
             this.#sync();
+        });
+    }
+
+    /**
+     * Changes the title of a tool: the header of the panel while it is active,
+     * and it follows at once if the tool is open now. The title is the tool's
+     * own, not the `title` of its button: whoever changes one (a language
+     * switch, say) changes the other. Does nothing if there is no tool with
+     * that `id`.
+     */
+    setToolTitle(id: string, title: string | undefined): void {
+        this.whenRendered(() => {
+            const entry = this.#tools.get(id);
+            if (!entry) return;
+
+            entry.title = title;
+            if (this.#shown === id) this.elems.panel.label = title ?? '';
         });
     }
 

@@ -134,6 +134,54 @@ describe('Toolbox', () => {
             expect(toolbox.elems.panel.label).toBe('Layers of the map');
         });
 
+        it('retitles the panel at once when the title of the open tool changes', () => {
+            const toolbox = create(['a', 'b'], { active: 'a' });
+
+            toolbox.setToolTitle('a', 'Renamed');
+
+            expect(toolbox.elems.panel.label).toBe('Renamed');
+            expect(toolbox.active).toBe('a');
+        });
+
+        it('keeps the new title for when its tool opens, and leaves the panel alone until then', () => {
+            const toolbox = create(['a', 'b'], { active: 'a' });
+
+            toolbox.setToolTitle('b', 'Renamed');
+            expect(toolbox.elems.panel.label).toBe('A');
+
+            buttonOf(toolbox, 'b').click();
+            expect(toolbox.elems.panel.label).toBe('Renamed');
+        });
+
+        it('titles the panel with an empty header when the title is removed', () => {
+            const toolbox = create(['a'], { active: 'a' });
+
+            toolbox.setToolTitle('a', undefined);
+
+            expect(toolbox.elems.panel.label).toBe('');
+        });
+
+        it('ignores a title for a tool that does not exist, and does not announce anything', () => {
+            const toolbox = create(['a'], { active: 'a' });
+            const onChange = vi.fn();
+            toolbox.addEventListener('toolchange', onChange);
+
+            toolbox.setToolTitle('zzz', 'Nope');
+
+            expect(toolbox.elems.panel.label).toBe('A');
+            expect(onChange).not.toHaveBeenCalled();
+        });
+
+        it('applies a title set before the toolbox has rendered', () => {
+            const toolbox = new Toolbox();
+            toolbox.setAttribute('active', 'a');
+            toolbox.addTool(tool('a'));
+            toolbox.setToolTitle('a', 'Early');
+            document.body.append(toolbox);
+
+            expect(toolbox.elems.panel.label).toBe('Early');
+        });
+
         it('works with any button, and sets no attribute on it', () => {
             const toolbox = new Toolbox();
             toolbox.addTool(tool('a'));

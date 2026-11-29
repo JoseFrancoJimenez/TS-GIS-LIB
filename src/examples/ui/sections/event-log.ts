@@ -43,15 +43,17 @@ export const eventLogSection: ExampleSection = {
             { signal }
         );
 
+        // The name of a button or switch: its text, or its title when it only
+        // has an icon.
+        const nameOf = (element: HTMLElement): string =>
+            element.getAttribute('text') || element.title;
+
         // One delegated listener: `change` bubbles from every toggle, drag
         // button and switch.
         document.addEventListener(
             'change',
             (event) => {
                 const target = event.target;
-                const name =
-                    (target as HTMLElement).getAttribute?.('text') ??
-                    'icon only';
 
                 // The switch's change comes from its inner input, so look for
                 // the host.
@@ -61,17 +63,26 @@ export const eventLogSection: ExampleSection = {
                         : null;
 
                 if (switchHost) {
-                    const label =
-                        switchHost.getAttribute('text') ?? switchHost.title;
-                    write(`switch "${label}": checked=${switchHost.checked}`);
+                    write(
+                        `switch "${nameOf(switchHost)}": checked=${switchHost.checked}`
+                    );
                 } else if (target instanceof ToggleButton) {
-                    write(`toggle "${name}": pressed=${target.pressed}`);
+                    // A tool of a toolbox is a toggle that the toolbox's click
+                    // opens: its `toolchange`, above, already says it.
+                    if (
+                        target.closest('toolbox-component > toolbar-component')
+                    ) {
+                        return;
+                    }
+                    write(
+                        `toggle "${nameOf(target)}": pressed=${target.pressed}`
+                    );
                 } else if (
                     target instanceof DragButton &&
                     event instanceof CustomEvent
                 ) {
                     const { left, top } = event.detail;
-                    write(`drag "${name}": left=${left}, top=${top}`);
+                    write(`drag "${nameOf(target)}": left=${left}, top=${top}`);
                 }
             },
             { signal }
