@@ -1,0 +1,169 @@
+loading-indicator-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a consumer class that places it
+   wins whatever the order of the stylesheets. The host never takes the
+   pointer, and it is the reference the hidden status text is placed against. */
+:where(.loading-indicator-component) {
+    position: relative;
+    display: block;
+    width: fit-content;
+    pointer-events: none;
+}
+
+.loading-indicator-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to resize and restyle the card:
+       --loading-indicator-size         the card is a square this big
+                                        (default: 7.5rem)
+       --loading-indicator-padding / --loading-indicator-gap
+       --loading-indicator-radius / --loading-indicator-shadow
+       --loading-indicator-background / --loading-indicator-color
+       --loading-indicator-border-color
+       --loading-indicator-font-size    the label
+       --loading-indicator-icon-size / --loading-indicator-icon-color
+                                        the icon, whichever it is
+       --loading-indicator-spinner-track-color
+                                        the ring of the default spinner
+       `--loading-indicator-size` is for the card with the icon above or below
+       the label; with the icon at the start or the end the card is as big as
+       what it holds.
+       When it is not loading the card fades out but keeps its size: place it
+       with `position: absolute`, or hide the whole component with `hidden`.
+    ── */
+
+    .loading-indicator__card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--loading-indicator-gap, 0.85rem);
+        box-sizing: border-box;
+        width: var(--loading-indicator-size, 7.5rem);
+        height: var(--loading-indicator-size, 7.5rem);
+        padding: var(--loading-indicator-padding, 1rem);
+        border: 1px solid var(--loading-indicator-border-color, #d5dce6);
+        border-radius: var(--loading-indicator-radius, 1rem);
+        background: var(
+            --loading-indicator-background,
+            rgb(255 255 255 / 0.96)
+        );
+        color: var(--loading-indicator-color, #374151);
+        box-shadow: var(
+            --loading-indicator-shadow,
+            0 1px 3px rgb(15 23 42 / 0.12),
+            0 8px 20px rgb(15 23 42 / 0.12)
+        );
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-0.35rem);
+        transition:
+            opacity 160ms ease,
+            transform 160ms ease,
+            visibility 160ms ease;
+    }
+
+    &[loading] .loading-indicator__card {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+    }
+
+    /* The icon, above or below the label (`order`) unless `icon-position` puts
+       it at the side. With no text there is no label: `:empty` takes it out,
+       and with it the gap. */
+    .loading-indicator__label {
+        order: 1;
+        font-size: var(--loading-indicator-font-size, 1.05rem);
+        font-weight: 600;
+        line-height: 1;
+        text-align: center;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .loading-indicator__icon {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        order: 2;
+        font-size: var(--loading-indicator-icon-size, 1.5rem);
+        line-height: 1;
+        color: var(--loading-indicator-icon-color, #2563eb);
+    }
+
+    &[icon-position='top'] .loading-indicator__icon,
+    &[icon-position='start'] .loading-indicator__icon {
+        order: 0;
+    }
+
+    /* Side by side: a row as big as its content, not the square. */
+    &[icon-position='start'] .loading-indicator__card,
+    &[icon-position='end'] .loading-indicator__card {
+        flex-direction: row;
+        width: auto;
+        height: auto;
+    }
+
+    &[icon-position='start'] .loading-indicator__label,
+    &[icon-position='end'] .loading-indicator__label {
+        white-space: nowrap;
+    }
+
+    /* The default icon: a ring that is as big as the icon (`1em`). Whatever
+       moves in the icon, the default spinner or an icon font's `fa-spin`, only
+       moves while the card is shown. */
+    .loading-indicator__spinner {
+        box-sizing: border-box;
+        width: 1em;
+        height: 1em;
+        border: 2px solid var(--loading-indicator-spinner-track-color, #cbd5e1);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: loading-indicator-spin 0.9s linear infinite;
+    }
+
+    .loading-indicator__icon * {
+        animation-play-state: paused;
+    }
+
+    &[loading] .loading-indicator__icon * {
+        animation-play-state: running;
+    }
+
+    /* For screen readers only: in the page, but not seen. */
+    .loading-indicator__status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@keyframes loading-indicator-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* The card appears without moving, and the spinner turns slower. */
+@media (prefers-reduced-motion: reduce) {
+    .loading-indicator-component {
+        .loading-indicator__card {
+            transform: none;
+            transition: none;
+        }
+
+        .loading-indicator__spinner {
+            animation-duration: 2.7s;
+        }
+    }
+}

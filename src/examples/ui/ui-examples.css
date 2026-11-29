@@ -85,12 +85,13 @@ section {
     box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
 }
 
-/* Where a pill sits: a patch of the page with the map's background. It is
-   `position: relative`, so a pill placed with `position: absolute` is placed
-   against it, as against the map. Drag its bottom-right corner to give it
-   another size and see how the pill behaves in a map that is bigger or
-   smaller: `overflow: hidden` is what makes `resize` work. */
-.pill-demo {
+/* A small stand-in for the map, for what floats over it (a pill, a loading
+   indicator): a patch of the page with the map's background. It is `position:
+   relative`, so what is placed with `position: absolute` is placed against it,
+   as against the map. Drag its bottom-right corner to give it another size and
+   see how the component behaves in a map that is bigger or smaller: `overflow:
+   hidden` is what makes `resize` work. */
+.map-demo {
     position: relative;
     width: 20rem;
     height: 11rem;
@@ -106,9 +107,9 @@ section {
     background: #e8eef3;
 }
 
-/* A pill in the middle of its patch, across and down. The pill does not
-   center itself: the page that places it does. */
-.pill-demo-centered {
+/* What is in the patch goes in its middle, across and down. The component does
+   not center itself: the page that places it does. */
+.map-demo-centered {
     display: flex;
     align-items: center;
     justify-content: center;

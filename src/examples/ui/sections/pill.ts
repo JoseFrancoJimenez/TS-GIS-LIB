@@ -26,7 +26,7 @@ export const pillSection: ExampleSection = {
         notice.addContent(message);
 
         const noticeBox = document.createElement('div');
-        noticeBox.className = 'pill-demo pill-demo-centered';
+        noticeBox.className = 'map-demo map-demo-centered';
         noticeBox.append(notice);
 
         // A list of problems, with nothing to show yet: the page hides the
@@ -54,7 +54,7 @@ export const pillSection: ExampleSection = {
         problems.addContent(list);
 
         const problemsBox = document.createElement('div');
-        problemsBox.className = 'pill-demo';
+        problemsBox.className = 'map-demo';
         problemsBox.append(problems);
 
         // A new problem shows the pill and expands it, even if the user had
