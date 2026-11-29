@@ -76,8 +76,12 @@ const css = DropdownConstants.CSS_CLASSES;
  * - `anchor` property: the element the list goes under. It is set by whoever
  *   puts the dropdown to use: the dropdown does not look for it. The list is
  *   placed when it is shown and follows the anchor when the anchor changes
- *   size, the page scrolls or the window is resized. It does not flip above the
- *   anchor when there is no room below.
+ *   size, the page scrolls or the window is resized. It is under the anchor,
+ *   unless `flip` is on.
+ * - `flip` attribute (or property): whether the list may go above the anchor.
+ *   Off by default: the list is under the anchor, however little room there is.
+ *   On, it goes above the anchor (`is-above` on the host) when it does not fit
+ *   under it and does fit above; if it fits in neither, it stays under it.
  * - `open` attribute: whether the list is open.
  * - `label` attribute: the accessible name of the list. The owner can also
  *   point to it with `aria-controls` (`listId`) and `aria-activedescendant`
@@ -225,6 +229,18 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#stopTracking();
         this.#startTracking();
         this.#reposition();
+    }
+
+    /**
+     * Whether the list goes above the anchor when it does not fit under it and
+     * does fit above. Off by default: it is always under the anchor.
+     */
+    get flip(): boolean {
+        return this.hasAttribute('flip');
+    }
+
+    set flip(flip: boolean) {
+        this.toggleAttribute('flip', flip);
     }
 
     /** The item shown as selected, if it is one of the items. */
@@ -592,15 +608,36 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         if (this.isConnected) this.hidePopover();
     }
 
-    /** Puts the list under the anchor, as wide as it is. */
+    /**
+     * Puts the list under the anchor, as wide as it is, or above it when it
+     * does not fit under it and does fit above (if `flip` is on). If it fits
+     * in neither, it stays under. The height is measured with the list under
+     * the anchor and its final width, as the text wraps to the width.
+     */
     #reposition(): void {
         const anchor = this.#anchor;
         if (!anchor) return;
 
         const rect = anchor.getBoundingClientRect();
-        this.style.top = `${rect.bottom}px`;
         this.style.left = `${rect.left}px`;
         this.style.width = `${rect.width}px`;
+
+        // The viewport a `fixed` box is placed in: without the scrollbars.
+        const viewport = document.documentElement.clientHeight;
+
+        this.classList.remove(css.above);
+        let above = false;
+        if (this.flip) {
+            // What the list takes: its height and the gap that sets it apart.
+            const gap = parseFloat(getComputedStyle(this).marginTop) || 0;
+            const height = this.offsetHeight + gap;
+            above = height > viewport - rect.bottom && height <= rect.top;
+        }
+
+        this.classList.toggle(css.above, above);
+        // Above, it hangs from the anchor's top edge, so it grows upwards.
+        this.style.top = above ? 'auto' : `${rect.bottom}px`;
+        this.style.bottom = above ? `${viewport - rect.top}px` : '';
     }
 
     /**

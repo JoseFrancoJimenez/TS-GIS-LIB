@@ -23,6 +23,12 @@ dropdown-component:not(:defined) {
     z-index: var(--dropdown-z-index, 1000);
 }
 
+/* Above its anchor, because there is no room under it: the component hangs it
+   from the anchor's top edge, so the gap goes under the list. */
+:where(.dropdown-component.is-above) {
+    margin: 0 0 var(--dropdown-gap, 0.25rem);
+}
+
 /* On the screen only while it is open and has items. */
 .dropdown-component:not(.is-shown) {
     display: none;

@@ -50,7 +50,7 @@ export const typeaheadSection: ExampleSection = {
     title: 'Typeahead',
     sourcePath: 'src/ui/typeahead/typeahead.ts',
     description:
-        'A text field that suggests items as the user types. It is a dropdown under an input: the page gives it a source, a function from what was typed to a promise of the items, and the typeahead does the rest. It always returns a promise, so data the page already has (an async function that filters a list) and data that has to be asked for are used alike. The arrows move through the suggestions, Enter or a click pick, Escape closes. The first one has the data already, so it does not wait and shows everything when the field gets the focus. In the second the answer takes time: the list says it is searching, the request of an older text is cancelled through the signal the source receives (the line under the field counts them; shorter texts answer slower here, to give it time to be cancelled), and the answer of an older text never replaces a newer one even when the source ignores the signal. A failed search (type “fail”) is told apart from one that found nothing (type “zzz”). The typeahead tells the page which item the user picked, and nothing when the page sets the value itself.',
+        'A text field that suggests items as the user types. It is a dropdown under an input: the page gives it a source, a function from what was typed to a promise of the items, and the typeahead does the rest. It always returns a promise, so data the page already has (an async function that filters a list) and data that has to be asked for are used alike. The arrows move through the suggestions, Enter or a click pick, Escape closes. The first one has the data already, so it does not wait and shows everything when the field gets the focus. In the second the answer takes time: the list says it is searching, the request of an older text is cancelled through the signal the source receives (the line under the field counts them; shorter texts answer slower here, to give it time to be cancelled), and the answer of an older text never replaces a newer one even when the source ignores the signal. A failed search (type “fail”) is told apart from one that found nothing (type “zzz”). The typeahead tells the page which item the user picked, and nothing when the page sets the value itself. The list is under the field, even if it does not fit there; with the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, it opens above it (scroll the page until the field is near the bottom of the window to see it).',
     render(container) {
         // Data the page has: strings. `source` is an async function that
         // filters the list. With no `debounce` it does not wait for the user to
@@ -66,15 +66,17 @@ export const typeaheadSection: ExampleSection = {
             'Power lines',
         ];
 
+        const findLayers = async (query: string): Promise<string[]> =>
+            layerNames.filter((name) =>
+                name.toLowerCase().includes(query.toLowerCase())
+            );
+
         const known = new Typeahead<string>();
         known.label = 'Layer';
         known.placeholder = 'Search a layer';
         known.debounce = 0;
         known.minLength = 0;
-        known.source = async (query) =>
-            layerNames.filter((name) =>
-                name.toLowerCase().includes(query.toLowerCase())
-            );
+        known.source = findLayers;
 
         const knownNote = document.createElement('small');
         knownNote.textContent = 'Nothing picked yet.';
@@ -167,11 +169,36 @@ export const typeaheadSection: ExampleSection = {
         placesBox.className = 'typeahead-demo';
         placesBox.append(places, requestsNote, placesNote);
 
+        // `flip` is off by default: the list is under the field, whatever room there
+        // is. On (the `flip` attribute or property), with no room under the field
+        // and room above it, the list opens above it.
+        const flipping = new Typeahead<string>();
+        flipping.label = 'Layer';
+        flipping.placeholder = 'Search a layer';
+        flipping.debounce = 0;
+        flipping.minLength = 0;
+        flipping.source = findLayers;
+        flipping.flip = true;
+
+        const flippingBox = document.createElement('div');
+        flippingBox.className = 'typeahead-demo';
+        flippingBox.append(flipping);
+
+        const flippingRow = document.createElement('div');
+        flippingRow.className = 'pair';
+        flippingRow.append(
+            captioned(
+                'Above the field when there is no room under it: flip is on.',
+                flippingBox
+            )
+        );
+
         container.append(
             pair(
                 captioned('Data the page has, shown on the focus.', knownBox),
                 captioned('Data that takes time, drawn by the page.', placesBox)
-            )
+            ),
+            flippingRow
         );
     },
 };

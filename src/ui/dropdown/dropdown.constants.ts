@@ -13,10 +13,12 @@ const CSS_CLASSES = {
     group: 'dropdown__group',
     /** On the host while the list is on the screen. */
     shown: 'is-shown',
+    /** On the host while the list is above its anchor, not under it. */
+    above: 'is-above',
 } as const;
 
 /** Attributes that trigger `attributeChangedCallback`. */
-const OBSERVED_ATTRIBUTES = ['open', 'label'] as const;
+const OBSERVED_ATTRIBUTES = ['open', 'label', 'flip'] as const;
 
 /** Name of the event dispatched when the user picks an item. */
 const ITEM_SELECT_EVENT = 'itemselect';

@@ -57,6 +57,7 @@ const listen = (
 
 afterEach(() => {
     document.body.replaceChildren();
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
 });
 
 describe('Select', () => {
@@ -720,6 +721,88 @@ describe('Select', () => {
             expect(select.value).toBeUndefined();
             expect(select.elems.input.value).toBe('');
             expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('flip', () => {
+        /**
+         * A select low in a short viewport: 40px under its field, 330px over
+         * it, and the list takes 150px. jsdom has no layout, so it is said.
+         */
+        const lowInTheViewport = (
+            attrs: Record<string, string> = {}
+        ): Select<string> => {
+            Object.defineProperty(document.documentElement, 'clientHeight', {
+                configurable: true,
+                value: 400,
+            });
+            const select = create(ITEMS, attrs);
+            select.elems.field.getBoundingClientRect = () =>
+                ({ top: 330, bottom: 360, left: 0, width: 200 }) as DOMRect;
+            Object.defineProperty(dropdownOf(select), 'offsetHeight', {
+                configurable: true,
+                value: 150,
+            });
+            return select;
+        };
+
+        it('is off by default: the list stays under the field, though there is room above', () => {
+            const select = lowInTheViewport();
+
+            press(select, 'ArrowDown');
+
+            expect(select.flip).toBe(false);
+            expect(select.hasAttribute('flip')).toBe(false);
+            expect(dropdownOf(select).flip).toBe(false);
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                false
+            );
+            expect(dropdownOf(select).style.top).toBe('360px');
+        });
+
+        it('goes above the field when it is on and the list does not fit under it', () => {
+            const select = lowInTheViewport();
+            select.flip = true;
+
+            press(select, 'ArrowDown');
+
+            expect(select.flip).toBe(true);
+            expect(dropdownOf(select).flip).toBe(true);
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                true
+            );
+        });
+
+        it('is the flip attribute, which can be in the markup', () => {
+            const select = lowInTheViewport({ flip: '' });
+
+            press(select, 'ArrowDown');
+
+            expect(select.flip).toBe(true);
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                true
+            );
+
+            select.flip = false;
+            expect(select.hasAttribute('flip')).toBe(false);
+        });
+
+        it('puts the list where it goes when it changes while it is open', () => {
+            const select = lowInTheViewport();
+            press(select, 'ArrowDown');
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                false
+            );
+
+            select.flip = true;
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                true
+            );
+
+            select.removeAttribute('flip');
+            expect(dropdownOf(select).classList.contains('is-above')).toBe(
+                false
+            );
         });
     });
 });

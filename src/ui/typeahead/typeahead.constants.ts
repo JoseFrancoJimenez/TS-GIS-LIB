@@ -21,6 +21,7 @@ const OBSERVED_ATTRIBUTES = [
     'empty-text',
     'loading-text',
     'error-text',
+    'flip',
 ] as const;
 
 /** What the component uses when the page does not set it. */

@@ -29,13 +29,39 @@ const options = <T>(dropdown: Dropdown<T>): HTMLElement[] =>
 const rows = <T>(dropdown: Dropdown<T>): HTMLElement[] =>
     Array.from(dropdown.querySelectorAll<HTMLElement>('.dropdown__option'));
 
-/** An element in the page whose box is at `rect`: jsdom has no layout. */
-const anchorAt = (rect: { bottom: number; left: number; width: number }) => {
+/**
+ * An element in the page whose box is at `rect`: jsdom has no layout. Its top
+ * is 30px over its bottom unless it is said.
+ */
+const anchorAt = (rect: {
+    bottom: number;
+    left: number;
+    width: number;
+    top?: number;
+}) => {
     const anchor = document.createElement('input');
     document.body.append(anchor);
-    const box = { ...rect };
+    const box = { top: rect.bottom - 30, ...rect };
     anchor.getBoundingClientRect = () => box as DOMRect;
     return { anchor, box };
+};
+
+/** The height of the viewport the lists are placed in (jsdom says 0). */
+const viewportHeight = (height: number): void => {
+    Object.defineProperty(document.documentElement, 'clientHeight', {
+        configurable: true,
+        value: height,
+    });
+};
+
+/** The height the list takes, which depends on a layout jsdom does not have. */
+const listHeight = (dropdown: Dropdown<string>, height: number) => {
+    const size = { height };
+    Object.defineProperty(dropdown, 'offsetHeight', {
+        configurable: true,
+        get: () => size.height,
+    });
+    return size;
 };
 
 /** Listens to an event of the dropdown and returns what it hears. */
@@ -63,11 +89,13 @@ class FakeResizeObserver {
 beforeEach(() => {
     FakeResizeObserver.instances = [];
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    viewportHeight(800);
 });
 
 afterEach(() => {
     document.body.replaceChildren();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
     Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
     Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
 });
@@ -1111,6 +1139,8 @@ describe('Dropdown', () => {
 
             expect(dropdown.classList.contains('is-shown')).toBe(true);
             expect(dropdown.style.top).toBe('');
+            expect(dropdown.style.bottom).toBe('');
+            expect(dropdown.classList.contains('is-above')).toBe(false);
         });
 
         it('works in a browser with no ResizeObserver', () => {
@@ -1122,6 +1152,294 @@ describe('Dropdown', () => {
             dropdown.open = true;
 
             expect(dropdown.style.top).toBe('40px');
+        });
+    });
+
+    describe('above the anchor', () => {
+        /**
+         * A dropdown that takes `height`, under an anchor in a short viewport.
+         * It has `flip` on, which is what these tests are about, unless it
+         * is said.
+         */
+        const setup = (
+            height: number,
+            rect: { top: number; bottom: number },
+            viewport = 400,
+            flip = true
+        ) => {
+            viewportHeight(viewport);
+            const dropdown = create();
+            dropdown.flip = flip;
+            const size = listHeight(dropdown, height);
+            const { anchor, box } = anchorAt({ left: 12, width: 200, ...rect });
+            dropdown.anchor = anchor;
+            return { dropdown, size, box };
+        };
+
+        it('stays under the anchor when it fits there', () => {
+            const { dropdown } = setup(150, { top: 100, bottom: 130 });
+
+            dropdown.open = true;
+
+            expect(dropdown.style.top).toBe('130px');
+            expect(dropdown.style.bottom).toBe('');
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+        });
+
+        it('goes above the anchor when it does not fit under it and does fit above', () => {
+            // 40px under the anchor, 330px over it, and the list takes 150px.
+            // The window is taller (jsdom says 768px) than the viewport, as
+            // with a horizontal scrollbar: the room is the viewport's.
+            const { dropdown } = setup(150, { top: 330, bottom: 360 });
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+            expect(dropdown.style.top).toBe('auto');
+            // From the bottom of the viewport to the top of the anchor.
+            expect(dropdown.style.bottom).toBe('70px');
+            expect(dropdown.style.left).toBe('12px');
+            expect(dropdown.style.width).toBe('200px');
+        });
+
+        it('stays under the anchor when it fits in neither place', () => {
+            // 220px under the anchor, 150px over it, and the list takes 300px.
+            const { dropdown } = setup(300, { top: 150, bottom: 180 });
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+            expect(dropdown.style.top).toBe('180px');
+            expect(dropdown.style.bottom).toBe('');
+        });
+
+        it('stays under the anchor when it fits there exactly', () => {
+            // 150px under the anchor, and the list takes 150px.
+            const { dropdown } = setup(150, { top: 220, bottom: 250 });
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+            expect(dropdown.style.top).toBe('250px');
+        });
+
+        it('goes above the anchor when it fits there exactly', () => {
+            // 20px under the anchor, 150px over it, and the list takes 150px.
+            const { dropdown } = setup(150, { top: 150, bottom: 180 }, 200);
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+            expect(dropdown.style.bottom).toBe('50px');
+        });
+
+        it('counts the gap that sets the list apart from the anchor', () => {
+            // 100px under the anchor: the list takes 95px and the gap 10px.
+            const { dropdown } = setup(95, { top: 270, bottom: 300 });
+            dropdown.style.marginTop = '10px';
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+        });
+
+        it('measures the gap as it is under the anchor, so it does not flip back and forth', () => {
+            // The stylesheet of the component: the gap is over the list, and
+            // under it when the list is above the anchor.
+            const style = document.createElement('style');
+            style.textContent = `
+                .dropdown-component { margin: 10px 0 0; }
+                .dropdown-component.is-above { margin: 0 0 10px; }
+            `;
+            document.head.append(style);
+
+            try {
+                // 100px under the anchor: the list takes 95px and the gap 10px.
+                const { dropdown } = setup(95, { top: 270, bottom: 300 });
+                dropdown.open = true;
+                expect(dropdown.classList.contains('is-above')).toBe(true);
+
+                window.dispatchEvent(new Event('resize'));
+
+                expect(dropdown.classList.contains('is-above')).toBe(true);
+            } finally {
+                style.remove();
+            }
+        });
+
+        describe('flip', () => {
+            it('is off unless it is turned on: the list stays under the anchor, though there is room above', () => {
+                // 40px under the anchor, 330px over it, the list takes 150px.
+                const { dropdown } = setup(
+                    150,
+                    { top: 330, bottom: 360 },
+                    400,
+                    false
+                );
+
+                dropdown.open = true;
+
+                expect(dropdown.flip).toBe(false);
+                expect(dropdown.hasAttribute('flip')).toBe(false);
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+                expect(dropdown.style.top).toBe('360px');
+                expect(dropdown.style.bottom).toBe('');
+            });
+
+            it('is the flip attribute, in both directions', () => {
+                const dropdown = create();
+
+                dropdown.flip = true;
+                expect(dropdown.hasAttribute('flip')).toBe(true);
+
+                dropdown.flip = false;
+                expect(dropdown.hasAttribute('flip')).toBe(false);
+
+                dropdown.setAttribute('flip', '');
+                expect(dropdown.flip).toBe(true);
+
+                dropdown.removeAttribute('flip');
+                expect(dropdown.flip).toBe(false);
+            });
+
+            it('can be turned on in the markup', () => {
+                viewportHeight(400);
+                const dropdown = create(ITEMS, { flip: '' });
+                listHeight(dropdown, 150);
+                dropdown.anchor = anchorAt({
+                    left: 12,
+                    width: 200,
+                    top: 330,
+                    bottom: 360,
+                }).anchor;
+
+                dropdown.open = true;
+
+                expect(dropdown.flip).toBe(true);
+                expect(dropdown.classList.contains('is-above')).toBe(true);
+            });
+
+            it('keeps the list under the anchor, wherever the anchor moves', () => {
+                const { dropdown, box } = setup(
+                    150,
+                    { top: 100, bottom: 130 },
+                    400,
+                    false
+                );
+                dropdown.open = true;
+
+                box.top = 330;
+                box.bottom = 360;
+                window.dispatchEvent(new Event('resize'));
+
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+                expect(dropdown.style.top).toBe('360px');
+            });
+
+            it('puts the list under the anchor when it is turned off while it is above', () => {
+                const { dropdown } = setup(150, { top: 330, bottom: 360 });
+                dropdown.open = true;
+                expect(dropdown.classList.contains('is-above')).toBe(true);
+
+                dropdown.flip = false;
+
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+                expect(dropdown.style.top).toBe('360px');
+                expect(dropdown.style.bottom).toBe('');
+            });
+
+            it('puts the list under the anchor when the attribute is removed while it is above', () => {
+                const { dropdown } = setup(150, { top: 330, bottom: 360 });
+                dropdown.open = true;
+
+                dropdown.removeAttribute('flip');
+
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+                expect(dropdown.style.top).toBe('360px');
+            });
+
+            it('puts the list above the anchor when it is turned on while it does not fit under it', () => {
+                const { dropdown } = setup(
+                    150,
+                    { top: 330, bottom: 360 },
+                    400,
+                    false
+                );
+                dropdown.open = true;
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+
+                dropdown.flip = true;
+
+                expect(dropdown.classList.contains('is-above')).toBe(true);
+                expect(dropdown.style.bottom).toBe('70px');
+            });
+
+            it('can be turned on and off again before the list is open', () => {
+                const { dropdown } = setup(150, { top: 330, bottom: 360 });
+                dropdown.flip = false;
+
+                dropdown.open = true;
+
+                expect(dropdown.classList.contains('is-above')).toBe(false);
+            });
+        });
+
+        it('follows the anchor while it is above it', () => {
+            const { dropdown, box } = setup(150, { top: 330, bottom: 360 });
+            dropdown.open = true;
+
+            box.top = 320;
+            box.bottom = 350;
+            window.dispatchEvent(new Event('resize'));
+
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+            expect(dropdown.style.bottom).toBe('80px');
+        });
+
+        it('changes side when the anchor moves, whichever way it moves', () => {
+            const { dropdown, box } = setup(150, { top: 330, bottom: 360 });
+            dropdown.open = true;
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+
+            box.top = 100;
+            box.bottom = 130;
+            document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+            expect(dropdown.style.top).toBe('130px');
+            expect(dropdown.style.bottom).toBe('');
+
+            box.top = 330;
+            box.bottom = 360;
+            document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+            expect(dropdown.style.top).toBe('auto');
+            expect(dropdown.style.bottom).toBe('70px');
+        });
+
+        it('decides again when what the list shows changes its height', () => {
+            // 70px under the anchor: 50px fit there, 120px do not.
+            const { dropdown, size } = setup(50, { top: 300, bottom: 330 });
+            dropdown.open = true;
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+
+            size.height = 120;
+            dropdown.items = [...ITEMS, 'Lakes'];
+
+            expect(dropdown.classList.contains('is-above')).toBe(true);
+        });
+
+        it('decides again every time it opens', () => {
+            const { dropdown, box } = setup(150, { top: 330, bottom: 360 });
+            dropdown.open = true;
+            dropdown.open = false;
+
+            box.top = 100;
+            box.bottom = 130;
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-above')).toBe(false);
+            expect(dropdown.style.top).toBe('130px');
+            expect(dropdown.style.bottom).toBe('');
         });
     });
 

@@ -54,6 +54,9 @@ const css = SelectConstants.CSS_CLASSES;
  *   `Dropdown`: the others are the headings of groups (the items that follow
  *   one, up to the next heading, are grouped under it for a screen reader),
  *   plain text that the keys skip. They are never the value.
+ * - `flip` attribute (or property): whether the list may go above the field
+ *   when it does not fit under it and does fit above, as in the `Dropdown`. Off
+ *   by default: the list is always under the field.
  * - `placeholder` attribute: what the field shows with no value. `label`
  *   attribute: its accessible name, which a screen reader needs since the field
  *   does not have a visible label of its own. `disabled` attribute: it does not
@@ -156,6 +159,15 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         this.#reconcile();
     }
 
+    /** Whether the list may go above the field when there is no room under it. */
+    get flip(): boolean {
+        return this.hasAttribute('flip');
+    }
+
+    set flip(flip: boolean) {
+        this.toggleAttribute('flip', flip);
+    }
+
     /** What the field shows with no value. */
     get placeholder(): string {
         return this.getAttribute('placeholder') ?? '';
@@ -253,7 +265,7 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         `;
     }
 
-    /** The placeholder, the name and whether it can be used. */
+    /** The placeholder, the name, whether it can be used and the list's side. */
     #syncAttributes(): void {
         const { input } = this.elems;
 
@@ -261,6 +273,7 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         if (this.label) input.setAttribute('aria-label', this.label);
         else input.removeAttribute('aria-label');
         this.#dropdown.label = this.label;
+        this.#dropdown.flip = this.flip;
 
         input.disabled = this.disabled;
         if (this.disabled) this.#close();

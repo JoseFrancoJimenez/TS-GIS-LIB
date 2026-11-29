@@ -115,6 +115,7 @@ beforeEach(() => {
 afterEach(() => {
     document.body.replaceChildren();
     vi.useRealTimers();
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
 });
 
 describe('Typeahead', () => {
@@ -1197,6 +1198,106 @@ describe('Typeahead', () => {
 
             expect(arrow.defaultPrevented).toBe(false);
             expect(dropdownOf(typeahead).activeIndex).toBe(-1);
+        });
+    });
+
+    describe('flip', () => {
+        /**
+         * A typeahead low in a short viewport: 40px under its field, 330px over
+         * it, and the list takes 150px. jsdom has no layout, so it is said.
+         */
+        const lowInTheViewport = (
+            attrs: Record<string, string> = {}
+        ): Typeahead<string> => {
+            Object.defineProperty(document.documentElement, 'clientHeight', {
+                configurable: true,
+                value: 400,
+            });
+            const typeahead = create(undefined, attrs);
+            typeahead.elems.field.getBoundingClientRect = () =>
+                ({ top: 330, bottom: 360, left: 0, width: 200 }) as DOMRect;
+            Object.defineProperty(dropdownOf(typeahead), 'offsetHeight', {
+                configurable: true,
+                value: 150,
+            });
+            return typeahead;
+        };
+
+        it('is off by default: the list stays under the field, though there is room above', async () => {
+            const typeahead = lowInTheViewport();
+
+            type(typeahead, 'Par');
+            await settle();
+
+            expect(typeahead.flip).toBe(false);
+            expect(typeahead.hasAttribute('flip')).toBe(false);
+            expect(dropdownOf(typeahead).flip).toBe(false);
+            expect(texts(typeahead)).toHaveLength(3);
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                false
+            );
+            expect(dropdownOf(typeahead).style.top).toBe('360px');
+        });
+
+        it('goes above the field when it is on and the list does not fit under it', async () => {
+            const typeahead = lowInTheViewport();
+            typeahead.flip = true;
+
+            type(typeahead, 'Par');
+            await settle();
+
+            expect(typeahead.flip).toBe(true);
+            expect(dropdownOf(typeahead).flip).toBe(true);
+            expect(texts(typeahead)).toHaveLength(3);
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                true
+            );
+        });
+
+        it('is the flip attribute, which can be in the markup', async () => {
+            const typeahead = lowInTheViewport({ flip: '' });
+
+            type(typeahead, 'Par');
+            await settle();
+
+            expect(typeahead.flip).toBe(true);
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                true
+            );
+
+            typeahead.flip = false;
+            expect(typeahead.hasAttribute('flip')).toBe(false);
+        });
+
+        it('puts the list where it goes when it changes while it is open', async () => {
+            const typeahead = lowInTheViewport();
+            type(typeahead, 'Par');
+            await settle();
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                false
+            );
+
+            typeahead.flip = true;
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                true
+            );
+
+            typeahead.removeAttribute('flip');
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                false
+            );
+        });
+
+        it('puts its message above the field too, when it is on', async () => {
+            const typeahead = lowInTheViewport({ flip: '' });
+
+            type(typeahead, 'zzz');
+            await settle();
+
+            expect(messageOf(typeahead)).toBe('No matches');
+            expect(dropdownOf(typeahead).classList.contains('is-above')).toBe(
+                true
+            );
         });
     });
 });

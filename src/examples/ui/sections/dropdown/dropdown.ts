@@ -146,12 +146,9 @@ export const dropdownSection: ExampleSection = {
     title: 'Dropdown',
     sourcePath: 'src/ui/dropdown/dropdown.ts',
     description:
-        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked. A disabled one (Airports, a layer that is not available) is an option, dimmed: the keys stop on it, so that a screen reader user finds it, but Enter and a click do nothing. A heading (Transport, Water and Infrastructure, each with an icon the page draws) is not an option, only text that groups the layers after it: the keys skip it, and a screen reader knows those layers by the group. A long list scrolls.',
+        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked. A disabled one (Airports, a layer that is not available) is an option, dimmed: the keys stop on it, so that a screen reader user finds it, but Enter and a click do nothing. A heading (Transport, Water and Infrastructure, each with an icon the page draws) is not an option, only text that groups the layers after it: the keys skip it, and a screen reader knows those layers by the group. A long list scrolls. The list is under the field, even if it does not fit there. With the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, the list opens above it (scroll the page until the field is near the bottom of the window to see it); if there is no room in either place, it stays under.',
     render(container) {
-        // Strings. With no `renderItem`, an item is drawn as text.
-        const plain = new Dropdown<string>();
-        plain.label = 'Layers';
-        plain.items = [
+        const layerNames = [
             'Roads',
             'Rivers',
             'Buildings',
@@ -162,6 +159,11 @@ export const dropdownSection: ExampleSection = {
             'Coastline',
             'Borders',
         ];
+
+        // Strings. With no `renderItem`, an item is drawn as text.
+        const plain = new Dropdown<string>();
+        plain.label = 'Layers';
+        plain.items = layerNames;
 
         const plainInput = document.createElement('input');
         plainInput.placeholder = 'Choose a layer';
@@ -233,11 +235,38 @@ export const dropdownSection: ExampleSection = {
         richBox.className = 'dropdown-demo';
         richBox.append(richInput, rich);
 
+        // `flip` is off by default: the list is under the field, whatever room there
+        // is. On (the `flip` attribute or property), with no room under the field
+        // and room above it, the list opens above it.
+        const flipping = new Dropdown<string>();
+        flipping.label = 'Layers';
+        flipping.items = layerNames;
+        flipping.flip = true;
+
+        const flippingInput = document.createElement('input');
+        flippingInput.placeholder = 'Choose a layer';
+        flippingInput.setAttribute('aria-label', 'Layer');
+        drive(flippingInput, flipping, (layer) => layer);
+
+        const flippingBox = document.createElement('div');
+        flippingBox.className = 'dropdown-demo';
+        flippingBox.append(flippingInput, flipping);
+
+        const flippingRow = document.createElement('div');
+        flippingRow.className = 'pair';
+        flippingRow.append(
+            captioned(
+                'Above the field when there is no room under it: flip is on.',
+                flippingBox
+            )
+        );
+
         container.append(
             pair(
                 captioned('Strings, drawn as text.', plainBox),
                 captioned('Objects, drawn by the page.', richBox)
-            )
+            ),
+            flippingRow
         );
     },
 };

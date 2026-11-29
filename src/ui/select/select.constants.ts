@@ -11,7 +11,12 @@ const CSS_CLASSES = {
 } as const;
 
 /** Attributes that trigger `attributeChangedCallback`. */
-const OBSERVED_ATTRIBUTES = ['placeholder', 'label', 'disabled'] as const;
+const OBSERVED_ATTRIBUTES = [
+    'placeholder',
+    'label',
+    'disabled',
+    'flip',
+] as const;
 
 /** Name of the event dispatched when the user picks another item. */
 const VALUE_CHANGE_EVENT = 'valuechange';

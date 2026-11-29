@@ -71,6 +71,9 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  * - `renderItem`, `isItemDisabled` and `isItemSelectable` properties: as in the
  *   `Dropdown` (see it): how the list draws an item, which items are shown
  *   dimmed and cannot be picked, and which ones are headings of groups.
+ * - `flip` attribute (or property): whether the list may go above the field
+ *   when it does not fit under it and does fit above, as in the `Dropdown`. Off
+ *   by default: the list is always under the field.
  * - `value` property: the picked item, `undefined` for none. The field shows
  *   its `itemLabel`. It is only there while the text is that label: when the
  *   user types, there is no value. Setting it writes the label in the field,
@@ -215,6 +218,15 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         this.#dropdown.isItemSelectable = isSelectable;
     }
 
+    /** Whether the list may go above the field when there is no room under it. */
+    get flip(): boolean {
+        return this.hasAttribute('flip');
+    }
+
+    set flip(flip: boolean) {
+        this.toggleAttribute('flip', flip);
+    }
+
     /** What the field shows with no text. */
     get placeholder(): string {
         return this.getAttribute('placeholder') ?? '';
@@ -348,7 +360,10 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         return Number.isFinite(value) && value >= 0 ? value : fallback;
     }
 
-    /** The placeholder, the name, whether it can be used, and the texts. */
+    /**
+     * The placeholder, the name, whether it can be used, the texts and the
+     * list's side.
+     */
     #syncAttributes(): void {
         const { input } = this.elems;
 
@@ -356,6 +371,7 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         if (this.label) input.setAttribute('aria-label', this.label);
         else input.removeAttribute('aria-label');
         this.#dropdown.label = this.label;
+        this.#dropdown.flip = this.flip;
 
         input.disabled = this.disabled;
         if (this.disabled) this.#abandonSearch();

@@ -7,6 +7,11 @@
     gap: 1rem;
 }
 
+/* A row under another one. */
+.pair + .pair {
+    margin-top: 1rem;
+}
+
 .pair > div {
     flex: 1 1 18rem;
     min-width: 0;
