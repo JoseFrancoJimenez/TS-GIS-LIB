@@ -1,6 +1,6 @@
 import './drag-button.css';
-import { Button } from '../base/button';
 import * as DragButtonConstants from './drag-button.constants';
+import { Button } from '@/ui/buttons';
 import {
     makeDraggable,
     type Draggable,
@@ -10,7 +10,9 @@ import {
 const { WARNINGS, KEY_DIRECTIONS } = DragButtonConstants;
 
 /**
- * Drag button: a handle that moves another element.
+ * Drag button: a handle that moves another element. It is what makes a
+ * `Popup` movable: put it in the popup's header (`slot="actions"`) with
+ * `target="popup-component"`.
  *
  * It moves its parent element, or the closest ancestor matching the `target`
  * selector, and keeps it inside its own parent (the target's container). Drag
@@ -30,7 +32,10 @@ class DragButton extends Button {
     static readonly tagName: string = DragButtonConstants.tagName;
 
     static get observedAttributes(): string[] {
-        return [...DragButtonConstants.OBSERVED_ATTRIBUTES];
+        return [
+            ...super.observedAttributes,
+            ...DragButtonConstants.OBSERVED_ATTRIBUTES,
+        ];
     }
 
     /** The active dragging behavior; `null` while disabled or without a target. */

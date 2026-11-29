@@ -1,5 +1,6 @@
 import './event-log.css';
-import { DragButton, ToggleButton } from '@/ui/buttons';
+import { ToggleButton } from '@/ui/buttons';
+import { DragButton } from '@/widgets/dragButton';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
 import type { Switch } from '@/ui/switch';

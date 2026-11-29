@@ -1,5 +1,3 @@
-import * as ButtonConstants from '../base/button.constants';
-
 const tagName = 'drag-button-component';
 
 /** Pixels the keyboard moves the target per key press, and with Shift held. */
@@ -14,11 +12,8 @@ const KEY_DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = {
     ArrowDown: [0, 1],
 };
 
-/** Attributes that trigger `attributeChangedCallback`: the button's plus `target`. */
-const OBSERVED_ATTRIBUTES = [
-    ...ButtonConstants.OBSERVED_ATTRIBUTES,
-    'target',
-] as const;
+/** The attributes it observes besides the ones of the button. */
+const OBSERVED_ATTRIBUTES = ['target'] as const;
 
 const WARNINGS = {
     targetNotFound: (selector: string): string =>

@@ -1,5 +1,6 @@
 import { Popup } from '@/ui/popup';
 import type { MapUIShell } from '@/ui/mapShell/map-shell';
+import { DragButton } from '@/widgets/dragButton';
 
 interface ClickPopup {
     /** Shows `text` in the popup, next to the given viewport point. */
@@ -16,9 +17,15 @@ interface ClickPopup {
 const createClickPopup = (shell: MapUIShell): ClickPopup => {
     const popup = new Popup();
     popup.label = 'Clicked point';
-    popup.movable = true;
     // The map is smaller than the window: stay inside it, not the window.
     popup.boundary = shell;
+
+    // The handle in the header: it moves the popup that holds it.
+    const handle = new DragButton();
+    handle.icon = 'fa-solid fa-grip-vertical';
+    handle.title = 'Move';
+    handle.target = 'popup-component';
+    popup.addContent(handle, 'actions');
 
     const body = document.createElement('div');
     popup.content = body;

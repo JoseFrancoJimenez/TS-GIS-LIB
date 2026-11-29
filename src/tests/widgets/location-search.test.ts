@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     createGeoNamesSource,
-    createLocationSearch,
     formatGeoName,
     GEONAMES_EN,
     GEONAMES_FR,
+    LocationSearch,
 } from '@/widgets/locationSearch';
 import type { GeoName, GeoNamesService } from '@/widgets/locationSearch';
 import { Typeahead } from '@/ui/typeahead';
@@ -337,40 +337,150 @@ describe('the services', () => {
     });
 });
 
-describe('createLocationSearch', () => {
+describe('LocationSearch', () => {
     /** A location search in the page. */
-    const create = (service?: GeoNamesService): Typeahead<GeoName> =>
-        document.body.appendChild(createLocationSearch(service));
+    const create = (
+        service?: GeoNamesService,
+        attrs: Record<string, string> = {}
+    ): LocationSearch => {
+        const search = new LocationSearch();
+        for (const [name, value] of Object.entries(attrs)) {
+            search.setAttribute(name, value);
+        }
+        if (service) search.service = service;
+        return document.body.appendChild(search);
+    };
 
     /** The user types `text` in the field. */
-    const type = (search: Typeahead<GeoName>, text: string): void => {
+    const type = (search: LocationSearch, text: string): void => {
         const { input } = search.elems;
         input.value = text;
         input.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
     /** What the list shows. */
-    const texts = (search: Typeahead<GeoName>): string[] =>
+    const texts = (search: LocationSearch): string[] =>
         Array.from(search.querySelectorAll('[role=option]')).map(
             (option) => option.textContent ?? ''
         );
 
-    it('is a typeahead of places', () => {
-        expect(create()).toBeInstanceOf(Typeahead);
+    describe('what it is', () => {
+        it('is a typeahead of places, registered under its own tag', () => {
+            const search = create();
+
+            expect(search).toBeInstanceOf(Typeahead);
+            expect(search.localName).toBe('location-search-component');
+            expect(search.classList.contains('typeahead-component')).toBe(true);
+        });
+
+        it('can be written in HTML, with the attributes of a typeahead', () => {
+            document.body.innerHTML =
+                '<location-search-component placeholder="Where?" min-length="2"></location-search-component>';
+            const search = document.body.firstElementChild as LocationSearch;
+
+            expect(search).toBeInstanceOf(LocationSearch);
+            expect(search.elems.input.placeholder).toBe('Where?');
+            expect(search.minLength).toBe(2);
+            expect(search.label).toBe('Location search box');
+        });
     });
 
-    it('has texts of its own, as properties the page can set', () => {
-        const search = create();
+    describe('its own defaults', () => {
+        it('has texts of its own, as properties the page can set', () => {
+            const search = create();
 
-        expect(search.label).toBe('Location search box');
-        expect(search.placeholder).toBe('Enter the name of a place…');
-        expect(search.errorText).toBe('Search is currently unavailable.');
-        expect(search.elems.input.placeholder).toBe(
-            'Enter the name of a place…'
-        );
+            expect(search.label).toBe('Location search box');
+            expect(search.placeholder).toBe('Enter the name of a place…');
+            expect(search.errorText).toBe('Search is currently unavailable.');
+            expect(search.elems.input.placeholder).toBe(
+                'Enter the name of a place…'
+            );
+            expect(search.elems.input.getAttribute('aria-label')).toBe(
+                'Location search box'
+            );
 
-        search.placeholder = 'Entrez le nom d’un lieu…';
-        expect(search.elems.input.placeholder).toBe('Entrez le nom d’un lieu…');
+            search.placeholder = 'Entrez le nom d’un lieu…';
+            expect(search.elems.input.placeholder).toBe(
+                'Entrez le nom d’un lieu…'
+            );
+        });
+
+        it('has a minimum of 3 letters', () => {
+            expect(create().minLength).toBe(3);
+        });
+
+        it('writes no attribute for its defaults', () => {
+            const search = create();
+
+            for (const name of [
+                'min-length',
+                'label',
+                'placeholder',
+                'error-text',
+            ]) {
+                expect(search.hasAttribute(name)).toBe(false);
+            }
+        });
+
+        it('keeps what the page sets', () => {
+            const search = create(undefined, {
+                'min-length': '5',
+                label: 'Chercher',
+                placeholder: 'Où ?',
+                'error-text': 'Indisponible',
+            });
+
+            expect(search.minLength).toBe(5);
+            expect(search.label).toBe('Chercher');
+            expect(search.placeholder).toBe('Où ?');
+            expect(search.errorText).toBe('Indisponible');
+        });
+
+        it('keeps a text the page sets empty: it can do without a placeholder', () => {
+            const search = create(undefined, {
+                placeholder: '',
+                label: '',
+                'error-text': '',
+            });
+
+            expect(search.placeholder).toBe('');
+            expect(search.elems.input.placeholder).toBe('');
+            expect(search.label).toBe('');
+            expect(search.elems.input.hasAttribute('aria-label')).toBe(false);
+            expect(search.errorText).toBe('');
+        });
+
+        it('goes back to its defaults when the page takes its own away', () => {
+            const search = create(undefined, {
+                'min-length': '5',
+                placeholder: 'Où ?',
+            });
+
+            search.removeAttribute('min-length');
+            search.removeAttribute('placeholder');
+
+            expect(search.minLength).toBe(3);
+            expect(search.placeholder).toBe('Enter the name of a place…');
+            expect(search.elems.input.placeholder).toBe(
+                'Enter the name of a place…'
+            );
+        });
+
+        it('can set them as properties', () => {
+            const search = create();
+
+            search.minLength = 1;
+            search.label = 'Chercher';
+            search.errorText = 'Indisponible';
+
+            expect(search.getAttribute('min-length')).toBe('1');
+            expect(search.minLength).toBe(1);
+            expect(search.label).toBe('Chercher');
+            expect(search.errorText).toBe('Indisponible');
+            expect(search.elems.input.getAttribute('aria-label')).toBe(
+                'Chercher'
+            );
+        });
     });
 
     it('does not search until the text has 3 letters', async () => {
@@ -490,14 +600,46 @@ describe('createLocationSearch', () => {
         expect(signals[1].aborted).toBe(false);
     });
 
-    it('asks the service it is given', async () => {
-        const fetch = stubFetch([GRABEN]);
-        const search = create(GEONAMES_FR);
+    describe('service', () => {
+        it('is the English one unless the page says another', () => {
+            expect(create().service).toBe(GEONAMES_EN);
+        });
 
-        type(search, 'Gra');
-        await vi.advanceTimersByTimeAsync(1000);
+        it('asks the service it is given', async () => {
+            const fetch = stubFetch([GRABEN]);
+            const search = create(GEONAMES_FR);
 
-        expect(lastUrl(fetch)).toContain('/geoname/fr/');
-        expect(texts(search)).toEqual(['Graben (Québec)']);
+            type(search, 'Gra');
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(search.service).toBe(GEONAMES_FR);
+            expect(lastUrl(fetch)).toContain('/geoname/fr/');
+            expect(texts(search)).toEqual(['Graben (Québec)']);
+        });
+
+        it('asks the English one when it is not given another', async () => {
+            const fetch = stubFetch([GRABEN]);
+            const search = create();
+
+            type(search, 'Gra');
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(lastUrl(fetch)).toContain('/geoname/en/');
+            expect(texts(search)).toEqual(['Graben (Quebec)']);
+        });
+
+        it('can be changed once it is on the page: the next search asks the new one', async () => {
+            const fetch = stubFetch([GRABEN]);
+            const search = create();
+            type(search, 'Gra');
+            await vi.advanceTimersByTimeAsync(1000);
+
+            search.service = GEONAMES_FR;
+            type(search, 'Grab');
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(lastUrl(fetch)).toContain('/geoname/fr/');
+            expect(texts(search)).toEqual(['Graben (Québec)']);
+        });
     });
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DragButton } from '@/ui/buttons/drag/drag-button';
+import { Popup } from '@/ui/popup';
+import { DragButton } from '@/widgets/dragButton';
 
 const box = (left: number, top: number, width: number, height: number) =>
     ({
@@ -123,6 +124,23 @@ describe('DragButton', () => {
         expect(inner.classList.contains('dragging')).toBe(false);
     });
 
+    it('follows a change of target once it is on the page', () => {
+        const outer = document.createElement('div');
+        outer.className = 'window';
+        place(outer, 0, 0, 300, 200);
+        const inner = document.createElement('div');
+        const button = new DragButton();
+        inner.append(button);
+        outer.append(inner);
+        document.body.append(outer);
+
+        button.target = '.window';
+        press(button.elems.control);
+
+        expect(outer.classList.contains('dragging')).toBe(true);
+        expect(inner.classList.contains('dragging')).toBe(false);
+    });
+
     it('moves the target with the arrow keys, more with Shift', () => {
         const { panel, button } = setup();
 
@@ -194,5 +212,41 @@ describe('DragButton', () => {
 
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn.mock.calls[0][0]).toContain('.missing');
+    });
+
+    describe('in the header of a popup', () => {
+        /**
+         * A 100×50 popup at (200, 100) in a 1000×800 container, with a drag
+         * button in its header that targets the popup.
+         */
+        const inPopup = () => {
+            const container = document.createElement('div');
+            place(container, 0, 0, 1000, 800);
+            const popup = new Popup();
+            place(popup, 200, 100, 100, 50);
+            const handle = new DragButton();
+            handle.target = 'popup-component';
+            popup.addContent(handle, 'actions');
+            container.append(popup);
+            document.body.append(container);
+            return { popup, handle };
+        };
+
+        it('moves the popup with the arrow keys, not the header it is in', () => {
+            const { popup, handle } = inPopup();
+
+            key(handle, { key: 'ArrowRight' });
+
+            expect(popup.style.translate).toBe('10px');
+            expect(popup.elems.panel.elems.actions.style.translate).toBe('');
+        });
+
+        it('moves the popup when pressed', () => {
+            const { popup, handle } = inPopup();
+
+            press(handle.elems.control);
+
+            expect(popup.classList.contains('dragging')).toBe(true);
+        });
     });
 });

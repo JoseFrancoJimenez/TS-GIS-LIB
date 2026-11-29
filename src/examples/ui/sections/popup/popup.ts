@@ -1,5 +1,6 @@
 import '../../shared/stage.css';
 import { Popup } from '@/ui/popup';
+import { DragButton } from '@/widgets/dragButton';
 import type { ExampleSection } from '../section.types';
 
 /** A popup that opens next to the point where the box was clicked. */
@@ -18,10 +19,19 @@ export const popupSection: ExampleSection = {
 
         const popup = new Popup();
         popup.label = 'Clicked point';
-        popup.movable = true;
         // `showAt()` keeps it inside the box. The box is also its parent, which
         // is the area the handle can drag it in.
         popup.boundary = area;
+
+        // The popup does not move by itself: the page puts a drag button in its
+        // header. `target` is the popup that holds it, so it is the popup that
+        // moves, not the header.
+        const handle = new DragButton();
+        handle.icon = 'fa-solid fa-grip-vertical';
+        handle.title = 'Move';
+        handle.target = 'popup-component';
+        popup.addContent(handle, 'actions');
+
         const body = document.createElement('div');
         popup.content = body;
         area.append(popup);

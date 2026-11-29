@@ -1,15 +1,15 @@
 import type { LibMap } from '@/components/mapping/map.types';
 import type { ToolChangeDetail, Toolbox } from '@/ui/toolbox';
 import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
-import { createLocationSearch } from '@/widgets/locationSearch';
+import { LocationSearch } from '@/widgets/locationSearch';
 import type { GeoName } from '@/widgets/locationSearch';
 
 /** The id of the tool that holds the search in its toolbar. */
 const SEARCH_TOOL = 'search';
 
 /** The search of places, as wide as the panel it is shown in. */
-const createSearch = () => {
-    const search = createLocationSearch();
+const createSearch = (): LocationSearch => {
+    const search = new LocationSearch();
     search.classList.add('location-search');
     return search;
 };

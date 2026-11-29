@@ -1,12 +1,12 @@
 import '../../shared/layout.css';
 import './drag-button.css';
-import { DragButton } from '@/ui/buttons';
+import { DragButton } from '@/widgets/dragButton';
 import type { ExampleSection } from '../section.types';
 
 export const dragButtonSection: ExampleSection = {
     id: 'drag-button',
     title: 'Drag button',
-    sourcePath: 'src/ui/buttons/drag/drag-button.ts',
+    sourcePath: 'src/widgets/dragButton/drag-button.ts',
     description:
         'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps). The second one is disabled.',
     render(container) {

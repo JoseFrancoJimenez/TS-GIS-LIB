@@ -3,7 +3,6 @@ import * as PopupConstants from './popup.constants';
 import type { PopupElements, PopupOpenChangeDetail } from './popup.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { DragButton } from '@/ui/buttons';
 import { Panel } from '@/ui/panel/panel';
 
 const css = PopupConstants.CSS_CLASSES;
@@ -36,12 +35,14 @@ const css = PopupConstants.CSS_CLASSES;
  *   floats over. `showAt()` uses it instead of the viewport, so a click near the
  *   edge of a map that is smaller than the window does not put the popup outside
  *   the map.
- * - `movable` attribute: adds a handle to the header, beside the close
- *   button, that moves the popup with the pointer or the arrow keys. It stays
- *   inside the element it was added to. `showAt()` puts it back where it says,
- *   forgetting where it was dragged to.
  * - Children of the host go into the panel when it renders. `content`
  *   replaces the panel content and `addContent()` appends to it.
+ * - Header actions: a child with `slot="actions"`, or `addContent(node,
+ *   'actions')`, goes to the header, beside the close button, as in `Panel`.
+ *   The popup does not move by itself: a `DragButton` there, with
+ *   `target="popup-component"`, is the handle that moves it with the pointer or
+ *   the arrow keys, inside the element the popup was added to. `showAt()` puts
+ *   it back where it says, forgetting where it was dragged to.
  * - Every change of state dispatches a bubbling `openchange` event from the
  *   popup, with `{ open }` as detail.
  *
@@ -59,9 +60,6 @@ class Popup extends WebComponent<PopupElements> {
 
     /** Children the host had before it rendered, for the panel to take. */
     #initialChildren: Node[] = [];
-
-    /** The handle in the header; only exists while the popup is movable. */
-    #dragHandle: DragButton | null = null;
 
     /**
      * The element `showAt()` keeps the popup inside. Without one, it is the
@@ -96,23 +94,17 @@ class Popup extends WebComponent<PopupElements> {
         this.setAttribute('closable', String(value));
     }
 
-    /** Whether the header has a handle to move the popup. */
-    get movable(): boolean {
-        return this.hasAttribute('movable');
-    }
-
-    set movable(value: boolean) {
-        this.toggleAttribute('movable', value);
-    }
-
     /** Replaces the popup content. */
     set content(value: HTMLElement) {
         this.whenRendered(() => (this.elems.panel.content = value));
     }
 
-    /** Appends `node` to the popup content. */
-    override addContent(node: Node): void {
-        this.whenRendered(() => this.elems.panel.addContent(node));
+    /**
+     * Appends `node` to the popup content, or to the header actions with the
+     * `actions` slot: the panel's slots are the popup's.
+     */
+    override addContent(node: Node, slot = ''): void {
+        this.whenRendered(() => this.elems.panel.addContent(node, slot));
     }
 
     /** Opens it when closed, closes it when open. */
@@ -195,7 +187,14 @@ class Popup extends WebComponent<PopupElements> {
         });
 
         this.#syncPanel();
-        for (const child of this.#initialChildren) panel.addContent(child);
+        // Each child goes to the slot it asks for, as the base component does.
+        for (const child of this.#initialChildren) {
+            const slot =
+                child instanceof Element
+                    ? (child.getAttribute('slot') ?? '')
+                    : '';
+            panel.addContent(child, slot);
+        }
         this.#initialChildren = [];
     }
 
@@ -233,25 +232,6 @@ class Popup extends WebComponent<PopupElements> {
         panel.label = this.label;
         panel.closable = this.closable;
         panel.open = this.open;
-        this.#syncDragHandle();
-    }
-
-    /** Adds or removes the handle, as `movable` says. */
-    #syncDragHandle(): void {
-        if (this.movable === (this.#dragHandle !== null)) return;
-
-        if (!this.movable) {
-            this.#dragHandle?.remove();
-            this.#dragHandle = null;
-            return;
-        }
-
-        const handle = new DragButton();
-        handle.icon = PopupConstants.DRAG_HANDLE.icon;
-        handle.title = PopupConstants.DRAG_HANDLE.title;
-        handle.target = `.${css.root}`;
-        this.elems.panel.addContent(handle, 'actions');
-        this.#dragHandle = handle;
     }
 }
 

@@ -1,3 +1,5 @@
+const tagName = 'location-search-component';
+
 /** What the location search uses when the page does not set it. */
 const DEFAULTS = {
     /** Characters it takes to search: the service answers too much with less. */
@@ -7,4 +9,4 @@ const DEFAULTS = {
     errorText: 'Search is currently unavailable.',
 } as const;
 
-export { DEFAULTS };
+export { tagName, DEFAULTS };

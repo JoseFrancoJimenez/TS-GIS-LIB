@@ -136,52 +136,64 @@ describe('Popup', () => {
         });
     });
 
-    describe('movable', () => {
-        const handleOf = (popup: Popup): HTMLElement | null =>
-            popup.elems.panel.elems.actions.querySelector(
-                'drag-button-component'
-            );
+    describe('header actions', () => {
+        const button = (): HTMLElement => document.createElement('button');
 
-        it('has no handle unless it is movable', () => {
+        it('has nothing in the header but the close button', () => {
             const popup = create();
 
-            expect(popup.movable).toBe(false);
-            expect(handleOf(popup)).toBeNull();
+            expect(popup.elems.panel.elems.actions.children).toHaveLength(0);
         });
 
-        it('puts a handle in the header, before the close button', () => {
-            const popup = create({ movable: '' });
-            const handle = handleOf(popup) as HTMLElement;
-            const { actions, close } = popup.elems.panel.elems;
+        it('puts what addContent gets for the actions slot in the header, before the close button', () => {
+            const popup = create();
+            const handle = button();
 
-            expect(popup.movable).toBe(true);
-            expect(handle.getAttribute('target')).toBe('.popup-component');
-            expect(handle.getAttribute('title')).toBe('Move');
+            popup.addContent(handle, 'actions');
+
+            const { actions, close } = popup.elems.panel.elems;
+            expect(handle.parentElement).toBe(actions);
             expect(
                 actions.compareDocumentPosition(close) &
                     Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
         });
 
-        it('adds and removes the handle with the attribute', () => {
-            const popup = create();
+        it('puts what addContent gets for the actions slot in the header before it renders too', () => {
+            const popup = new Popup();
+            const handle = button();
 
-            popup.movable = true;
-            expect(
-                popup.querySelectorAll('drag-button-component')
-            ).toHaveLength(1);
+            popup.addContent(handle, 'actions');
+            document.body.append(popup);
 
-            popup.movable = true;
-            expect(
-                popup.querySelectorAll('drag-button-component')
-            ).toHaveLength(1);
-
-            popup.movable = false;
-            expect(handleOf(popup)).toBeNull();
+            expect(handle.parentElement).toBe(popup.elems.panel.elems.actions);
         });
 
-        it('moves the popup with the handle, and showAt forgets the move', () => {
-            const popup = create({ movable: '' });
+        it('still puts what addContent gets with no slot in the content', () => {
+            const popup = create();
+            const text = button();
+
+            popup.addContent(text);
+
+            expect(text.parentElement).toBe(popup.elems.panel.elems.content);
+        });
+
+        it('puts a child of the markup that asks for the actions slot in the header', () => {
+            const popup = new Popup();
+            const handle = button();
+            handle.setAttribute('slot', 'actions');
+            const text = button();
+            popup.append(handle, text);
+
+            document.body.append(popup);
+
+            const { actions, content } = popup.elems.panel.elems;
+            expect(handle.parentElement).toBe(actions);
+            expect(text.parentElement).toBe(content);
+        });
+
+        it('forgets where the popup was dragged to when showAt puts it back', () => {
+            const popup = create();
             sizeOf(popup, 200, 100);
             popup.showAt(100, 100);
             popup.style.translate = '30px 40px';
