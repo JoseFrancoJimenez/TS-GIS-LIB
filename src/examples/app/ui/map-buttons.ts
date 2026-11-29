@@ -1,5 +1,6 @@
 import type { LibMap } from '@/components/mapping/map.types';
 import { Button } from '@/ui/buttons';
+import { HomeButton } from '@/widgets/homeButton';
 
 /** A button that moves the map. */
 interface MapTool {
@@ -7,12 +8,6 @@ interface MapTool {
     icon: string;
     run: (map: LibMap) => void;
 }
-
-const HOME: MapTool = {
-    title: 'Home',
-    icon: 'fa-solid fa-house',
-    run: (map) => map.zoomToHome(),
-};
 
 const OTTAWA: MapTool = {
     title: 'Ottawa',
@@ -38,11 +33,21 @@ const createMapButton = (
     return button;
 };
 
+/**
+ * The home button is a widget of the library: it only needs the map it sends
+ * home. The other two are made here, from what they do.
+ */
+const createHomeButton = (map: LibMap): HomeButton => {
+    const home = new HomeButton();
+    home.map = map;
+    return home;
+};
+
 /** The buttons that move the map, by name. */
 const createMapButtons = (
     map: LibMap
-): { home: Button; ottawa: Button; vancouver: Button } => ({
-    home: createMapButton(map, HOME),
+): { home: HomeButton; ottawa: Button; vancouver: Button } => ({
+    home: createHomeButton(map),
     ottawa: createMapButton(map, OTTAWA),
     vancouver: createMapButton(map, VANCOUVER),
 });

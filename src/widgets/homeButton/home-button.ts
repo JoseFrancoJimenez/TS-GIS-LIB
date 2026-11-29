@@ -1,0 +1,63 @@
+import type { LibMap } from '@/components/mapping/map.types';
+import { Button } from '@/ui/buttons';
+import * as HomeButtonConstants from './home-button.constants';
+
+const { DEFAULTS, WARNINGS } = HomeButtonConstants;
+
+/**
+ * Home button: a button that sends the map back to its home view.
+ *
+ * It is a widget, not just a button: it acts on a map, so the page gives it
+ * one with `map`, and a click calls `map.zoomToHome()`. Without a map a click
+ * does nothing (in development it warns). The map is what the button acts on:
+ * it never looks for one, or for the element that holds it.
+ *
+ * It is a `Button`, so `text`, `disabled` and the rest work as they do there.
+ * It is meant to hold only an icon, and an icon-only button cannot be left
+ * without its icon or its name: `icon` and `title` are a house and "Home"
+ * unless the page sets them to something else (empty is not something else).
+ * The defaults are what the getters return, no attribute is written: set the
+ * `title` to translate it.
+ */
+class HomeButton extends Button {
+    static readonly tagName: string = HomeButtonConstants.tagName;
+
+    /** The map this button sends home. */
+    map: LibMap | null = null;
+
+    get icon(): string {
+        return super.icon || DEFAULTS.icon;
+    }
+
+    set icon(value: string) {
+        super.icon = value;
+    }
+
+    get title(): string {
+        return super.title || DEFAULTS.title;
+    }
+
+    set title(value: string) {
+        super.title = value;
+    }
+
+    afterRender(): void {
+        super.afterRender();
+        this.addEventListener('click', this.#onClick);
+    }
+
+    #onClick = (): void => {
+        if (this.disabled) return;
+
+        if (!this.map) {
+            if (import.meta.env.DEV) console.warn(WARNINGS.noMap);
+            return;
+        }
+        this.map.zoomToHome();
+    };
+}
+
+/** Registers the home button as a custom element. */
+customElements.define(HomeButton.tagName, HomeButton);
+
+export { HomeButton };

@@ -101,7 +101,9 @@ class Button<
                 return;
 
             case 'icon':
-                this.#setIcon(newValue ?? '');
+                // Through the getter, not `newValue`: a subclass can have a
+                // default icon for when the attribute is empty or removed.
+                this.#setIcon(this.icon);
                 return;
 
             case 'disabled':
