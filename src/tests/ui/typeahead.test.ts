@@ -243,7 +243,7 @@ describe('Typeahead', () => {
 
             await settle(1);
             expect(source).toHaveBeenCalledTimes(1);
-            expect(source).toHaveBeenCalledWith('Par');
+            expect(source).toHaveBeenCalledWith('Par', expect.any(AbortSignal));
         });
 
         it('waits for 300 milliseconds when it is not told how long', async () => {
@@ -280,7 +280,7 @@ describe('Typeahead', () => {
             await settle(300);
 
             expect(source).toHaveBeenCalledTimes(1);
-            expect(source).toHaveBeenCalledWith('Par');
+            expect(source).toHaveBeenCalledWith('Par', expect.any(AbortSignal));
         });
 
         it('passes the text as it was typed', async () => {
@@ -290,7 +290,10 @@ describe('Typeahead', () => {
             type(typeahead, ' Par ');
             await settle();
 
-            expect(source).toHaveBeenCalledWith(' Par ');
+            expect(source).toHaveBeenCalledWith(
+                ' Par ',
+                expect.any(AbortSignal)
+            );
         });
 
         it('shows what the source found, in a list that is open', async () => {
@@ -669,6 +672,131 @@ describe('Typeahead', () => {
         });
     });
 
+    describe('requests that are cancelled', () => {
+        /**
+         * A source that never answers by itself: it records the signal of each
+         * call, and fails, as `fetch` does, when the signal is aborted.
+         */
+        const hanging = () => {
+            const signals: AbortSignal[] = [];
+            const source: TypeaheadSource<string> = (_query, signal) => {
+                signals.push(signal);
+                return new Promise((_resolve, reject) => {
+                    signal.addEventListener('abort', () =>
+                        reject(new DOMException('Aborted', 'AbortError'))
+                    );
+                });
+            };
+            return { source, signals };
+        };
+
+        it('gives the source a signal that is not aborted while the search waits', () => {
+            const { source, signals } = hanging();
+            const typeahead = create(source);
+
+            type(typeahead, 'Par');
+
+            expect(signals).toHaveLength(1);
+            expect(signals[0].aborted).toBe(false);
+        });
+
+        it('aborts the request of the last text when the user types again', () => {
+            const { source, signals } = hanging();
+            const typeahead = create(source);
+
+            type(typeahead, 'Par');
+            type(typeahead, 'Pari');
+
+            expect(signals).toHaveLength(2);
+            expect(signals[0].aborted).toBe(true);
+            expect(signals[1].aborted).toBe(false);
+        });
+
+        it('aborts the request when the text is too short to search', () => {
+            const { source, signals } = hanging();
+            const typeahead = create(source);
+            type(typeahead, 'Par');
+
+            type(typeahead, '');
+
+            expect(signals[0].aborted).toBe(true);
+        });
+
+        it('does not show the failure of a request that was cancelled', async () => {
+            const { source } = hanging();
+            const typeahead = create(source);
+            const heard = vi.fn();
+            document.addEventListener('searcherror', heard);
+
+            type(typeahead, 'Par');
+            type(typeahead, 'Pari');
+            await settle();
+
+            // The new search is still waiting: nothing else is said.
+            expect(messageOf(typeahead)).toBe('Searching…');
+            expect(typeahead.classList.contains('is-failed')).toBe(false);
+            expect(heard).not.toHaveBeenCalled();
+            document.removeEventListener('searcherror', heard);
+        });
+
+        it.each([
+            [
+                'Escape',
+                (typeahead: Typeahead<string>) => press(typeahead, 'Escape'),
+            ],
+            [
+                'the user leaving the field',
+                (typeahead: Typeahead<string>) => typeahead.elems.input.blur(),
+            ],
+            [
+                'the page setting the value',
+                (typeahead: Typeahead<string>) => {
+                    typeahead.value = 'London';
+                },
+            ],
+            [
+                'the page setting the text',
+                (typeahead: Typeahead<string>) => {
+                    typeahead.query = 'Lon';
+                },
+            ],
+            [
+                'the field being disabled',
+                (typeahead: Typeahead<string>) => {
+                    typeahead.disabled = true;
+                },
+            ],
+            [
+                'the element leaving the page',
+                (typeahead: Typeahead<string>) => typeahead.remove(),
+            ],
+        ])('aborts the request on %s', (_reason, act) => {
+            const { source, signals } = hanging();
+            const typeahead = create(source);
+            typeahead.focus();
+            type(typeahead, 'Par');
+
+            act(typeahead);
+
+            expect(signals[0].aborted).toBe(true);
+        });
+
+        it('does not abort a search that already answered', async () => {
+            let signal!: AbortSignal;
+            const typeahead = create(async (query, given) => {
+                signal = given;
+                return filtering(PLACES)(query, given);
+            });
+            type(typeahead, 'Par');
+            await settle();
+            expect(texts(typeahead)).toHaveLength(3);
+
+            press(typeahead, 'Escape');
+
+            expect(signal.aborted).toBe(false);
+        });
+    });
+
     describe('picking', () => {
         it('puts the label of the picked item in the field, closes the list and says so', async () => {
             const typeahead = create();
@@ -1041,7 +1169,7 @@ describe('Typeahead', () => {
             typeahead.elems.input.focus();
             await settle();
 
-            expect(source).toHaveBeenCalledWith('');
+            expect(source).toHaveBeenCalledWith('', expect.any(AbortSignal));
             expect(texts(typeahead)).toEqual(PLACES);
             expect(isOpen(typeahead)).toBe(true);
         });

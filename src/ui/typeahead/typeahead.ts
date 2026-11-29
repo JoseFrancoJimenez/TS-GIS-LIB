@@ -38,8 +38,10 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  * typeahead.placeholder = 'Search a place';
  * typeahead.itemLabel = (place) => place.name;
  * typeahead.minLength = 3;
- * typeahead.source = async (query) => {
- *     const response = await fetch(`/places?q=${encodeURIComponent(query)}`);
+ * typeahead.source = async (query, signal) => {
+ *     const response = await fetch(`/places?q=${encodeURIComponent(query)}`, {
+ *         signal,
+ *     });
  *     return response.json();
  * };
  * typeahead.addEventListener('valuechange', (event) => {
@@ -50,14 +52,19 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  * container.append(typeahead);
  * ```
  *
- * - `source` property: `(query) => Promise<items>`. It always returns a
- *   promise, so that data that is already there and data that has to be asked
+ * - `source` property: `(query, signal) => Promise<items>`. It always returns
+ *   a promise, so that data that is already there and data that has to be asked
  *   for are used alike. It is called once the user has stopped typing for
  *   `debounce`, and only for the last thing typed: an answer that comes back
  *   after the user typed more, picked an item or left the field is dropped, so
- *   a slow answer never replaces a newer one. While it is waiting the list is
- *   not shown (the earlier suggestions are for another text): it says
- *   `loadingText`.
+ *   a slow answer never replaces a newer one. `signal` is aborted when the
+ *   search is given up for any of those reasons (also when the page sets the
+ *   `value` or the `query`, disables the field or removes it), so a request
+ *   that takes it (`fetch(url, { signal })`) is cancelled too; a source that
+ *   does not use it is simply ignored. What a cancelled request fails with is
+ *   not shown as an error. A search that already answered is not aborted
+ *   afterwards. While it is waiting the list is not shown (the earlier
+ *   suggestions are for another text): it says `loadingText`.
  * - `itemLabel` property: the text of an item, a function (by default the item
  *   as text, which only suits strings). It is what the field shows after a pick,
  *   and what the list shows when there is no `renderItem`.
@@ -126,6 +133,8 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
     /** Counts the searches, so that only the last one is heard. */
     #searchId = 0;
     #timer: number | undefined;
+    /** Cancels the request of the search that is waiting for its answer. */
+    #request: AbortController | null = null;
 
     constructor() {
         super();
@@ -359,11 +368,21 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         this.elems.input.value = this.#query;
     }
 
-    /** Gives up the search there is, and closes the list. */
-    #abandonSearch(): void {
+    /**
+     * Gives up the search there is: what it will answer is not wanted, and the
+     * request that is in flight is cancelled through its signal.
+     */
+    #cancelSearch(): void {
         this.#searchId++;
         window.clearTimeout(this.#timer);
         this.#timer = undefined;
+        this.#request?.abort();
+        this.#request = null;
+    }
+
+    /** Gives up the search there is, and closes the list. */
+    #abandonSearch(): void {
+        this.#cancelSearch();
         this.#show('idle');
     }
 
@@ -374,9 +393,7 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
      * the answer to the last search is used.
      */
     #startSearch(): void {
-        this.#searchId++;
-        window.clearTimeout(this.#timer);
-        this.#timer = undefined;
+        this.#cancelSearch();
 
         const query = this.#query;
         if (this.disabled || query.length < this.minLength) {
@@ -387,13 +404,19 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         // The suggestions of the last text are not for this one.
         this.#show('loading');
         const searchId = this.#searchId;
+        const request = new AbortController();
+        this.#request = request;
         const run = async (): Promise<void> => {
             try {
-                const items = await this.#source(query);
+                const items = await this.#source(query, request.signal);
+                // A search that was given up answers to nobody, and a request
+                // that was cancelled fails: neither is shown.
                 if (searchId !== this.#searchId) return;
+                this.#request = null;
                 this.#show(items.length > 0 ? 'ready' : 'empty', items);
             } catch (error) {
                 if (searchId !== this.#searchId) return;
+                this.#request = null;
                 this.#show('error');
                 this.dispatchEvent(
                     new CustomEvent<TypeaheadSearchErrorDetail>(
