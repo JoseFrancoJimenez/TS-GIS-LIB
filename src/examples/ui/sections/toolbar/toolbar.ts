@@ -28,15 +28,18 @@ const toolButton = (icon: string, title: string, disabled = false): Button => {
 };
 
 /**
- * A map shell (with no map) and two toolbars. The left one is what a composer
- * does: for each tool it makes a button and a panel, and opens the panel on
- * click. The toolbar and the panels know nothing about each other.
+ * A map shell (with no map) and two toolbars. A toolbar is only a bar of
+ * buttons: it has no panel. The left one is what a composer does with it: for
+ * each tool it makes a button AND a panel of its own, and opens the panel on
+ * click. The toolbar and the panels know nothing about each other. The toolbox
+ * (the next sections) packages this: a toolbar plus ONE panel that shows the
+ * active tool.
  */
 export const toolbarSection: ExampleSection = {
     id: 'toolbar',
     title: 'Toolbar',
     description:
-        'Tab enters a toolbar once; arrow keys, Home and End move inside it. The right one is horizontal and has a disabled button, which is skipped.',
+        'A toolbar is only a bar of buttons: it holds no panel. The left one shows what a page does with it: for each tool it makes a panel of its own, opens it with the button, and closes the others when one opens (the Toolbox below does that with a single panel). Tab enters a toolbar once; arrow keys, Home and End move inside it. The right one is horizontal and has a disabled button, which is skipped.',
     render(container) {
         const shell = new MapUIShell();
         shell.classList.add('shell');

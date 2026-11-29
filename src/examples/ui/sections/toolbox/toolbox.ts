@@ -23,16 +23,18 @@ const notes = (): HTMLElement => {
 };
 
 /**
- * Two toolboxes on a map shell (with no map). Each one is a toolbar and one
+ * Two toolboxes on a map shell (with no map). Each one is a toolbar and ONE
  * panel that shows the tool that was clicked, so the panel changes size
- * (a tool can need its own width, in CSS) but never moves. The first one also
+ * (a tool can need its own width, in CSS) but never moves. Unlike the toolbar
+ * section, where the page makes a panel for every tool and wires each one, a
+ * toolbox holds the panel and places it beside the toolbar. The first one also
  * has an action: a button that opens nothing.
  */
 export const toolboxSection: ExampleSection = {
     id: 'toolbox',
     title: 'Toolbox',
     description:
-        'A toolbar and the panel of its active tool. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool has a wider panel; Home is an action: it opens no panel. Drag the corner of the box to resize it.',
+        'A toolbar and ONE panel that shows its active tool: unlike the Toolbar above, where the page makes a panel for every tool and wires each one, the toolbox keeps the panel, changes what it shows, and places it beside the toolbar. Click the active tool, the close button or press Escape to close it. The notes keep what you type while another tool is open; the wide tool has a wider panel; Home is an action: it opens no panel. Drag the corner of the box to resize it.',
     render(container) {
         const shell = new MapUIShell();
         shell.classList.add('shell');
