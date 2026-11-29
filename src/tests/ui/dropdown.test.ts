@@ -1,0 +1,831 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Dropdown } from '@/ui/dropdown/dropdown';
+import type {
+    DropdownActiveChangeDetail,
+    DropdownSelectDetail,
+} from '@/ui/dropdown';
+
+const ITEMS = ['Roads', 'Rivers', 'Buildings'];
+
+/** A dropdown in the page, with `items` and the attributes given. */
+const create = (
+    items: string[] = ITEMS,
+    attrs: Record<string, string> = {}
+): Dropdown<string> => {
+    const element = new Dropdown<string>();
+    for (const [name, value] of Object.entries(attrs)) {
+        element.setAttribute(name, value);
+    }
+    element.items = items;
+    return document.body.appendChild(element);
+};
+
+/** The options the user sees. */
+const options = <T>(dropdown: Dropdown<T>): HTMLElement[] =>
+    Array.from(dropdown.elems.list.children) as HTMLElement[];
+
+/** An element in the page whose box is at `rect`: jsdom has no layout. */
+const anchorAt = (rect: { bottom: number; left: number; width: number }) => {
+    const anchor = document.createElement('input');
+    document.body.append(anchor);
+    const box = { ...rect };
+    anchor.getBoundingClientRect = () => box as DOMRect;
+    return { anchor, box };
+};
+
+/** Listens to an event of the dropdown and returns what it hears. */
+const listen = <D>(
+    dropdown: HTMLElement,
+    name: string
+): ReturnType<typeof vi.fn<(detail: D) => void>> => {
+    const heard = vi.fn<(detail: D) => void>();
+    dropdown.addEventListener(name, (event) =>
+        heard((event as CustomEvent<D>).detail)
+    );
+    return heard;
+};
+
+/** The observers the dropdown has made, for the tests to fire. */
+class FakeResizeObserver {
+    static instances: FakeResizeObserver[] = [];
+    observe = vi.fn();
+    disconnect = vi.fn();
+    constructor(public callback: () => void) {
+        FakeResizeObserver.instances.push(this);
+    }
+}
+
+beforeEach(() => {
+    FakeResizeObserver.instances = [];
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+});
+
+afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLElement.prototype, 'showPopover');
+    Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+});
+
+describe('Dropdown', () => {
+    describe('render', () => {
+        it('renders a listbox, as a popover that nobody closes for it', () => {
+            const dropdown = create();
+            const { list } = dropdown.elems;
+
+            expect(dropdown.classList.contains('dropdown-component')).toBe(
+                true
+            );
+            expect(list.getAttribute('role')).toBe('listbox');
+            expect(list.id).toBe(dropdown.listId);
+            expect(dropdown.getAttribute('popover')).toBe('manual');
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+        });
+
+        it('names the list with `label`', () => {
+            const dropdown = create(ITEMS, { label: 'Layers' });
+            expect(dropdown.elems.list.getAttribute('aria-label')).toBe(
+                'Layers'
+            );
+
+            dropdown.label = '';
+            expect(dropdown.elems.list.hasAttribute('aria-label')).toBe(false);
+
+            dropdown.label = 'Places';
+            expect(dropdown.elems.list.getAttribute('aria-label')).toBe(
+                'Places'
+            );
+        });
+    });
+
+    describe('items', () => {
+        it('makes an option for each item, with its own id', () => {
+            const dropdown = create();
+            const shown = options(dropdown);
+
+            expect(shown.map((option) => option.textContent)).toEqual(ITEMS);
+            expect(
+                shown.every((o) => o.getAttribute('role') === 'option')
+            ).toBe(true);
+            expect(new Set(shown.map((option) => option.id)).size).toBe(3);
+            expect(shown[0].id.startsWith(dropdown.listId)).toBe(true);
+        });
+
+        it('shows the text of an item as text, never as HTML', () => {
+            const dropdown = create(['<img src=x onerror=alert(1)>']);
+
+            expect(dropdown.elems.list.querySelector('img')).toBeNull();
+            expect(options(dropdown)[0].textContent).toBe(
+                '<img src=x onerror=alert(1)>'
+            );
+        });
+
+        it('draws an item with `renderItem`, a string or a node, and draws again when it changes', () => {
+            const dropdown = create();
+
+            dropdown.renderItem = (item) => item.toUpperCase();
+            expect(options(dropdown)[0].textContent).toBe('ROADS');
+
+            dropdown.renderItem = (item) => {
+                const row = document.createElement('span');
+                row.className = 'row';
+                row.textContent = `${item.length} letters`;
+                return row;
+            };
+            const first = options(dropdown)[0];
+            expect(first.querySelector('.row')?.textContent).toBe('5 letters');
+            expect(first.getAttribute('role')).toBe('option');
+        });
+
+        it('does not parse what `renderItem` returns as a string either', () => {
+            const dropdown = create();
+            dropdown.renderItem = () => '<b>bold</b>';
+
+            expect(dropdown.elems.list.querySelector('b')).toBeNull();
+            expect(options(dropdown)[0].textContent).toBe('<b>bold</b>');
+        });
+
+        it('takes any kind of item', () => {
+            const dropdown = new Dropdown<{ name: string }>();
+            dropdown.renderItem = (layer) => layer.name;
+            dropdown.items = [{ name: 'Roads' }, { name: 'Rivers' }];
+            document.body.append(dropdown);
+
+            expect(options(dropdown).map((o) => o.textContent)).toEqual([
+                'Roads',
+                'Rivers',
+            ]);
+        });
+
+        it('keeps its own copy of the array', () => {
+            const items = ['Roads'];
+            const dropdown = create(items);
+
+            items.push('Rivers');
+
+            expect(dropdown.items).toEqual(['Roads']);
+            expect(options(dropdown)).toHaveLength(1);
+        });
+
+        it('draws the items it was given before it was in the page', () => {
+            const dropdown = new Dropdown<string>();
+            dropdown.items = ITEMS;
+            dropdown.value = 'Rivers';
+            expect(dropdown.rendered).toBe(false);
+
+            document.body.append(dropdown);
+
+            expect(options(dropdown)).toHaveLength(3);
+            expect(options(dropdown)[1].getAttribute('aria-selected')).toBe(
+                'true'
+            );
+        });
+
+        it('replaces the options when the items change, with none active', () => {
+            const dropdown = create();
+            dropdown.activeIndex = 1;
+
+            dropdown.items = ['Parks'];
+
+            expect(options(dropdown).map((o) => o.textContent)).toEqual([
+                'Parks',
+            ]);
+            expect(dropdown.activeIndex).toBe(-1);
+            expect(dropdown.activeId).toBe('');
+        });
+    });
+
+    describe('open', () => {
+        it('is on the screen only when it is open and has items', () => {
+            const dropdown = create([]);
+
+            dropdown.open = true;
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+
+            dropdown.items = ITEMS;
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+
+            dropdown.items = [];
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+            expect(dropdown.open).toBe(true);
+
+            dropdown.items = ITEMS;
+            dropdown.open = false;
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+        });
+
+        it('is on the screen when it enters the page already open', () => {
+            const dropdown = new Dropdown<string>();
+            dropdown.items = ITEMS;
+            dropdown.open = true;
+
+            document.body.append(dropdown);
+
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+        });
+
+        it('does not hide itself when an item is picked', () => {
+            const dropdown = create();
+            dropdown.open = true;
+
+            options(dropdown)[0].click();
+
+            expect(dropdown.open).toBe(true);
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+        });
+    });
+
+    describe('active item', () => {
+        it('moves down and wraps at the end', () => {
+            const dropdown = create();
+
+            dropdown.move(1);
+            expect(dropdown.activeIndex).toBe(0);
+            dropdown.move(1);
+            dropdown.move(1);
+            expect(dropdown.activeIndex).toBe(2);
+            dropdown.move(1);
+            expect(dropdown.activeIndex).toBe(0);
+        });
+
+        it('moves up and wraps at the start; from none it goes to the last', () => {
+            const dropdown = create();
+
+            dropdown.move(-1);
+            expect(dropdown.activeIndex).toBe(2);
+            dropdown.move(-1);
+            expect(dropdown.activeIndex).toBe(1);
+
+            dropdown.activeIndex = 0;
+            dropdown.move(-1);
+            expect(dropdown.activeIndex).toBe(2);
+        });
+
+        it('does not move with no items', () => {
+            const dropdown = create([]);
+
+            dropdown.move(1);
+            dropdown.move(-1);
+
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('marks one option as active, and gives its id and item', () => {
+            const dropdown = create();
+
+            dropdown.activeIndex = 1;
+            expect(
+                options(dropdown).map((o) => o.classList.contains('is-active'))
+            ).toEqual([false, true, false]);
+            expect(dropdown.activeId).toBe(options(dropdown)[1].id);
+            expect(dropdown.activeItem).toBe('Rivers');
+
+            dropdown.activeIndex = 2;
+            expect(
+                options(dropdown).map((o) => o.classList.contains('is-active'))
+            ).toEqual([false, false, true]);
+        });
+
+        it('has none active when the position is not an item', () => {
+            const dropdown = create();
+            dropdown.activeIndex = 1;
+
+            dropdown.activeIndex = 3;
+            expect(dropdown.activeIndex).toBe(-1);
+
+            dropdown.activeIndex = 1;
+            dropdown.activeIndex = -5;
+            expect(dropdown.activeIndex).toBe(-1);
+            expect(dropdown.activeItem).toBeUndefined();
+        });
+
+        it('dispatches `activechange` for every change, and only for a change', () => {
+            const dropdown = create();
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.move(1);
+            dropdown.activeIndex = 0;
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenLastCalledWith({
+                index: 0,
+                id: options(dropdown)[0].id,
+            });
+
+            dropdown.move(1);
+            expect(heard).toHaveBeenLastCalledWith({
+                index: 1,
+                id: options(dropdown)[1].id,
+            });
+
+            dropdown.activeIndex = -1;
+            expect(heard).toHaveBeenLastCalledWith({ index: -1, id: '' });
+            expect(heard).toHaveBeenCalledTimes(3);
+        });
+
+        it('says so when new items leave none active', () => {
+            const dropdown = create();
+            dropdown.activeIndex = 1;
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.items = ['Parks'];
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenLastCalledWith({ index: -1, id: '' });
+
+            dropdown.items = ['Lakes'];
+            expect(heard).toHaveBeenCalledTimes(1);
+        });
+
+        it('brings the active item into view when the keys move to it, not for the mouse', () => {
+            const dropdown = create();
+            const scroll = vi.fn();
+            for (const option of options(dropdown)) {
+                option.scrollIntoView = scroll;
+            }
+
+            dropdown.move(1);
+            expect(scroll).toHaveBeenCalledTimes(1);
+            expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+
+            options(dropdown)[2].dispatchEvent(
+                new MouseEvent('mousemove', { bubbles: true, clientX: 4 })
+            );
+            expect(dropdown.activeIndex).toBe(2);
+            expect(scroll).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('picking', () => {
+        it('picks the active item with selectActive()', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+            dropdown.activeIndex = 1;
+
+            dropdown.selectActive();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({ item: 'Rivers', index: 1 });
+            expect(dropdown.value).toBe('Rivers');
+        });
+
+        it('does nothing with selectActive() when no item is active', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            dropdown.selectActive();
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(dropdown.value).toBeUndefined();
+        });
+
+        it('picks an item when it is clicked, and makes it the active one', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            options(dropdown)[2].click();
+
+            expect(heard).toHaveBeenCalledWith({ item: 'Buildings', index: 2 });
+            expect(dropdown.activeIndex).toBe(2);
+            expect(dropdown.value).toBe('Buildings');
+        });
+
+        it('picks the item when a click lands on something inside what `renderItem` drew', () => {
+            const dropdown = create();
+            dropdown.renderItem = (item) => {
+                const row = document.createElement('div');
+                const name = document.createElement('b');
+                name.textContent = item;
+                row.append(name);
+                return row;
+            };
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            options(dropdown)[1].querySelector('b')?.click();
+
+            expect(heard).toHaveBeenCalledWith({ item: 'Rivers', index: 1 });
+        });
+
+        it('picks an item again when it is picked a second time', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            options(dropdown)[0].click();
+            options(dropdown)[0].click();
+
+            expect(heard).toHaveBeenCalledTimes(2);
+        });
+
+        it('ignores a click on the list that is not on an item', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            dropdown.elems.list.click();
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('bubbles the event', () => {
+            const dropdown = create();
+            const onPage = vi.fn();
+            document.body.addEventListener('itemselect', onPage);
+
+            options(dropdown)[0].click();
+
+            expect(onPage).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('value', () => {
+        it('marks the option of the value as selected, without an event', () => {
+            const dropdown = create();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            dropdown.value = 'Rivers';
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-selected'))
+            ).toEqual(['false', 'true', 'false']);
+            expect(heard).not.toHaveBeenCalled();
+
+            dropdown.value = undefined;
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-selected'))
+            ).toEqual(['false', 'false', 'false']);
+        });
+
+        it('keeps the mark when the items are replaced by others that have it', () => {
+            const dropdown = create();
+            dropdown.value = 'Rivers';
+
+            dropdown.items = ['Rivers', 'Parks'];
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-selected'))
+            ).toEqual(['true', 'false']);
+
+            dropdown.items = ['Parks'];
+            expect(options(dropdown)[0].getAttribute('aria-selected')).toBe(
+                'false'
+            );
+        });
+
+        it('finds the value among objects by the object, not by what is in it', () => {
+            const roads = { name: 'Roads' };
+            const dropdown = new Dropdown<{ name: string }>();
+            dropdown.items = [{ name: 'Roads' }, roads];
+            document.body.append(dropdown);
+
+            dropdown.value = roads;
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-selected'))
+            ).toEqual(['false', 'true']);
+        });
+    });
+
+    describe('mouse', () => {
+        it('keeps the focus where it is when an item is pressed', () => {
+            const dropdown = create();
+            const press = new MouseEvent('mousedown', {
+                bubbles: true,
+                cancelable: true,
+            });
+
+            options(dropdown)[0].dispatchEvent(press);
+
+            expect(press.defaultPrevented).toBe(true);
+        });
+
+        it('makes the item under the mouse the active one when the mouse moves', () => {
+            const dropdown = create();
+
+            options(dropdown)[1].dispatchEvent(
+                new MouseEvent('mousemove', {
+                    bubbles: true,
+                    clientX: 10,
+                    clientY: 20,
+                })
+            );
+
+            expect(dropdown.activeIndex).toBe(1);
+        });
+
+        it('ignores a mouse move that is the last one repeated, as after a scroll', () => {
+            const dropdown = create();
+            const move = (index: number, x: number, y: number): void => {
+                options(dropdown)[index].dispatchEvent(
+                    new MouseEvent('mousemove', {
+                        bubbles: true,
+                        clientX: x,
+                        clientY: y,
+                    })
+                );
+            };
+
+            move(0, 10, 20);
+            dropdown.move(1); // the keys go on to the next one
+            expect(dropdown.activeIndex).toBe(1);
+
+            move(0, 10, 20); // the browser repeats the move after the scroll
+            expect(dropdown.activeIndex).toBe(1);
+
+            move(0, 11, 20); // the user moves the mouse
+            expect(dropdown.activeIndex).toBe(0);
+        });
+    });
+
+    describe('anchor', () => {
+        it('goes under the anchor, as wide as it is', () => {
+            const dropdown = create();
+            const { anchor } = anchorAt({ bottom: 40, left: 12, width: 200 });
+            dropdown.anchor = anchor;
+
+            dropdown.open = true;
+
+            expect(dropdown.style.top).toBe('40px');
+            expect(dropdown.style.left).toBe('12px');
+            expect(dropdown.style.width).toBe('200px');
+            expect(dropdown.anchor).toBe(anchor);
+        });
+
+        it('is placed again when it opens, with the anchor where it is then', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+            dropdown.open = false;
+
+            box.bottom = 90;
+            dropdown.open = true;
+
+            expect(dropdown.style.top).toBe('90px');
+        });
+
+        it('follows the anchor when something scrolls or the window is resized', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+
+            // A scroll does not bubble, but the document captures the one of
+            // any element, such as a panel the anchor is in.
+            const panel = document.createElement('div');
+            document.body.append(panel);
+            box.bottom = 30;
+            panel.dispatchEvent(new Event('scroll'));
+            expect(dropdown.style.top).toBe('30px');
+
+            box.left = 50;
+            window.dispatchEvent(new Event('resize'));
+            expect(dropdown.style.left).toBe('50px');
+        });
+
+        it('does not move when it is its own list that scrolls', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+
+            box.bottom = 30;
+            dropdown.elems.list.dispatchEvent(new Event('scroll'));
+
+            expect(dropdown.style.top).toBe('40px');
+        });
+
+        it('follows the anchor when it changes size', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+            const [observer] = FakeResizeObserver.instances;
+
+            expect(observer.observe).toHaveBeenCalledWith(anchor);
+
+            box.width = 320;
+            observer.callback();
+            expect(dropdown.style.width).toBe('320px');
+        });
+
+        it('stops following the anchor when it closes, or has no items', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+            const [observer] = FakeResizeObserver.instances;
+
+            dropdown.open = false;
+            box.bottom = 99;
+            document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
+            window.dispatchEvent(new Event('resize'));
+
+            expect(dropdown.style.top).toBe('40px');
+            expect(observer.disconnect).toHaveBeenCalled();
+
+            dropdown.open = true;
+            expect(dropdown.style.top).toBe('99px');
+
+            dropdown.items = [];
+            box.bottom = 7;
+            window.dispatchEvent(new Event('resize'));
+            expect(dropdown.style.top).toBe('99px');
+        });
+
+        it('follows a new anchor while it is open', () => {
+            const dropdown = create();
+            const first = anchorAt({ bottom: 40, left: 12, width: 200 });
+            dropdown.anchor = first.anchor;
+            dropdown.open = true;
+
+            const second = anchorAt({ bottom: 70, left: 5, width: 100 });
+            dropdown.anchor = second.anchor;
+
+            expect(dropdown.style.top).toBe('70px');
+            expect(dropdown.style.width).toBe('100px');
+            expect(
+                FakeResizeObserver.instances[0].disconnect
+            ).toHaveBeenCalled();
+            expect(
+                FakeResizeObserver.instances[1].observe
+            ).toHaveBeenCalledWith(second.anchor);
+
+            second.box.bottom = 75;
+            window.dispatchEvent(new Event('resize'));
+            expect(dropdown.style.top).toBe('75px');
+        });
+
+        it('opens with no anchor, where its style leaves it', () => {
+            const dropdown = create();
+
+            dropdown.open = true;
+
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+            expect(dropdown.style.top).toBe('');
+        });
+
+        it('works in a browser with no ResizeObserver', () => {
+            vi.stubGlobal('ResizeObserver', undefined);
+            const dropdown = create();
+            const { anchor } = anchorAt({ bottom: 40, left: 12, width: 200 });
+            dropdown.anchor = anchor;
+
+            dropdown.open = true;
+
+            expect(dropdown.style.top).toBe('40px');
+        });
+    });
+
+    describe('top layer', () => {
+        const stubPopover = () => {
+            const show = vi.fn();
+            const hide = vi.fn();
+            Object.defineProperty(HTMLElement.prototype, 'showPopover', {
+                value: show,
+                configurable: true,
+                writable: true,
+            });
+            Object.defineProperty(HTMLElement.prototype, 'hidePopover', {
+                value: hide,
+                configurable: true,
+                writable: true,
+            });
+            return { show, hide };
+        };
+
+        it('enters the top layer once when it is shown, and leaves it when it is hidden', () => {
+            const { show, hide } = stubPopover();
+            const dropdown = create();
+
+            dropdown.open = true;
+            dropdown.items = ['Parks', 'Lakes']; // still shown: no second call
+            expect(show).toHaveBeenCalledTimes(1);
+            expect(hide).not.toHaveBeenCalled();
+
+            dropdown.open = false;
+            expect(hide).toHaveBeenCalledTimes(1);
+
+            dropdown.open = false;
+            expect(hide).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not enter the top layer when it has nothing to show', () => {
+            const { show } = stubPopover();
+            const dropdown = create([]);
+
+            dropdown.open = true;
+
+            expect(show).not.toHaveBeenCalled();
+        });
+
+        it('enters the top layer again when it is added to the page again', () => {
+            const { show, hide } = stubPopover();
+            const dropdown = create();
+            dropdown.open = true;
+
+            dropdown.remove();
+            expect(hide).not.toHaveBeenCalled(); // removed, it leaves by itself
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+
+            document.body.append(dropdown);
+            expect(show).toHaveBeenCalledTimes(2);
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+        });
+
+        it('works in a browser with no popovers', () => {
+            const dropdown = create();
+
+            dropdown.open = true;
+            expect(dropdown.classList.contains('is-shown')).toBe(true);
+
+            dropdown.open = false;
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
+        });
+    });
+
+    describe('removal', () => {
+        it('stops following the anchor when it leaves the page', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+            const [observer] = FakeResizeObserver.instances;
+
+            dropdown.remove();
+            box.bottom = 99;
+            window.dispatchEvent(new Event('resize'));
+
+            expect(dropdown.style.top).toBe('40px');
+            expect(observer.disconnect).toHaveBeenCalled();
+        });
+
+        it('follows the anchor again when it comes back open', () => {
+            const dropdown = create();
+            const { anchor, box } = anchorAt({
+                bottom: 40,
+                left: 12,
+                width: 200,
+            });
+            dropdown.anchor = anchor;
+            dropdown.open = true;
+            dropdown.remove();
+
+            box.bottom = 99;
+            document.body.append(dropdown);
+
+            expect(dropdown.style.top).toBe('99px');
+            window.dispatchEvent(new Event('resize'));
+            box.bottom = 120;
+            window.dispatchEvent(new Event('resize'));
+            expect(dropdown.style.top).toBe('120px');
+        });
+    });
+});

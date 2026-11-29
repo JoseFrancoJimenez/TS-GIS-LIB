@@ -1,0 +1,88 @@
+dropdown-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes it wins whatever
+   the order of the stylesheets. It is fixed to the screen: the component puts
+   it under its anchor, at the anchor's width, and the top layer (a popover)
+   keeps it from being clipped or covered. The rule of a popover in the browser
+   (centred, with a border and padding) is undone. Without a width it is as
+   wide as its items, so one with no anchor is seen, and is easy to find. */
+:where(.dropdown-component) {
+    position: fixed;
+    inset: 0 auto auto 0;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: var(--dropdown-min-width, 0);
+    margin: var(--dropdown-gap, 0.25rem) 0 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+    z-index: var(--dropdown-z-index, 1000);
+}
+
+/* On the screen only while it is open and has items. */
+.dropdown-component:not(.is-shown) {
+    display: none;
+}
+
+.dropdown-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the list:
+       --dropdown-background / --dropdown-color / --dropdown-border-color
+       --dropdown-radius / --dropdown-shadow
+       --dropdown-max-height     the list scrolls past it
+                                 (default: the smaller of 250px and 30vh)
+       --dropdown-item-padding / --dropdown-separator-color
+       --dropdown-active-background / --dropdown-active-color
+                                 the item the keys or the mouse are on
+       --dropdown-gap            space between the anchor and the list
+       --dropdown-min-width      the list is at least this wide, whatever the
+                                 anchor
+       --dropdown-z-index        only for browsers with no popovers
+    ── */
+
+    .dropdown__list {
+        box-sizing: border-box;
+        max-height: var(--dropdown-max-height, min(250px, 30vh));
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        list-style: none;
+        border: 1px solid var(--dropdown-border-color, #64748b);
+        border-radius: var(--dropdown-radius, 0.375rem);
+        background: var(--dropdown-background, #fff);
+        color: var(--dropdown-color, #1f2933);
+        box-shadow: var(
+            --dropdown-shadow,
+            0 0 0 2px rgb(255 255 255 / 96%),
+            0 14px 28px rgb(15 23 42 / 24%),
+            0 4px 10px rgb(15 23 42 / 18%)
+        );
+        font-weight: 400;
+    }
+
+    .dropdown__option {
+        padding: var(--dropdown-item-padding, 0.5rem 0.65rem);
+        border-bottom: 1px solid var(--dropdown-separator-color, #e5e7eb);
+        cursor: pointer;
+        overflow-wrap: anywhere;
+        white-space: normal;
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        &[aria-selected='true'] {
+            font-weight: 600;
+        }
+
+        &.is-active {
+            background: var(--dropdown-active-background, #2563eb);
+            color: var(--dropdown-active-color, #fff);
+        }
+    }
+}

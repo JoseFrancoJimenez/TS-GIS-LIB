@@ -1,0 +1,473 @@
+import './dropdown.css';
+import * as DropdownConstants from './dropdown.constants';
+import type {
+    DropdownActiveChangeDetail,
+    DropdownElements,
+    DropdownRender,
+    DropdownSelectDetail,
+} from './dropdown.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
+import { generateId } from '@/utils/core';
+
+const css = DropdownConstants.CSS_CLASSES;
+
+/**
+ * Dropdown component: a floating list of items that opens under an element
+ * (its `anchor`) and has the width of it. It is the list that a select or a
+ * typeahead shows, and nothing more: it knows neither where the items come from
+ * (a list the page has, or the answer to a request that has not come back) nor
+ * what the anchor is, and it does not filter.
+ *
+ * The dropdown never takes the focus: it stays where it was, in the input or
+ * button the user is on, which is what drives the list. Whoever owns it opens
+ * it (`open`), moves through it (`move()`, `activeIndex`) and picks the active
+ * item (`selectActive()`) from its own key presses; a click on an item picks
+ * it too. It does not close itself when an item is picked: that is up to the
+ * owner, who hears `itemselect`.
+ *
+ * ```typescript
+ * const dropdown = new Dropdown<Layer>();
+ * dropdown.anchor = input;
+ * dropdown.items = layers;
+ * dropdown.renderItem = (layer) => layerRow(layer);
+ * dropdown.addEventListener('itemselect', (event) => {
+ *     const { item } = (event as CustomEvent<DropdownSelectDetail<Layer>>).detail;
+ *     input.value = item.name;
+ *     dropdown.open = false;
+ * });
+ * document.body.append(dropdown);
+ * dropdown.open = true;
+ * ```
+ *
+ * - `items` property: what the list shows, of any type. The list is drawn again
+ *   and no item is active. With no items the dropdown is not shown, even if it
+ *   is `open`.
+ * - `renderItem` property: how an item is drawn, a function from the item to a
+ *   string (shown as text, never parsed as HTML) or to a node (put in the
+ *   option as it is, to show an icon, two lines...). By default it is the
+ *   item as text, which is only useful for strings: any other item needs it.
+ *   The dropdown makes the option (role, id, selected and active state, click),
+ *   so the function only fills it.
+ * - `anchor` property: the element the list goes under. It is set by whoever
+ *   puts the dropdown to use: the dropdown does not look for it. The list is
+ *   placed when it is shown and follows the anchor when the anchor changes
+ *   size, the page scrolls or the window is resized. It does not flip above the
+ *   anchor when there is no room below.
+ * - `open` attribute: whether the list is open.
+ * - `label` attribute: the accessible name of the list. The owner can also
+ *   point to it with `aria-controls` (`listId`) and `aria-activedescendant`
+ *   (`activeId`, which changes with `activechange`).
+ * - `value` property: the item shown as selected (`aria-selected`, bold). It
+ *   is set by a pick, or by the owner for an item it already knows; setting it
+ *   does not dispatch anything.
+ * - `activeIndex` property: the item the keys are on, `-1` (or out of range)
+ *   for none. `move(delta)` moves it and wraps at the ends; with none active,
+ *   `1` goes to the first and `-1` to the last. The mouse sets it too.
+ * - `itemselect` event (bubbles): the user picked an item, `{ item, index }` as
+ *   detail. `activechange` event (bubbles): the active item changed, whoever
+ *   changed it, `{ index, id }` as detail.
+ *
+ * When the browser supports it, the list is a popover in the top layer, so no
+ * element that clips or stacks above its container (a panel, a toolbar of the
+ * map shell) can cut it or cover it, wherever the dropdown is added.
+ *
+ * CSS variables on the host: `--dropdown-background`, `--dropdown-color`,
+ * `--dropdown-border-color`, `--dropdown-radius`, `--dropdown-shadow` and
+ * `--dropdown-max-height` (of the list, which scrolls past it),
+ * `--dropdown-item-padding`, `--dropdown-separator-color`,
+ * `--dropdown-active-background` and `--dropdown-active-color` (of an item),
+ * `--dropdown-gap` and `--dropdown-min-width` (of the host) and
+ * `--dropdown-z-index` (for browsers without popovers).
+ */
+class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
+    static readonly tagName: string = DropdownConstants.tagName;
+    static readonly rootClass: RootClasses = css.root;
+
+    static get observedAttributes(): string[] {
+        return [...DropdownConstants.OBSERVED_ATTRIBUTES];
+    }
+
+    #items: readonly T[] = [];
+    #options: HTMLElement[] = [];
+    #renderItem: DropdownRender<T> = (item) => String(item);
+    #value: T | undefined;
+    #activeIndex = -1;
+    #anchor: HTMLElement | null = null;
+    #listId = generateId('dropdown-list');
+
+    /** Whether the list is on the screen: it is open and has items. */
+    #isShown = false;
+    /** Whether the host has been put in the top layer. */
+    #popoverOpen = false;
+    /** The listeners that follow the anchor, while the list is shown. */
+    #tracking: AbortController | null = null;
+    /** Where the mouse was, to tell a move from a scroll under the mouse. */
+    #pointer: { x: number; y: number } | null = null;
+
+    /** Whether the list is open. */
+    get open(): boolean {
+        return this.hasAttribute('open');
+    }
+
+    set open(value: boolean) {
+        this.toggleAttribute('open', value);
+    }
+
+    /** Accessible name of the list. */
+    get label(): string {
+        return this.getAttribute('label') ?? '';
+    }
+
+    set label(value: string) {
+        this.setAttribute('label', value);
+    }
+
+    /** The items the list shows. */
+    get items(): readonly T[] {
+        return this.#items;
+    }
+
+    set items(items: readonly T[]) {
+        this.#items = [...items];
+        const hadActive = this.#activeIndex !== -1;
+        this.#activeIndex = -1;
+        this.#renderOptions();
+        if (hadActive) this.#announceActive();
+    }
+
+    /** How an item is drawn. */
+    get renderItem(): DropdownRender<T> {
+        return this.#renderItem;
+    }
+
+    set renderItem(render: DropdownRender<T>) {
+        this.#renderItem = render;
+        this.#renderOptions();
+    }
+
+    /** The element the list goes under. */
+    get anchor(): HTMLElement | null {
+        return this.#anchor;
+    }
+
+    set anchor(anchor: HTMLElement | null) {
+        this.#anchor = anchor;
+        if (!this.#isShown) return;
+        this.#stopTracking();
+        this.#startTracking();
+        this.#reposition();
+    }
+
+    /** The item shown as selected, if it is one of the items. */
+    get value(): T | undefined {
+        return this.#value;
+    }
+
+    set value(value: T | undefined) {
+        this.#value = value;
+        this.#syncSelected();
+    }
+
+    /** Position of the active item, `-1` when there is none. */
+    get activeIndex(): number {
+        return this.#activeIndex;
+    }
+
+    set activeIndex(index: number) {
+        this.#setActive(index, true);
+    }
+
+    /** The active item. */
+    get activeItem(): T | undefined {
+        return this.#items[this.#activeIndex];
+    }
+
+    /** `id` of the option of the active item, empty when there is none. */
+    get activeId(): string {
+        return this.#options[this.#activeIndex]?.id ?? '';
+    }
+
+    /** `id` of the list, for the owner's `aria-controls`. */
+    get listId(): string {
+        return this.#listId;
+    }
+
+    /** Moves the active item `delta` places, wrapping at the ends. */
+    move(delta: number): void {
+        const count = this.#items.length;
+        if (!count || !delta) return;
+
+        const current = this.#activeIndex;
+        const next =
+            current < 0
+                ? delta < 0
+                    ? count - 1
+                    : 0
+                : (((current + delta) % count) + count) % count;
+        this.#setActive(next, true);
+    }
+
+    /** Picks the active item, if there is one. */
+    selectActive(): void {
+        if (this.#activeIndex >= 0) this.#select(this.#activeIndex);
+    }
+
+    connectedCallback(): void {
+        super.connectedCallback();
+        this.#sync();
+    }
+
+    disconnectedCallback(): void {
+        // A disconnected element leaves the top layer by itself.
+        this.#popoverOpen = false;
+        this.#isShown = false;
+        this.#stopTracking();
+        this.classList.remove(css.shown);
+    }
+
+    /** Wires the list, and draws the items there are. */
+    afterRender(): void {
+        // A popover with no light dismiss: the owner decides when it closes.
+        this.setAttribute('popover', 'manual');
+        this.#syncLabel();
+
+        const { list } = this.elems;
+        // The focus stays where it is, in the owner's input or button: a press
+        // on an item would move it (and blur the input) before the click.
+        list.addEventListener('mousedown', (event) => event.preventDefault());
+        list.addEventListener('click', this.#onClick);
+        list.addEventListener('mousemove', this.#onMouseMove);
+
+        this.#renderOptions();
+    }
+
+    attributeChangedCallback(
+        name: string,
+        oldValue: string | null,
+        newValue: string | null
+    ): void {
+        if (oldValue === newValue || !this.rendered) return;
+
+        if (name === 'label') this.#syncLabel();
+        else this.#sync();
+    }
+
+    html(): string {
+        return `<ul class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></ul>`;
+    }
+
+    #syncLabel(): void {
+        const { list } = this.elems;
+        if (this.label) list.setAttribute('aria-label', this.label);
+        else list.removeAttribute('aria-label');
+    }
+
+    /**
+     * Draws the options again, one per item. The text of an item is set as
+     * text and a node is added as it is: nothing is parsed as HTML.
+     */
+    #renderOptions(): void {
+        if (!this.rendered) return;
+
+        this.#options = this.#items.map((item, index) => {
+            const option = document.createElement('li');
+            option.id = `${this.#listId}-option-${index}`;
+            option.className = css.option;
+            option.setAttribute('role', 'option');
+            option.append(this.#renderItem(item));
+            return option;
+        });
+        this.elems.list.replaceChildren(...this.#options);
+
+        this.#syncSelected();
+        this.#syncActive();
+        this.#sync();
+    }
+
+    /** Marks the option of `value` as selected. */
+    #syncSelected(): void {
+        this.#options.forEach((option, index) => {
+            const selected =
+                this.#value !== undefined &&
+                Object.is(this.#items[index], this.#value);
+            option.setAttribute('aria-selected', String(selected));
+        });
+    }
+
+    /** Marks the active option. */
+    #syncActive(): void {
+        this.#options.forEach((option, index) =>
+            option.classList.toggle(css.active, index === this.#activeIndex)
+        );
+    }
+
+    /**
+     * Makes `index` the active item (none if it is not an item) and says so.
+     * `scroll` brings it into view: not for the mouse, which is over it.
+     */
+    #setActive(index: number, scroll: boolean): void {
+        const next =
+            Number.isInteger(index) && index >= 0 && index < this.#items.length
+                ? index
+                : -1;
+        if (next === this.#activeIndex) return;
+
+        this.#activeIndex = next;
+        this.#syncActive();
+        if (scroll) this.#scrollToActive();
+        this.#announceActive();
+    }
+
+    #scrollToActive(): void {
+        this.#options[this.#activeIndex]?.scrollIntoView?.({
+            block: 'nearest',
+        });
+    }
+
+    #announceActive(): void {
+        this.dispatchEvent(
+            new CustomEvent<DropdownActiveChangeDetail>(
+                DropdownConstants.ACTIVE_CHANGE_EVENT,
+                {
+                    detail: { index: this.#activeIndex, id: this.activeId },
+                    bubbles: true,
+                }
+            )
+        );
+    }
+
+    /** Picks the item at `index`. The list stays as it is. */
+    #select(index: number): void {
+        if (index < 0 || index >= this.#items.length) return;
+
+        const item = this.#items[index];
+        this.#value = item;
+        this.#syncSelected();
+        this.#setActive(index, false);
+        this.dispatchEvent(
+            new CustomEvent<DropdownSelectDetail<T>>(
+                DropdownConstants.ITEM_SELECT_EVENT,
+                { detail: { item, index }, bubbles: true }
+            )
+        );
+    }
+
+    /** The position of the option `target` is in, or `-1`. */
+    #indexOfOption(target: EventTarget | null): number {
+        const option =
+            target instanceof Element ? target.closest(`.${css.option}`) : null;
+        return option ? this.#options.indexOf(option as HTMLElement) : -1;
+    }
+
+    #onClick = (event: MouseEvent): void => {
+        this.#select(this.#indexOfOption(event.target));
+    };
+
+    /**
+     * The mouse makes the item under it the active one, so there is only one
+     * highlighted item. Browsers repeat the last mouse move after a scroll
+     * (the keys scroll the list): without a change of place it is not the user.
+     */
+    #onMouseMove = (event: MouseEvent): void => {
+        const last = this.#pointer;
+        this.#pointer = { x: event.clientX, y: event.clientY };
+        if (last && last.x === event.clientX && last.y === event.clientY) {
+            return;
+        }
+
+        const index = this.#indexOfOption(event.target);
+        if (index >= 0) this.#setActive(index, false);
+    };
+
+    /**
+     * Shows the list when it is open and has something to show, and hides it
+     * otherwise.
+     */
+    #sync(): void {
+        if (!this.rendered) return;
+
+        const shown = this.open && this.#items.length > 0 && this.isConnected;
+        if (shown === this.#isShown) {
+            if (shown) this.#reposition();
+            return;
+        }
+
+        this.#isShown = shown;
+        if (shown) {
+            this.classList.add(css.shown);
+            this.#showPopover();
+            this.#startTracking();
+            this.#reposition();
+            this.#scrollToActive();
+        } else {
+            this.#stopTracking();
+            this.#hidePopover();
+            this.classList.remove(css.shown);
+        }
+    }
+
+    /** Puts the host in the top layer, where the browser has one. */
+    #showPopover(): void {
+        if (this.#popoverOpen || typeof this.showPopover !== 'function') return;
+        this.showPopover();
+        this.#popoverOpen = true;
+    }
+
+    #hidePopover(): void {
+        if (!this.#popoverOpen) return;
+        this.#popoverOpen = false;
+        if (this.isConnected) this.hidePopover();
+    }
+
+    /** Puts the list under the anchor, as wide as it is. */
+    #reposition(): void {
+        const anchor = this.#anchor;
+        if (!anchor) return;
+
+        const rect = anchor.getBoundingClientRect();
+        this.style.top = `${rect.bottom}px`;
+        this.style.left = `${rect.left}px`;
+        this.style.width = `${rect.width}px`;
+    }
+
+    /**
+     * While the list is shown, follows the anchor: it changes size, something
+     * scrolls (the page, or a panel the anchor is in) or the window resizes.
+     */
+    #startTracking(): void {
+        const controller = new AbortController();
+        const { signal } = controller;
+        this.#tracking = controller;
+
+        const reposition = (event?: Event): void => {
+            // The list scrolling its own items does not move the anchor.
+            if (event?.target instanceof Node && this.contains(event.target)) {
+                return;
+            }
+            this.#reposition();
+        };
+        document.addEventListener('scroll', reposition, {
+            capture: true,
+            passive: true,
+            signal,
+        });
+        window.addEventListener('resize', reposition, { signal });
+
+        if (this.#anchor && typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(() => reposition());
+            observer.observe(this.#anchor);
+            signal.addEventListener('abort', () => observer.disconnect());
+        }
+    }
+
+    #stopTracking(): void {
+        this.#tracking?.abort();
+        this.#tracking = null;
+    }
+}
+
+/** Registers the dropdown as a custom element. */
+customElements.define(Dropdown.tagName, Dropdown);
+
+export { Dropdown };
