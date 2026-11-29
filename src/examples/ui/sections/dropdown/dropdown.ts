@@ -9,20 +9,61 @@ interface Layer {
     icon: string;
     type: string;
     features: number;
+    /** A layer that is not available is in the list, but cannot be picked. */
+    available: boolean;
 }
 
-const LAYERS: Layer[] = [
-    { name: 'Roads', icon: 'fa-road', type: 'Line', features: 12403 },
-    { name: 'Rivers', icon: 'fa-water', type: 'Line', features: 982 },
+/** The title of a group of layers: it is in the list, but it is not a layer. */
+interface Heading {
+    heading: string;
+}
+
+type Entry = Layer | Heading;
+
+const ENTRIES: Entry[] = [
+    { heading: 'Transport' },
+    {
+        name: 'Roads',
+        icon: 'fa-road',
+        type: 'Line',
+        features: 12403,
+        available: true,
+    },
+    {
+        name: 'Airports',
+        icon: 'fa-plane',
+        type: 'Point',
+        features: 214,
+        available: false,
+    },
+    { heading: 'Water' },
+    {
+        name: 'Rivers',
+        icon: 'fa-water',
+        type: 'Line',
+        features: 982,
+        available: true,
+    },
+    { heading: 'Infrastructure' },
     {
         name: 'Buildings',
         icon: 'fa-building',
         type: 'Polygon',
         features: 48120,
+        available: true,
     },
-    { name: 'Airports', icon: 'fa-plane', type: 'Point', features: 214 },
-    { name: 'Power lines', icon: 'fa-bolt', type: 'Line', features: 3377 },
+    {
+        name: 'Power lines',
+        icon: 'fa-bolt',
+        type: 'Line',
+        features: 3377,
+        available: true,
+    },
 ];
+
+/** The text of an entry. */
+const entryName = (entry: Entry): string =>
+    'heading' in entry ? entry.heading : entry.name;
 
 /**
  * What whoever owns a dropdown does. The dropdown draws the list and keeps
@@ -103,7 +144,7 @@ export const dropdownSection: ExampleSection = {
     id: 'dropdown',
     title: 'Dropdown',
     description:
-        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. A long list scrolls.',
+        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked, and the keys skip both. A disabled one (Airports, a layer that is not available) is an option dimmed so the user sees it is there. One that cannot be selected (the headings Transport, Water and Infrastructure) is not an option, only text to group the others by. A long list scrolls.',
     render(container) {
         // Strings. With no `renderItem`, an item is drawn as text.
         const plain = new Dropdown<string>();
@@ -132,33 +173,46 @@ export const dropdownSection: ExampleSection = {
         // Objects. The dropdown does not know what a layer is: `renderItem`
         // draws one (a string is text, a node is put in the option as it is).
         // The dropdown makes the option itself, with its role and its state.
-        const rich = new Dropdown<Layer>();
+        const rich = new Dropdown<Entry>();
         rich.label = 'Layers';
-        rich.items = LAYERS;
-        rich.renderItem = (layer) => {
+        rich.items = ENTRIES;
+        rich.renderItem = (entry) => {
+            // A heading is only its text.
+            if ('heading' in entry) return entry.heading;
+
             const row = document.createElement('div');
             row.className = 'layer-row';
 
             const icon = document.createElement('i');
-            icon.className = `fa-solid ${layer.icon}`;
+            icon.className = `fa-solid ${entry.icon}`;
 
             const name = document.createElement('strong');
-            name.textContent = layer.name;
+            name.textContent = entry.name;
 
             const detail = document.createElement('small');
-            detail.textContent = `${layer.type} · ${layer.features} features`;
+            detail.textContent = entry.available
+                ? `${entry.type} · ${entry.features} features`
+                : `${entry.type} · not available`;
 
             row.append(icon, name, detail);
             return row;
         };
+        // A heading is not an option, only text: it cannot be selected, and the
+        // keys skip it, which is how the list is grouped.
+        rich.isItemSelectable = (entry) => !('heading' in entry);
+        // A layer that is not available is disabled: it is in the list, dimmed
+        // so the user sees it is there, but the keys skip it and it cannot be
+        // picked.
+        rich.isItemDisabled = (entry) => 'name' in entry && !entry.available;
         // The page knows which layer is the current one: the list shows it.
-        rich.value = LAYERS[1];
+        const rivers = ENTRIES[4];
+        rich.value = rivers;
 
         const richInput = document.createElement('input');
         richInput.placeholder = 'Choose a layer';
         richInput.setAttribute('aria-label', 'Layer');
-        richInput.value = LAYERS[1].name;
-        drive(richInput, rich, (layer) => layer.name);
+        richInput.value = entryName(rivers);
+        drive(richInput, rich, entryName);
 
         const richBox = document.createElement('div');
         richBox.className = 'dropdown-demo';

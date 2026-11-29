@@ -361,6 +361,347 @@ describe('Dropdown', () => {
         });
     });
 
+    describe('disabled items', () => {
+        /** Roads, [Rivers], Buildings, [Parks]: Rivers and Parks are disabled. */
+        const withTwoDisabled = (): Dropdown<string> => {
+            const dropdown = create(['Roads', 'Rivers', 'Buildings', 'Parks']);
+            dropdown.isItemDisabled = (item) =>
+                item === 'Rivers' || item === 'Parks';
+            return dropdown;
+        };
+
+        it('are drawn as disabled for the screen reader, and the others are not', () => {
+            const dropdown = withTwoDisabled();
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-disabled'))
+            ).toEqual([null, 'true', null, 'true']);
+            expect(dropdown.isItemDisabled('Rivers')).toBe(true);
+        });
+
+        it('have none by default', () => {
+            const dropdown = create();
+
+            expect(
+                options(dropdown).some((o) => o.hasAttribute('aria-disabled'))
+            ).toBe(false);
+        });
+
+        it('are still options, only dimmed', () => {
+            const dropdown = withTwoDisabled();
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('role'))
+            ).toEqual(['option', 'option', 'option', 'option']);
+            expect(
+                options(dropdown)[1].classList.contains('is-unselectable')
+            ).toBe(false);
+        });
+
+        it('are skipped by the keys, in both directions and when it wraps', () => {
+            const dropdown = withTwoDisabled();
+
+            dropdown.move(1);
+            expect(dropdown.activeItem).toBe('Roads');
+            dropdown.move(1); // Rivers is disabled
+            expect(dropdown.activeItem).toBe('Buildings');
+            dropdown.move(1); // Parks is disabled: wraps to Roads
+            expect(dropdown.activeItem).toBe('Roads');
+
+            dropdown.move(-1); // wraps back, over Parks
+            expect(dropdown.activeItem).toBe('Buildings');
+            dropdown.move(-1); // over Rivers
+            expect(dropdown.activeItem).toBe('Roads');
+        });
+
+        it('are skipped by the keys when it moves up from none, or several items at a time', () => {
+            const dropdown = withTwoDisabled();
+
+            dropdown.move(-1);
+            expect(dropdown.activeItem).toBe('Buildings');
+
+            dropdown.activeIndex = -1;
+            dropdown.move(2);
+            expect(dropdown.activeItem).toBe('Buildings');
+        });
+
+        it('are not moved to when every item is disabled', () => {
+            const dropdown = create();
+            dropdown.isItemDisabled = () => true;
+
+            dropdown.move(1);
+            dropdown.move(-1);
+
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('cannot be made the active item', () => {
+            const dropdown = withTwoDisabled();
+            dropdown.activeIndex = 0;
+
+            dropdown.activeIndex = 1;
+
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('are not picked by a click, and nothing is heard', () => {
+            const dropdown = withTwoDisabled();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            options(dropdown)[1].click();
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(dropdown.value).toBeUndefined();
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('do not take the active item when the mouse passes over them', () => {
+            const dropdown = withTwoDisabled();
+            dropdown.activeIndex = 2;
+
+            options(dropdown)[1].dispatchEvent(
+                new MouseEvent('mousemove', {
+                    bubbles: true,
+                    clientX: 8,
+                    clientY: 9,
+                })
+            );
+
+            expect(dropdown.activeItem).toBe('Buildings');
+        });
+
+        it('stop being the active item when they become disabled, and says so', () => {
+            const dropdown = create();
+            dropdown.activeIndex = 1;
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.isItemDisabled = (item) => item === 'Rivers';
+
+            expect(dropdown.activeIndex).toBe(-1);
+            expect(heard).toHaveBeenCalledWith({ index: -1, id: '' });
+        });
+
+        it('keep the active item when another one becomes disabled', () => {
+            const dropdown = create();
+            dropdown.activeIndex = 0;
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.isItemDisabled = (item) => item === 'Rivers';
+
+            expect(dropdown.activeItem).toBe('Roads');
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('can be the value that is shown as selected', () => {
+            const dropdown = withTwoDisabled();
+
+            dropdown.value = 'Rivers';
+
+            expect(options(dropdown)[1].getAttribute('aria-selected')).toBe(
+                'true'
+            );
+        });
+
+        it('are asked again for new items', () => {
+            const dropdown = withTwoDisabled();
+
+            dropdown.items = ['Parks', 'Lakes'];
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('aria-disabled'))
+            ).toEqual(['true', null]);
+        });
+    });
+
+    describe('items that cannot be selected', () => {
+        /** [Transport], Roads, Airports, [Water], Rivers: the headings cannot be selected. */
+        const GROUPED = ['Transport', 'Roads', 'Airports', 'Water', 'Rivers'];
+        const withHeadings = (): Dropdown<string> => {
+            const dropdown = create(GROUPED);
+            dropdown.isItemSelectable = (item) =>
+                item !== 'Transport' && item !== 'Water';
+            return dropdown;
+        };
+
+        it('are drawn as plain text, not as options', () => {
+            const dropdown = withHeadings();
+
+            expect(
+                options(dropdown).map((o) => o.getAttribute('role'))
+            ).toEqual([
+                'presentation',
+                'option',
+                'option',
+                'presentation',
+                'option',
+            ]);
+            expect(options(dropdown)[0].textContent).toBe('Transport');
+            expect(
+                options(dropdown)[0].classList.contains('is-unselectable')
+            ).toBe(true);
+            expect(options(dropdown)[0].hasAttribute('aria-selected')).toBe(
+                false
+            );
+            expect(options(dropdown)[1].hasAttribute('aria-selected')).toBe(
+                true
+            );
+        });
+
+        it('are all selectable by default', () => {
+            const dropdown = create();
+
+            expect(
+                options(dropdown).every(
+                    (o) => o.getAttribute('role') === 'option'
+                )
+            ).toBe(true);
+            expect(dropdown.isItemSelectable('anything')).toBe(true);
+        });
+
+        it('are skipped by the keys, in both directions and when it wraps', () => {
+            const dropdown = withHeadings();
+
+            const visited = [];
+            for (let step = 0; step < 4; step++) {
+                dropdown.move(1);
+                visited.push(dropdown.activeItem);
+            }
+            expect(visited).toEqual(['Roads', 'Airports', 'Rivers', 'Roads']);
+
+            dropdown.move(-1); // back over the heading, and wraps to the end
+            expect(dropdown.activeItem).toBe('Rivers');
+            dropdown.move(-1);
+            expect(dropdown.activeItem).toBe('Airports');
+        });
+
+        it('are skipped by the keys when it moves up from none', () => {
+            const dropdown = withHeadings();
+
+            dropdown.move(-1);
+
+            expect(dropdown.activeItem).toBe('Rivers');
+        });
+
+        it('are skipped by the keys when the first and the last ones are headings', () => {
+            const dropdown = create(['Top', 'Roads', 'Rivers', 'Bottom']);
+            dropdown.isItemSelectable = (item) =>
+                item !== 'Top' && item !== 'Bottom';
+
+            dropdown.move(1);
+            expect(dropdown.activeItem).toBe('Roads');
+            dropdown.activeIndex = -1;
+            dropdown.move(-1);
+            expect(dropdown.activeItem).toBe('Rivers');
+        });
+
+        it('are not moved to when every item is one of them', () => {
+            const dropdown = create();
+            dropdown.isItemSelectable = () => false;
+
+            dropdown.move(1);
+            dropdown.move(-1);
+
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('cannot be made the active item', () => {
+            const dropdown = withHeadings();
+            dropdown.activeIndex = 1;
+
+            dropdown.activeIndex = 0;
+
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('are not picked by a click, and nothing is heard', () => {
+            const dropdown = withHeadings();
+            const heard = listen<DropdownSelectDetail<string>>(
+                dropdown,
+                'itemselect'
+            );
+
+            options(dropdown)[0].click();
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(dropdown.value).toBeUndefined();
+            expect(dropdown.activeIndex).toBe(-1);
+        });
+
+        it('do not take the active item when the mouse passes over them', () => {
+            const dropdown = withHeadings();
+            dropdown.activeIndex = 2;
+
+            options(dropdown)[3].dispatchEvent(
+                new MouseEvent('mousemove', {
+                    bubbles: true,
+                    clientX: 8,
+                    clientY: 9,
+                })
+            );
+
+            expect(dropdown.activeItem).toBe('Airports');
+        });
+
+        it('are never shown as selected', () => {
+            const dropdown = withHeadings();
+
+            dropdown.value = 'Water';
+
+            expect(options(dropdown)[3].hasAttribute('aria-selected')).toBe(
+                false
+            );
+        });
+
+        it('mean nothing as disabled', () => {
+            const dropdown = withHeadings();
+            dropdown.isItemDisabled = () => true;
+
+            expect(options(dropdown)[0].hasAttribute('aria-disabled')).toBe(
+                false
+            );
+            expect(options(dropdown)[1].getAttribute('aria-disabled')).toBe(
+                'true'
+            );
+        });
+
+        it('stop being the active item when it stops being an option, and says so', () => {
+            const dropdown = create(GROUPED);
+            dropdown.activeIndex = 3;
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.isItemSelectable = (item) => item !== 'Water';
+
+            expect(dropdown.activeIndex).toBe(-1);
+            expect(heard).toHaveBeenCalledWith({ index: -1, id: '' });
+        });
+
+        it('keep the active item when another one stops being an option', () => {
+            const dropdown = create(GROUPED);
+            dropdown.activeIndex = 1;
+            const heard = listen<DropdownActiveChangeDetail>(
+                dropdown,
+                'activechange'
+            );
+
+            dropdown.isItemSelectable = (item) => item !== 'Water';
+
+            expect(dropdown.activeItem).toBe('Roads');
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
     describe('picking', () => {
         it('picks the active item with selectActive()', () => {
             const dropdown = create();

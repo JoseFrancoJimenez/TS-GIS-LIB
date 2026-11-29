@@ -6,6 +6,9 @@ import type { ElemsRecord } from '@/components';
  */
 type DropdownRender<T> = (item: T) => Node | string;
 
+/** Tells whether an item is so, such as one that cannot be picked. */
+type DropdownPredicate<T> = (item: T) => boolean;
+
 /** Payload of the `itemselect` event. */
 type DropdownSelectDetail<T> = { item: T; index: number };
 
@@ -26,6 +29,7 @@ interface DropdownElements extends ElemsRecord {
 
 export type {
     DropdownRender,
+    DropdownPredicate,
     DropdownSelectDetail,
     DropdownActiveChangeDetail,
     DropdownElements,

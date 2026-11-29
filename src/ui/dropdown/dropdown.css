@@ -38,6 +38,10 @@ dropdown-component:not(:defined) {
        --dropdown-item-padding / --dropdown-separator-color
        --dropdown-active-background / --dropdown-active-color
                                  the item the keys or the mouse are on
+       --dropdown-disabled-color a disabled item
+       --dropdown-heading-color / --dropdown-heading-background
+                                 an item that is not an option, such as the
+                                 heading of a group
        --dropdown-gap            space between the anchor and the list
        --dropdown-min-width      the list is at least this wide, whatever the
                                  anchor
@@ -83,6 +87,23 @@ dropdown-component:not(:defined) {
         &.is-active {
             background: var(--dropdown-active-background, #2563eb);
             color: var(--dropdown-active-color, #fff);
+        }
+
+        /* Disabled: in the list and dimmed, but it is never the active one. */
+        &[aria-disabled='true'] {
+            color: var(--dropdown-disabled-color, #94a3b8);
+            cursor: not-allowed;
+        }
+
+        /* Not an option, such as the heading of a group: plain text. */
+        &.is-unselectable {
+            background: var(--dropdown-heading-background, #f8fafc);
+            color: var(--dropdown-heading-color, #475569);
+            font-size: 0.8em;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: default;
         }
     }
 }

@@ -1,0 +1,68 @@
+select-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes it wins whatever
+   the order of the stylesheets. It is as wide as a text field, and the list is
+   as wide as the field. */
+:where(.select-component) {
+    display: inline-block;
+    box-sizing: border-box;
+    width: var(--select-width, 16rem);
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.select-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the field:
+       --select-width            (default 16rem)
+       --select-background / --select-color / --select-border-color
+       --select-radius / --select-padding
+       The list is a dropdown: its --dropdown-* variables work here too.
+    ── */
+
+    .select__field {
+        position: relative;
+        display: flex;
+    }
+
+    .select__input {
+        box-sizing: border-box;
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+        padding: var(--select-padding, 0.4rem 2rem 0.4rem 0.6rem);
+        border: 1px solid var(--select-border-color, #767676);
+        border-radius: var(--select-radius, 0.25rem);
+        background: var(--select-background, #fff);
+        color: var(--select-color, inherit);
+        font: inherit;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        /* It cannot be typed in: no blinking caret in it either. */
+        caret-color: transparent;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    }
+
+    /* The arrow, drawn with borders so the select needs no icon font. */
+    .select__chevron {
+        position: absolute;
+        top: 50%;
+        right: 0.8rem;
+        width: 0.45rem;
+        height: 0.45rem;
+        border: solid currentcolor;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-70%) rotate(45deg);
+        pointer-events: none;
+    }
+
+    &.is-open .select__chevron {
+        transform: translateY(-30%) rotate(225deg);
+    }
+}

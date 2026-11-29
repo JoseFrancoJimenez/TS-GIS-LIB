@@ -6,6 +6,7 @@ import { loadingIndicatorSection } from './loading-indicator/loading-indicator';
 import { panelSection } from './panel/panel';
 import { pillSection } from './pill/pill';
 import { popupSection } from './popup/popup';
+import { selectSection } from './select/select';
 import { shadowButtonSection } from './shadow-button/shadow-button';
 import { switchSection } from './switch/switch';
 import { toggleButtonSection } from './toggle-button/toggle-button';
@@ -25,6 +26,7 @@ export const SECTIONS: ExampleSection[] = [
     loadingIndicatorSection,
     popupSection,
     dropdownSection,
+    selectSection,
     toolbarSection,
     toolboxSection,
     eventLogSection,
