@@ -1,0 +1,307 @@
+import './nested-list.css';
+import * as NestedListConstants from './nested-list.constants';
+import type {
+    NestedListElements,
+    NestedListExpandChangeDetail,
+    NestedListGroup,
+    NestedListItem,
+    NestedListLeaf,
+    NestedListRender,
+} from './nested-list.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
+import { generateId } from '@/utils/core';
+
+const css = NestedListConstants.CSS_CLASSES;
+
+/** What the list keeps of a group it drew, to change it without drawing again. */
+interface GroupRow {
+    button: HTMLButtonElement;
+    children: HTMLElement;
+}
+
+const isGroup = (item: NestedListItem): item is NestedListGroup =>
+    'children' in item;
+
+/** The ids of the groups in `items`, at any depth, in document order. */
+const groupIdsOf = (
+    items: readonly NestedListItem[],
+    ids = new Set<string>()
+): Set<string> => {
+    for (const item of items) {
+        if (!isGroup(item)) continue;
+        ids.add(item.id);
+        groupIdsOf(item.children, ids);
+    }
+    return ids;
+};
+
+/**
+ * Nested list component: a list of items, some of which are groups that hold
+ * other items and open and close. It knows nothing about what the items are
+ * (layers, files, sections): the page says how each one is drawn. With no
+ * groups it is a plain list. It does not position itself: place it with CSS or
+ * add it to a container.
+ *
+ * ```typescript
+ * const list = new NestedList();
+ * list.items = [
+ *     {
+ *         id: 'transport',
+ *         label: 'Transport',
+ *         children: [
+ *             { id: 'roads', label: 'Roads' },
+ *             { id: 'railways', label: 'Railways' },
+ *         ],
+ *     },
+ *     { id: 'water', label: 'Water' },
+ * ];
+ * list.renderLeaf = (leaf) => switchFor(leaf.id);
+ * list.expandAll();
+ * list.addEventListener('expandchange', (event) => {
+ *     const { id, expanded } = (
+ *         event as CustomEvent<NestedListExpandChangeDetail>
+ *     ).detail;
+ *     console.log(id, expanded);
+ * });
+ * container.append(list);
+ * ```
+ *
+ * - `items` property: the items, from the top. An item with `children` is a
+ *   group and has to have a `label`: it is the name of the button that expands
+ *   and collapses it. An item without them is a leaf, and its `label` is
+ *   optional. The `id` of every item is unique among all of them: it is how
+ *   the list tells them apart, and what the renderers and the events give back.
+ * - `renderLeaf` and `renderGroup` properties: what goes after the label, in
+ *   the row of a leaf and next to the button of a group (never inside it, as a
+ *   button cannot hold controls): a string is shown as text, a node is put in
+ *   the row as it is, `null` (the default, and what a function may return)
+ *   draws nothing. A leaf with no `label` shows only what `renderLeaf` draws,
+ *   so the page can draw the whole row.
+ * - `expandedIds` property: the ids of the groups that are expanded. Groups
+ *   start collapsed. `expand(id)`, `collapse(id)` and `expandAll()` change it,
+ *   and so does the user. Only a group that is in the items can be expanded: set
+ *   the items first. When the items change, the groups that are still there
+ *   keep their state, so a list that is refreshed does not close on the user.
+ * - `expandchange` event (bubbles): the user expanded or collapsed a group,
+ *   `{ id, expanded }` as detail. It is not dispatched when the page does it.
+ * - The button of a group is a `<button>` with `aria-expanded` and
+ *   `aria-controls`, so Tab reaches it, Enter and Space press it. It is not a
+ *   `tree`: there is no selection, and the arrow keys do not move through it.
+ *
+ * CSS variables on the host: `--nested-list-indent` (of a list inside a
+ * group), `--nested-list-row-padding`, `--nested-list-row-radius` and
+ * `--nested-list-hover-background` (of a group's button).
+ */
+class NestedList extends WebComponent<NestedListElements> {
+    static readonly tagName: string = NestedListConstants.tagName;
+    static readonly rootClass: RootClasses = css.root;
+
+    #items: readonly NestedListItem[] = [];
+    #renderLeaf: NestedListRender<NestedListLeaf> | null = null;
+    #renderGroup: NestedListRender<NestedListGroup> | null = null;
+    /** The ids of all the groups there are, in document order. */
+    #groupIds = new Set<string>();
+    /** The ids of the groups that are expanded: always groups that exist. */
+    #expanded = new Set<string>();
+    #rows = new Map<string, GroupRow>();
+
+    /** The items, from the top. */
+    get items(): readonly NestedListItem[] {
+        return this.#items;
+    }
+
+    set items(items: readonly NestedListItem[]) {
+        this.#items = items;
+        // A group that is gone is not expanded any more; the others keep it.
+        this.#groupIds = groupIdsOf(items);
+        for (const id of this.#expanded) {
+            if (!this.#groupIds.has(id)) this.#expanded.delete(id);
+        }
+        this.#draw();
+    }
+
+    /** What goes after the label of a leaf. */
+    get renderLeaf(): NestedListRender<NestedListLeaf> | null {
+        return this.#renderLeaf;
+    }
+
+    set renderLeaf(render: NestedListRender<NestedListLeaf> | null) {
+        this.#renderLeaf = render;
+        this.#draw();
+    }
+
+    /** What goes next to the button of a group. */
+    get renderGroup(): NestedListRender<NestedListGroup> | null {
+        return this.#renderGroup;
+    }
+
+    set renderGroup(render: NestedListRender<NestedListGroup> | null) {
+        this.#renderGroup = render;
+        this.#draw();
+    }
+
+    /** The ids of the groups that are expanded, in document order. */
+    get expandedIds(): string[] {
+        return [...this.#groupIds].filter((id) => this.#expanded.has(id));
+    }
+
+    /** Expands those groups and collapses the others. Ids of no group are ignored. */
+    set expandedIds(ids: readonly string[]) {
+        this.#expanded = new Set(ids.filter((id) => this.#groupIds.has(id)));
+        this.#reflectAll();
+    }
+
+    /** Expands a group. Does nothing if `id` is not the id of a group. */
+    expand(id: string): void {
+        this.#setExpanded(id, true);
+    }
+
+    /** Collapses a group. Does nothing if `id` is not the id of a group. */
+    collapse(id: string): void {
+        this.#setExpanded(id, false);
+    }
+
+    /** Expands every group, at any depth. */
+    expandAll(): void {
+        this.#expanded = new Set(this.#groupIds);
+        this.#reflectAll();
+    }
+
+    afterRender(): void {
+        this.#draw();
+    }
+
+    /** The root list. The items are drawn into it, from `items`. */
+    html(): string {
+        return `<ul class="${css.children}" data-elem="list"></ul>`;
+    }
+
+    /** Draws the items again, from nothing. Before the first render, it waits for it. */
+    #draw(): void {
+        if (!this.rendered) return;
+
+        this.#rows.clear();
+        this.elems.list.replaceChildren(
+            ...this.#items.map((item) => this.#buildItem(item))
+        );
+    }
+
+    #buildItem(item: NestedListItem): HTMLLIElement {
+        return isGroup(item) ? this.#buildGroup(item) : this.#buildLeaf(item);
+    }
+
+    /** A leaf: its label, if it has one, and what the page draws after it. */
+    #buildLeaf(leaf: NestedListLeaf): HTMLLIElement {
+        const item = document.createElement('li');
+        item.className = css.leaf;
+        item.dataset.id = leaf.id;
+
+        if (leaf.label) item.append(this.#buildLabel(leaf.label));
+        const extras = this.#buildExtras(this.#renderLeaf, leaf);
+        if (extras) item.append(extras);
+        return item;
+    }
+
+    /**
+     * A group: the button that expands it, with its label, what the page draws
+     * next to the button, and the list of its items, which the button controls.
+     */
+    #buildGroup(group: NestedListGroup): HTMLLIElement {
+        const item = document.createElement('li');
+        item.className = css.group;
+        item.dataset.id = group.id;
+
+        const childrenId = generateId(NestedListConstants.CHILDREN_ID_PREFIX);
+
+        const twisty = document.createElement('span');
+        twisty.className = css.twisty;
+        twisty.setAttribute('aria-hidden', 'true');
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = css.disclosure;
+        button.setAttribute('aria-controls', childrenId);
+        button.append(twisty, this.#buildLabel(group.label));
+        button.addEventListener('click', () => this.#onToggle(group.id));
+
+        const header = document.createElement('div');
+        header.className = css.header;
+        header.append(button);
+        const extras = this.#buildExtras(this.#renderGroup, group);
+        if (extras) header.append(extras);
+
+        const children = document.createElement('ul');
+        children.className = css.children;
+        children.id = childrenId;
+        children.append(
+            ...group.children.map((child) => this.#buildItem(child))
+        );
+
+        item.append(header, children);
+        this.#rows.set(group.id, { button, children });
+        this.#reflect(group.id);
+        return item;
+    }
+
+    #buildLabel(text: string): HTMLSpanElement {
+        const label = document.createElement('span');
+        label.className = css.label;
+        label.textContent = text;
+        return label;
+    }
+
+    /** What the page draws for an item, or nothing if it draws nothing. */
+    #buildExtras<T extends NestedListItem>(
+        render: NestedListRender<T> | null,
+        item: T
+    ): HTMLSpanElement | null {
+        const content = render?.(item) ?? null;
+        if (content === null || content === '') return null;
+
+        const extras = document.createElement('span');
+        extras.className = css.extras;
+        if (typeof content === 'string') extras.textContent = content;
+        else extras.append(content);
+        return extras;
+    }
+
+    #setExpanded(id: string, expanded: boolean): void {
+        if (!this.#groupIds.has(id)) return;
+
+        if (expanded) this.#expanded.add(id);
+        else this.#expanded.delete(id);
+        this.#reflect(id);
+    }
+
+    /** Shows the state of a group in its button and in its list. */
+    #reflect(id: string): void {
+        const row = this.#rows.get(id);
+        if (!row) return;
+
+        const expanded = this.#expanded.has(id);
+        row.button.setAttribute('aria-expanded', String(expanded));
+        row.children.hidden = !expanded;
+    }
+
+    #reflectAll(): void {
+        for (const id of this.#rows.keys()) this.#reflect(id);
+    }
+
+    /** The user pressed the button of a group. */
+    #onToggle(id: string): void {
+        const expanded = !this.#expanded.has(id);
+        this.#setExpanded(id, expanded);
+        this.dispatchEvent(
+            new CustomEvent<NestedListExpandChangeDetail>(
+                NestedListConstants.EXPAND_CHANGE_EVENT,
+                { detail: { id, expanded }, bubbles: true }
+            )
+        );
+    }
+}
+
+/** Registers the nested list as a custom element. */
+customElements.define(NestedList.tagName, NestedList);
+
+export { NestedList };

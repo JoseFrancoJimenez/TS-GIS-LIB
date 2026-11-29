@@ -1,0 +1,105 @@
+nested-list-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes or places it wins
+   whatever the order of the stylesheets. */
+:where(.nested-list-component) {
+    display: block;
+}
+
+.nested-list-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the list:
+       --nested-list-indent             how far a list inside a group is from
+                                        the one that holds it (default 1.5em:
+                                        where the label of the group starts)
+       --nested-list-row-padding / --nested-list-row-radius
+                                        a leaf and the button of a group
+       --nested-list-hover-background   the button of a group, under the pointer
+    ── */
+
+    .nested-list__children {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A list inside a group hangs from the group: each level adds its indent,
+       so the depth shows with no work for each level. */
+    .nested-list__children .nested-list__children {
+        padding-inline-start: var(--nested-list-indent, 1.5em);
+    }
+
+    .nested-list__leaf {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: var(--nested-list-row-padding, 0.3em 0.4em);
+        border-radius: var(--nested-list-row-radius, 4px);
+    }
+
+    /* Next to a group, a leaf lines up with the label of the group, not with
+       its arrow: it has no arrow. (The arrow, 0.6em, and the gap, 0.5em.) A
+       list with only leaves has nothing to line up with, and is not moved. */
+    .nested-list__children:has(> .nested-list__group) > .nested-list__leaf {
+        margin-inline-start: 1.1em;
+    }
+
+    .nested-list__header {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+    }
+
+    .nested-list__disclosure {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: var(--nested-list-row-padding, 0.3em 0.4em);
+        border: none;
+        border-radius: var(--nested-list-row-radius, 4px);
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: var(
+                --nested-list-hover-background,
+                color-mix(in srgb, currentcolor 8%, transparent)
+            );
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--ui-focus-ring, #5b8af5);
+            outline-offset: 2px;
+        }
+    }
+
+    /* The arrow, drawn with borders so the list needs no icon font: it points
+       to the right, and down when the group is expanded. */
+    .nested-list__twisty {
+        display: inline-block;
+        flex: none;
+        box-sizing: border-box;
+        width: 0.6em;
+        height: 0.6em;
+        border: solid currentcolor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+        transition: transform 0.1s ease;
+    }
+
+    .nested-list__disclosure[aria-expanded='true'] .nested-list__twisty {
+        transform: rotate(45deg);
+    }
+
+    .nested-list__extras {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+}

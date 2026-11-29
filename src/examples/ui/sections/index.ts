@@ -3,6 +3,7 @@ import { dragButtonSection } from './drag-button/drag-button';
 import { dropdownSection } from './dropdown/dropdown';
 import { eventLogSection } from './event-log/event-log';
 import { loadingIndicatorSection } from './loading-indicator/loading-indicator';
+import { nestedListSection } from './nested-list/nested-list';
 import { panelSection } from './panel/panel';
 import { pillSection } from './pill/pill';
 import { popupSection } from './popup/popup';
@@ -29,6 +30,7 @@ export const SECTIONS: ExampleSection[] = [
     dropdownSection,
     selectSection,
     typeaheadSection,
+    nestedListSection,
     toolbarSection,
     toolboxSection,
     eventLogSection,
