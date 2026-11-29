@@ -1,8 +1,10 @@
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
+import './gis-application-example.css';
 import { GISApplication } from '@/components';
 import type { LibMap, Subscription } from '@/components/mapping/map.types';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
+import { MapUIShell } from '@/ui/mapShell';
 import { createInfoPanel } from './ui/info-panel';
 import { createClicksList } from './ui/panel-contents';
 import type { ClicksList } from './ui/panel-contents';
@@ -17,11 +19,31 @@ import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
  * upwards. The map is small on purpose, to see how the panels behave when there
  * is little room. The "Map info" panel is placed against the map and capped to
  * its room.
+ *
+ * It has a layout of its own: a title bar over the map, instead of the base
+ * application's map alone. The `MapUIShell` is declared in the template, and
+ * `mapHost()` says it is where the map goes: the map uses that shell as it is,
+ * instead of creating one inside an element.
  */
 class GISApplicationExample extends GISApplication {
     static readonly tagName = 'gis-application-example';
 
     #clickSubscription: Subscription | null = null;
+
+    /** The shell of the template is the map's host. */
+    mapHost(): HTMLElement {
+        return this.elems['map-shell'];
+    }
+
+    /** A title bar and, under it, the map shell, which takes the rest. */
+    html(): string {
+        return `
+            <header class="example-header">
+                <h1>GIS application example</h1>
+            </header>
+            <${MapUIShell.tagName} class="example-map" data-elem="map-shell"></${MapUIShell.tagName}>
+        `;
+    }
 
     initialize(map: LibMap): void {
         super.initialize(map);

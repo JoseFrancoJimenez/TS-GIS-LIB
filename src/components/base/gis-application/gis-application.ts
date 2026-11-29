@@ -58,7 +58,7 @@ type AppWidgetsRecord = Record<string, HTMLElement>;
  *     return `<map-ui-shell data-elem="map-shell"></map-ui-shell>`;
  *   }
  *
- *   protected mapHost() {
+ *   mapHost() {
  *     return this.elems['map-shell'];
  *   }
  * }

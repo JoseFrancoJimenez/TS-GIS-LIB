@@ -1,0 +1,25 @@
+/* The layout of the example: a title bar over the map. The root of the
+   application is a column (`.gis-app`), so the map takes what the bar leaves.
+   The shell asks for `height: 100%` with one class of specificity, so the rule
+   that takes that back has two: it wins whatever the order of the stylesheets,
+   which is not the same in the dev server and in the build. */
+.example-header {
+    flex: none;
+    padding: 0.4rem 0.75rem;
+    background: #1f2a37;
+    color: #fff;
+    font:
+        600 0.85rem/1.2 system-ui,
+        sans-serif;
+}
+
+.example-header h1 {
+    margin: 0;
+    font: inherit;
+}
+
+.gis-app .example-map {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+}
