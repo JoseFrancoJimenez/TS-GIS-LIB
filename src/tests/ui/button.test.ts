@@ -65,14 +65,38 @@ describe('Button', () => {
         expect(control(bare).getAttribute('aria-label')).toBe('Filter');
     });
 
-    it('does not forward aria-expanded or aria-controls', () => {
+    it('forwards aria-expanded and aria-controls from the host to the inner button', () => {
         const button = create({
             text: 'Filter',
             'aria-expanded': 'false',
             'aria-controls': 'panel',
         });
 
+        expect(control(button).getAttribute('aria-expanded')).toBe('false');
+        expect(control(button).getAttribute('aria-controls')).toBe('panel');
+    });
+
+    it('follows changes to them, and removes them when the host loses them', () => {
+        const button = create({ text: 'Filter' });
+        expect(control(button).hasAttribute('aria-expanded')).toBe(false);
+
+        button.setAttribute('aria-expanded', 'true');
+        button.setAttribute('aria-controls', 'panel');
+        expect(control(button).getAttribute('aria-expanded')).toBe('true');
+        expect(control(button).getAttribute('aria-controls')).toBe('panel');
+
+        button.setAttribute('aria-expanded', 'false');
+        expect(control(button).getAttribute('aria-expanded')).toBe('false');
+
+        button.removeAttribute('aria-expanded');
+        button.removeAttribute('aria-controls');
         expect(control(button).hasAttribute('aria-expanded')).toBe(false);
         expect(control(button).hasAttribute('aria-controls')).toBe(false);
+    });
+
+    it('forwards no other ARIA attribute', () => {
+        const button = create({ text: 'Filter', 'aria-haspopup': 'menu' });
+
+        expect(control(button).hasAttribute('aria-haspopup')).toBe(false);
     });
 });

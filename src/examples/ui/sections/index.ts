@@ -2,6 +2,7 @@ import { buttonSection } from './button';
 import { dragButtonSection } from './drag-button';
 import { eventLogSection } from './event-log';
 import { panelSection } from './panel';
+import { pillSection } from './pill';
 import { popupSection } from './popup';
 import { shadowButtonSection } from './shadow-button';
 import { switchSection } from './switch';
@@ -19,6 +20,7 @@ export const SECTIONS: ExampleSection[] = [
     dragButtonSection,
     switchSection,
     panelSection,
+    pillSection,
     popupSection,
     toolbarSection,
     toolboxSection,

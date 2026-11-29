@@ -1,5 +1,6 @@
 import { DragButton, ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
+import type { Pill } from '@/ui/pill';
 import type { Switch } from '@/ui/switch';
 import type { ToolChangeDetail } from '@/ui/toolbox';
 import type { ExampleSection } from './section.types';
@@ -39,6 +40,15 @@ export const eventLogSection: ExampleSection = {
                 const { active } = (event as CustomEvent<ToolChangeDetail>)
                     .detail;
                 write(`toolbox: active=${active ?? 'none'}`);
+            },
+            { signal }
+        );
+
+        document.addEventListener(
+            'expandedchange',
+            (event) => {
+                const pill = event.target as Pill;
+                write(`pill "${pill.text}": expanded=${pill.expanded}`);
             },
             { signal }
         );

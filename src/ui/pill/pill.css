@@ -1,0 +1,115 @@
+pill-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a consumer class that sizes or
+   places a pill wins whatever the order of the stylesheets. The host is a
+   column, so that when the whole pill is capped in height the box is what
+   shrinks and its content scrolls. The caps are on the host, and not on the
+   box inside it, so that a pill placed with `position: absolute` against the
+   map can use `stretch`, the room it has to the edge of the map. With no
+   minimum height, a pill in a column of a corner of the map (a flex item) also
+   shrinks to the room that is left below what is above it. */
+:where(.pill-component) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    box-sizing: border-box;
+    width: fit-content;
+    min-width: 0;
+    min-height: 0;
+    max-width: var(--pill-max-width, 100%);
+    max-height: var(--pill-max-height, none);
+}
+
+.pill-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the pill:
+       --pill-background / --pill-color / --pill-border-color
+       --pill-radius / --pill-padding   the box that shows the content
+       --pill-max-width / --pill-max-height
+                                        the most the pill grows (default: the
+                                        width of its container, no limit in
+                                        height). For a pill placed with
+                                        `position: absolute` against a map,
+                                        `stretch` is the room left from where
+                                        it is to the edge of that map, so it
+                                        never leaves it. The content scrolls
+                                        past the limit, and the × stays in view.
+       --pill-shadow / --pill-font-size
+       --pill-toggle-background         the round button (default: the box's
+                                        background)
+    ── */
+    /* The `display` of the host would beat the browser's own `[hidden]` rule. */
+    &[hidden] {
+        display: none;
+    }
+
+    /* One of the two is shown: the content when expanded, the pill when not. */
+    &:not([expanded]) .pill__content,
+    &[expanded] .pill__toggle {
+        display: none;
+    }
+
+    .pill__content {
+        display: flex;
+        flex: 0 1 auto;
+        align-items: flex-start;
+        align-self: stretch;
+        gap: 0.5rem;
+        box-sizing: border-box;
+        min-height: 0;
+        padding: var(--pill-padding, 0.3rem 0.45rem 0.3rem 0.6rem);
+        border: 1px solid var(--pill-border-color, rgb(120 120 120 / 35%));
+        border-radius: var(--pill-radius, 0.35rem);
+        background: var(--pill-background, rgb(255 255 255 / 82%));
+        color: var(--pill-color, #1f2933);
+        box-shadow: var(--pill-shadow, 0 1px 3px rgb(0 0 0 / 10%));
+        font-size: var(--pill-font-size, 0.8rem);
+        line-height: 1.3;
+    }
+
+    /* The content is as tall as the box, which the host's `max-height` caps: it
+       is what scrolls, not the box, so the × does not scroll away with it. */
+    .pill__body {
+        flex: 1;
+        align-self: stretch;
+        min-width: 0;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+    }
+
+    /* Both buttons are `Button`s, styled with the button's own variables. The
+       collapse button is a flat icon button, like the panel's close button. */
+    .pill__collapse {
+        --button-component-padding: 0.35em;
+        --button-component-border-color: transparent;
+        --button-component-background: transparent;
+        flex: none;
+        font-size: 0.85rem;
+    }
+
+    /* The round button. Its shadow is on the host, which has the same round
+       corners, so the shadow follows the button. */
+    .pill__toggle {
+        --button-component-radius: 999px;
+        --button-component-padding: 0.25rem 0.55rem;
+        --button-component-border-color: var(
+            --pill-border-color,
+            rgb(120 120 120 / 35%)
+        );
+        --button-component-background: var(
+            --pill-toggle-background,
+            var(--pill-background, rgb(255 255 255 / 82%))
+        );
+        display: flex;
+        max-width: 100%;
+        border-radius: 999px;
+        color: var(--pill-color, #1f2933);
+        box-shadow: var(--pill-shadow, 0 1px 3px rgb(0 0 0 / 10%));
+        font-size: var(--pill-font-size, 0.8rem);
+        line-height: 1.2;
+    }
+}

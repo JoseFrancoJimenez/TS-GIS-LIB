@@ -16,6 +16,9 @@ const css = ButtonConstants.CSS_CLASSES;
  * Without `text`, the accessible name comes from `aria-label`, then `title`,
  * then a default label.
  *
+ * `aria-expanded` and `aria-controls` set on the host go to the inner button,
+ * which is the control: for a button that shows or hides something.
+ *
  * Subclasses extend `observedAttributes` and override `afterRender` /
  * `attributeChangedCallback` (calling `super`) to add their own behavior.
  */
@@ -70,6 +73,9 @@ class Button<
         control.disabled = this.disabled;
         label.textContent = this.text;
         this.#setIcon(this.icon);
+        for (const name of ButtonConstants.FORWARDED_ARIA) {
+            this.#forwardAria(name);
+        }
         this.#syncAccessibleName();
     }
 
@@ -100,6 +106,11 @@ class Button<
 
             case 'disabled':
                 this.elems.control.disabled = newValue !== null;
+                return;
+
+            case 'aria-expanded':
+            case 'aria-controls':
+                this.#forwardAria(name);
                 return;
         }
     }
@@ -137,6 +148,17 @@ class Button<
         const element = document.createElement('i');
         element.className = classNames;
         icon.append(element);
+    }
+
+    /**
+     * Copies one ARIA attribute from the (non-focusable) host to the inner
+     * control, and removes it there when the host no longer has it.
+     */
+    #forwardAria(name: string): void {
+        const { control } = this.elems;
+        const value = this.getAttribute(name);
+        if (value !== null) control.setAttribute(name, value);
+        else control.removeAttribute(name);
     }
 
     /**
