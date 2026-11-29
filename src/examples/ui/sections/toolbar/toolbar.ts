@@ -17,7 +17,7 @@ interface Tool {
 // The tools of each corner. Both shells show the same ones, so the only
 // difference between them is the orientation of the toolbars.
 
-/** Top left. In the vertical shell each one also opens a panel. */
+/** Top left. Each one also opens a panel. */
 const PANEL_TOOLS: (Tool & { text: string })[] = [
     { icon: 'fa-layer-group', title: 'Layers', text: 'Roads, rivers' },
     { icon: 'fa-list', title: 'Legend', text: 'Primary, secondary' },
@@ -71,20 +71,20 @@ const toolbarOf = (
 };
 
 /**
- * A map shell (with no map) with a vertical toolbar in each of its four
- * corners. A corner stacks what it holds from the edge it is in, and a toolbar
- * in a right corner lines up with the right edge.
- *
- * The top left one is what a page does with a toolbar to open panels: for each
- * tool it makes a button AND a panel of its own, and opens the panel on click.
- * The toolbar and the panels know nothing about each other.
+ * What a page does with a toolbar to open panels: for each tool it makes a
+ * button AND a panel of its own, puts the panel in the shell and opens it on
+ * click. The toolbar and the panels know nothing about each other, and neither
+ * do they know the shell: it is this function, the composer, that wires them.
+ * Returns the toolbar, for the page to put in a corner.
  */
-const verticalShell = (): MapUIShell => {
-    const shell = new MapUIShell();
-    shell.classList.add('shell');
-
-    const top = new Toolbar();
-    top.label = 'Panels';
+const panelsToolbar = (
+    shell: MapUIShell,
+    label: string,
+    orientation: ToolbarOrientation
+): Toolbar => {
+    const toolbar = new Toolbar();
+    toolbar.label = label;
+    toolbar.orientation = orientation;
 
     const panels: Panel[] = [];
     for (const { icon, title, text } of PANEL_TOOLS) {
@@ -98,19 +98,8 @@ const verticalShell = (): MapUIShell => {
 
         const button = toolButton(icon, title);
         button.addEventListener('click', () => panel.toggle());
-        top.addContent(button);
+        toolbar.addContent(button);
     }
-
-    shell.addContent(top, 'topLeft');
-    shell.addContent(toolbarOf('View', 'vertical', VIEW_TOOLS), 'topRight');
-    shell.addContent(
-        toolbarOf('Measure', 'vertical', MEASURE_TOOLS),
-        'bottomLeft'
-    );
-    shell.addContent(
-        toolbarOf('Location', 'vertical', LOCATION_TOOLS),
-        'bottomRight'
-    );
 
     // Opening one panel closes the others: the page does it, not the panels.
     shell.addEventListener('openchange', (event) => {
@@ -121,15 +110,43 @@ const verticalShell = (): MapUIShell => {
         }
     });
 
-    return shell;
+    return toolbar;
 };
 
-/** A map shell (with no map) with a horizontal toolbar in each corner. */
-const horizontalShell = (): MapUIShell => {
+/**
+ * A map shell (with no map) with a vertical toolbar in each of its four
+ * corners. A corner stacks what it holds from the edge it is in, and a toolbar
+ * in a right corner lines up with the right edge. The top left one opens a
+ * panel per tool, beside it.
+ */
+const verticalShell = (): MapUIShell => {
     const shell = new MapUIShell();
     shell.classList.add('shell');
 
-    shell.addContent(toolbarOf('Map', 'horizontal', PANEL_TOOLS), 'topLeft');
+    shell.addContent(panelsToolbar(shell, 'Panels', 'vertical'), 'topLeft');
+    shell.addContent(toolbarOf('View', 'vertical', VIEW_TOOLS), 'topRight');
+    shell.addContent(
+        toolbarOf('Measure', 'vertical', MEASURE_TOOLS),
+        'bottomLeft'
+    );
+    shell.addContent(
+        toolbarOf('Location', 'vertical', LOCATION_TOOLS),
+        'bottomRight'
+    );
+
+    return shell;
+};
+
+/**
+ * A map shell (with no map) with a horizontal toolbar in each corner. The top
+ * left one opens a panel per tool as well, below it: the `horizontal` class
+ * only tells the page's CSS where to put them.
+ */
+const horizontalShell = (): MapUIShell => {
+    const shell = new MapUIShell();
+    shell.classList.add('shell', 'horizontal');
+
+    shell.addContent(panelsToolbar(shell, 'Panels', 'horizontal'), 'topLeft');
     shell.addContent(toolbarOf('View', 'horizontal', VIEW_TOOLS), 'topRight');
     shell.addContent(
         toolbarOf('Measure', 'horizontal', MEASURE_TOOLS),
@@ -146,23 +163,26 @@ const horizontalShell = (): MapUIShell => {
 /**
  * Two map shells (with no map), side by side, with a toolbar in each corner:
  * all vertical in one, all horizontal in the other. A toolbar is only a bar of
- * buttons: it has no panel. The vertical shell shows what a composer does with
- * one: its top left toolbar opens a panel per tool. The toolbox (the next
+ * buttons: it has no panel. In both shells the top left toolbar shows what a
+ * composer does with one: it opens a panel per tool. The toolbox (the next
  * section) packages this: a toolbar plus ONE panel that shows the active tool.
  */
 export const toolbarSection: ExampleSection = {
     id: 'toolbar',
     title: 'Toolbar',
     description:
-        'A toolbar is only a bar of buttons: it holds no panel. On the left all of them are vertical, and the top left one shows what a page does with it: for each tool it makes a panel of its own, opens it with the button, and closes the others when one opens (the Toolbox below does that with a single panel). Tab enters a toolbar once; arrow keys, Home and End move inside it, and the top right one has a disabled button, which is skipped. On the right all of them are horizontal.',
+        'A toolbar is only a bar of buttons: it holds no panel. On the left all of them are vertical, on the right all of them are horizontal. In both, the top left one shows what a page does with a toolbar: for each tool it makes a panel of its own, opens it with the button, and closes the others when one opens (the Toolbox below does that with a single panel). Tab enters a toolbar once; arrow keys, Home and End move inside it, and the top right one has a disabled button, which is skipped.',
     render(container) {
         container.append(
             pair(
                 captioned(
-                    'Vertical toolbars. The top left one opens a panel per tool.',
+                    'Vertical toolbars. The top left one opens a panel per tool, beside it.',
                     verticalShell()
                 ),
-                captioned('Horizontal toolbars.', horizontalShell())
+                captioned(
+                    'Horizontal toolbars. The top left one opens a panel per tool, below it.',
+                    horizontalShell()
+                )
             )
         );
     },

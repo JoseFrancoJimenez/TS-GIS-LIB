@@ -8,3 +8,10 @@
     left: 3rem;
     --panel-width: 14rem;
 }
+
+/* In the shell with horizontal toolbars the top left one is a row, so its
+   panels go below it instead of beside it. */
+.shell.horizontal .manual > .panel-component {
+    top: 3rem;
+    left: 0;
+}
