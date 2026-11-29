@@ -1,6 +1,10 @@
 /* The map shell with a plain background instead of a map. The panels go in
-   its free-positioning area, so the page places them. */
-.shell {
+   its free-positioning area, so the page places them. The tag name is there
+   to outweigh the shell's own `height: 100%` (`.map-ui-shell`, one class):
+   with only `.shell` the winner would be whichever stylesheet loads last, and
+   in the dev server that is the component's, which leaves the shell with no
+   height at all inside a box that has none. */
+map-ui-shell.shell {
     height: 20rem;
     border: 1px dashed #bbb;
     border-radius: 6px;
@@ -15,7 +19,8 @@
    it another size and see how the panel behaves in a container that is bigger
    or smaller. The shell fills it and cuts what does not fit (it is not the
    shell itself that resizes: `overflow: hidden` would make it a scroll
-   container, which scrolls when a panel that sticks out takes focus). */
+   container, which scrolls when a panel that sticks out takes focus). The two
+   toolbox examples start with the same size. */
 .resizable {
     height: 20rem;
     min-width: 8rem;
@@ -24,11 +29,6 @@
     overflow: hidden;
     resize: both;
     border-radius: 6px;
-}
-
-/* Room for the tall panels of the sizes example. */
-.resizable-tall {
-    height: 30rem;
 }
 
 .resizable > .shell {

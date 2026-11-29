@@ -1,10 +1,9 @@
 import '../../shared/shell.css';
-import './toolbox-sizes.css';
+import './sizes.css';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
 import { panelTool, pressActiveTool } from '../../shared/tools';
-import type { ExampleSection } from '../section.types';
 
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {
@@ -96,7 +95,7 @@ const withNote = (size: string, content: HTMLElement): HTMLElement => {
 
 /**
  * Five tools. The size each one needs is not set here but in
- * `toolbox-sizes.css`, under `.sizes-toolbox[active='<id>']`: the note in each
+ * `sizes.css`, under `.sizes-toolbox[active='<id>']`: the note in each
  * content says it again, so it can be checked against what the panel does.
  */
 const toolsFor = (): ToolboxTool[] => {
@@ -149,29 +148,22 @@ const toolsFor = (): ToolboxTool[] => {
  * One toolbox with five tools, each with a different content and, in CSS, a
  * different width and max height, to see how the panel behaves with each.
  */
-export const toolboxSizesSection: ExampleSection = {
-    id: 'toolbox-sizes',
-    title: 'Toolbox: sizes',
-    description:
-        'Five tools with different contents. Each one has its own width and max-height in CSS, picked with the toolbox’s active attribute (the note inside it says which): the panel follows them when you switch, and a content taller than its max-height scrolls. Drag the corner of the box to resize it.',
-    render(container) {
-        const shell = new MapUIShell();
-        shell.classList.add('shell');
+export const sizes = (): HTMLElement => {
+    const shell = new MapUIShell();
+    shell.classList.add('shell');
 
-        const toolbox = new Toolbox();
-        toolbox.classList.add('sizes-toolbox');
-        toolbox.label = 'Sizes';
-        const tools = toolsFor();
-        for (const tool of tools) toolbox.addTool(tool);
-        pressActiveTool(toolbox, tools);
+    const toolbox = new Toolbox();
+    toolbox.classList.add('sizes-toolbox');
+    toolbox.label = 'Sizes';
+    const tools = toolsFor();
+    for (const tool of tools) toolbox.addTool(tool);
+    pressActiveTool(toolbox, tools);
 
-        shell.addContent(toolbox, 'topLeft');
+    shell.addContent(toolbox, 'topLeft');
 
-        // The box the page resizes (a tall one, for the tall panels); the shell
-        // fills it.
-        const frame = document.createElement('div');
-        frame.className = 'resizable resizable-tall';
-        frame.append(shell);
-        container.append(frame);
-    },
+    // The box the page resizes; the shell fills it.
+    const frame = document.createElement('div');
+    frame.className = 'resizable';
+    frame.append(shell);
+    return frame;
 };

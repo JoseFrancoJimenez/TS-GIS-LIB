@@ -10,7 +10,6 @@ import { switchSection } from './switch/switch';
 import { toggleButtonSection } from './toggle-button/toggle-button';
 import { toolbarSection } from './toolbar/toolbar';
 import { toolboxSection } from './toolbox/toolbox';
-import { toolboxSizesSection } from './toolbox-sizes/toolbox-sizes';
 import type { ExampleSection } from './section.types';
 
 /** The sections of the page, in the order they are shown. */
@@ -26,7 +25,6 @@ export const SECTIONS: ExampleSection[] = [
     popupSection,
     toolbarSection,
     toolboxSection,
-    toolboxSizesSection,
     eventLogSection,
 ];
 

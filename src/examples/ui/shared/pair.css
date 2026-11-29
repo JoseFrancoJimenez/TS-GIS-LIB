@@ -1,0 +1,19 @@
+/* Two examples side by side, each with a line above it that says what it is.
+   They share the width and go one under the other when the page is narrow. */
+.pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.pair > div {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.pair > div > small {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #667;
+}
