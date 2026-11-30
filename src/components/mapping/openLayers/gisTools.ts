@@ -9,7 +9,7 @@ import type {
     Polygon as GeoJSONPolygon,
     MultiPolygon as GeoJSONMultiPolygon,
 } from 'geojson';
-import type { PointFeature } from '../gisTools/gisTools.ts';
+import type { PointFeature } from '../gisTools/gisTools';
 
 import {
     Feature,
@@ -55,41 +55,52 @@ const CONTAINABLE = new Set([
  * OL has no true "circle" geometry in GeoJSON terms, so approximate it as
  * a polygon before handing it to Turf.
  */
-function toPolygonalGeometry(geometry: Geometry): Geometry {
-    return geometry.getType() === 'Circle'
+const toPolygonalGeometry = (geometry: Geometry): Geometry =>
+    geometry.getType() === 'Circle'
         ? fromCircle(geometry as Circle, CIRCLE_SIDES)
         : geometry;
-}
 
 /** OL geometry -> GeoJSON geometry object, in `DATA_PROJECTION`. */
-function toGeoJSONGeometry(
+const toGeoJson = (
     geometry: Geometry,
     projection: ProjectionLike
-): GeoJSONGeometry {
-    return geoJsonFormat.writeGeometryObject(geometry, {
+): GeoJSONGeometry =>
+    geoJsonFormat.writeGeometryObject(geometry, {
         featureProjection: projection,
         dataProjection: DATA_PROJECTION,
     }) as GeoJSONGeometry;
-}
-
-/** OL geometry -> GeoJSON geometry, in `DATA_PROJECTION`. */
-function toGeoJson(
-    geometry: Geometry,
-    projection: ProjectionLike
-): GeoJSONGeometry {
-    return toGeoJSONGeometry(geometry, projection);
-}
 
 /** OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for feeding into Turf's `union()`. */
-function toGeoJSONPolygonalFeature(
+const toGeoJsonPolygonalFeature = (
     geometry: Geometry,
     projection: ProjectionLike
-): GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon> {
-    return geoJsonFormat.writeFeatureObject(
+): GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon> =>
+    geoJsonFormat.writeFeatureObject(
         new Feature(toPolygonalGeometry(geometry)),
-        { featureProjection: projection, dataProjection: DATA_PROJECTION }
+        {
+            featureProjection: projection,
+            dataProjection: DATA_PROJECTION,
+        }
     ) as GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon>;
-}
+
+/**
+ * The geometries with the GeometryCollections flattened (so a previous merge
+ * result can be fed back in), split into the ones Turf can union and the rest.
+ */
+const splitPolygonal = (
+    geometries: Geometry[]
+): { polygonal: Geometry[]; rest: Geometry[] } => {
+    const flat = geometries.flatMap((g) =>
+        g.getType() === 'GeometryCollection'
+            ? (g as GeometryCollection).getGeometries()
+            : [g]
+    );
+
+    return {
+        polygonal: flat.filter((g) => POLYGONAL_TYPES.has(g.getType())),
+        rest: flat.filter((g) => !POLYGONAL_TYPES.has(g.getType())),
+    };
+};
 
 /**
  * Combine geometries into a single GeoJSON feature. Polygonal geometries
@@ -98,38 +109,26 @@ function toGeoJSONPolygonalFeature(
  * GeometryCollection inputs are flattened first, so a previous merge
  * result can be fed back in.
  */
-function unionGeometries(
+const unionGeometries = (
     geometries: Geometry[],
     projection: ProjectionLike
-): AreaGeometry | null {
+): AreaGeometry | null => {
     if (geometries.length === 0) return null;
 
-    const flat = geometries.flatMap((g) =>
-        g.getType() === 'GeometryCollection'
-            ? (g as GeometryCollection).getGeometries()
-            : [g]
-    );
-
-    const polygonal = flat.filter((g) => POLYGONAL_TYPES.has(g.getType()));
-    const rest = flat.filter((g) => !POLYGONAL_TYPES.has(g.getType()));
+    const { polygonal, rest } = splitPolygonal(geometries);
 
     let merged: GeoJSONGeometry[] = [];
     if (polygonal.length === 1) {
-        merged = [
-            toGeoJSONGeometry(toPolygonalGeometry(polygonal[0]), projection),
-        ];
+        merged = [toGeoJson(toPolygonalGeometry(polygonal[0]), projection)];
     } else if (polygonal.length > 1) {
         const features = polygonal.map((g) =>
-            toGeoJSONPolygonalFeature(g, projection)
+            toGeoJsonPolygonalFeature(g, projection)
         );
         const result = union(featureCollection(features));
         merged = result ? [result.geometry] : features.map((f) => f.geometry);
     }
 
-    const parts = [
-        ...merged,
-        ...rest.map((g) => toGeoJSONGeometry(g, projection)),
-    ];
+    const parts = [...merged, ...rest.map((g) => toGeoJson(g, projection))];
 
     if (parts.length === 0) return null;
     if (parts.length === 1) {
@@ -140,25 +139,25 @@ function unionGeometries(
         properties: null,
         geometry: { type: 'GeometryCollection', geometries: parts },
     };
-}
+};
 
 /**
  * Partitions polygonal features into connected-component clusters: any two
  * features whose polygonal intersection is non-empty end up in the same
  * cluster, transitively. Returns clusters as lists of indices into `features`.
  */
-function clusterByIntersection(
+const clusterByIntersection = (
     features: Array<GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon>>
-): number[][] {
+): number[][] => {
     const parent = features.map((_, index) => index);
 
-    function find(index: number): number {
+    const find = (index: number): number => {
         while (parent[index] !== index) {
             parent[index] = parent[parent[index]];
             index = parent[index];
         }
         return index;
-    }
+    };
 
     for (let i = 0; i < features.length; i++) {
         for (let j = i + 1; j < features.length; j++) {
@@ -179,7 +178,7 @@ function clusterByIntersection(
     }
 
     return [...clusters.values()];
-}
+};
 
 /**
  * Groups geometries into clusters of touching/overlapping polygons, unioning
@@ -188,23 +187,16 @@ function clusterByIntersection(
  * one another and each stays in its own group. GeometryCollection inputs are
  * flattened first, so a previous `group()` result can be fed back in.
  */
-function group(
+const group = (
     geometries: Geometry[],
     projection: ProjectionLike
-): AreaGeometry[] {
+): AreaGeometry[] => {
     if (geometries.length === 0) return [];
 
-    const flat = geometries.flatMap((g) =>
-        g.getType() === 'GeometryCollection'
-            ? (g as GeometryCollection).getGeometries()
-            : [g]
-    );
-
-    const polygonal = flat.filter((g) => POLYGONAL_TYPES.has(g.getType()));
-    const rest = flat.filter((g) => !POLYGONAL_TYPES.has(g.getType()));
+    const { polygonal, rest } = splitPolygonal(geometries);
 
     const features = polygonal.map((g) =>
-        toGeoJSONPolygonalFeature(g, projection)
+        toGeoJsonPolygonalFeature(g, projection)
     );
     const clusters = clusterByIntersection(features);
 
@@ -223,53 +215,50 @@ function group(
     }
 
     return groups;
-}
+};
 
 /** Convert a GeoJSON feature (as produced by `unionGeometries`) back into an OpenLayers geometry. */
-function toGeometry(
+const toGeometry = (
     feature: AreaGeometry,
     projection: ProjectionLike
-): Geometry {
-    return geoJsonFormat.readGeometry(feature.geometry, {
+): Geometry =>
+    geoJsonFormat.readGeometry(feature.geometry, {
         featureProjection: projection,
         dataProjection: DATA_PROJECTION,
     })!;
-}
 
 /** GeoJSON geometry (in `DATA_PROJECTION`) -> OL geometry in the map projection. */
-function geometryFromGeoJson(
+const geometryFromGeoJson = (
     geoJson: object,
     projection: ProjectionLike
-): Geometry {
-    return geoJsonFormat.readGeometry(geoJson, {
+): Geometry =>
+    geoJsonFormat.readGeometry(geoJson, {
         dataProjection: DATA_PROJECTION,
         featureProjection: projection,
     })!;
-}
 
 /**
  * Reads a GeoJSON feature collection in EPSG:4326 as OpenLayers features in
  * the map projection.
  */
-function readGeoJsonFeatures(
+const readGeoJsonFeatures = (
     collection: FeatureCollection,
     projection: ProjectionLike
-): Array<Feature<Geometry>> {
-    return geoJsonFormat.readFeatures(collection, {
+): Array<Feature<Geometry>> =>
+    geoJsonFormat.readFeatures(collection, {
         dataProjection: DATA_PROJECTION,
         featureProjection: projection,
     });
-}
 
 /**
  * Converts point features from an OpenLayers vector source to GeoJSON features
  * in EPSG:4326. Non-point features are omitted.
  */
-function toPointFeatures(
+const toPointFeatures = (
     source: VectorSource,
     projection: ProjectionLike
-): PointFeature[] {
-    return source.getFeatures().flatMap((feature): PointFeature[] => {
+): PointFeature[] =>
+    source.getFeatures().flatMap((feature): PointFeature[] => {
         if (!(feature.getGeometry() instanceof Point)) {
             return [];
         }
@@ -281,24 +270,23 @@ function toPointFeatures(
             }) as PointFeature,
         ];
     });
-}
 
 /**
  * Is `geometry` fully contained within `container`?
  * booleanContains accepts MultiPolygon as the container since Turf 7.
  */
-function contains(
+const contains = (
     container: object,
     geometry: Geometry,
     projection: ProjectionLike
-): boolean {
+): boolean => {
     const geoJson = toGeoJson(geometry, projection) as { type: string };
     if (!CONTAINABLE.has(geoJson.type)) return false;
     return booleanContains(
         container as GeoJSONGeometry,
         geoJson as unknown as GeoJSONGeometry
     );
-}
+};
 
 export {
     unionGeometries,

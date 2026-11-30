@@ -15,6 +15,9 @@ const KEY_DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = {
 /** The attributes it observes besides the ones of the button. */
 const OBSERVED_ATTRIBUTES = ['target'] as const;
 
+/** Name of the event dispatched when the user moves the target. */
+const CHANGE_EVENT = 'change';
+
 const WARNINGS = {
     targetNotFound: (selector: string): string =>
         selector
@@ -28,5 +31,6 @@ export {
     KEY_STEP_LARGE,
     KEY_DIRECTIONS,
     OBSERVED_ATTRIBUTES,
+    CHANGE_EVENT,
     WARNINGS,
 };

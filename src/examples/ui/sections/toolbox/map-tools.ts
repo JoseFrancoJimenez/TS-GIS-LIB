@@ -1,8 +1,8 @@
 import '../../shared/shell.css';
 import './map-tools.css';
+import { actionTool, panelTool, pressActiveTool } from '../../shared/tools';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
-import { actionTool, panelTool, pressActiveTool } from '../../shared/tools';
 
 const text = (message: string): HTMLElement => {
     const paragraph = document.createElement('p');
@@ -29,7 +29,7 @@ const notes = (): HTMLElement => {
  * toolbox holds the panel and places it beside the toolbar. The first one also
  * has an action: a button that opens nothing.
  */
-export const mapTools = (): HTMLElement => {
+const mapTools = (): HTMLElement => {
     const shell = new MapUIShell();
     shell.classList.add('shell');
 
@@ -96,3 +96,5 @@ export const mapTools = (): HTMLElement => {
     example.append(frame, homeNote);
     return example;
 };
+
+export { mapTools };

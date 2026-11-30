@@ -99,7 +99,11 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
         this.setAttribute('icon', value);
     }
 
-    // Not observed: icon-position is styled entirely by a CSS attribute selector.
+    /**
+     * Where the icon is in relation to the label: `bottom` (default), `top`,
+     * `start` or `end`. Not observed: it is styled entirely by a CSS attribute
+     * selector.
+     */
     get iconPosition(): LoadingIndicatorIconPosition {
         const value = this.getAttribute('icon-position');
         return (

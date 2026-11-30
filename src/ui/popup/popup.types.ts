@@ -1,5 +1,5 @@
 import type { ElemsRecord } from '@/components';
-import type { Panel } from '@/ui/panel/panel';
+import type { Panel } from '@/ui/panel';
 
 /** Payload of the `openchange` event. */
 type PopupOpenChangeDetail = { open: boolean };

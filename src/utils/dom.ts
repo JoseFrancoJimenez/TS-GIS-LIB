@@ -2,13 +2,12 @@
  * Escapes a plain-text string for safe interpolation into an HTML template literal.
  * Encodes &, <, >, and " — sufficient for text content and double-quoted attribute values.
  */
-export function esc(text: string): string {
-    return text
+const esc = (text: string): string =>
+    text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-}
 
 /**
  * Gives a control an accessible name when visible text does not provide one,
@@ -16,12 +15,12 @@ export function esc(text: string): string {
  * else its `title`, else `defaultLabel`. With visible text, the control gets no
  * `aria-label`, so the text names it.
  */
-export function syncAccessibleName(
+const syncAccessibleName = (
     host: HTMLElement,
     control: HTMLElement,
     hasVisibleText: boolean,
     defaultLabel: string
-): void {
+): void => {
     control.title = host.title;
 
     const name = host.getAttribute('aria-label');
@@ -32,18 +31,18 @@ export function syncAccessibleName(
     } else {
         control.removeAttribute('aria-label');
     }
-}
+};
 
 /**
  * Padding for fitting a view into `container` while `overlay` covers its
  * bottom part: `defaultPadding`, with the covered height added to the bottom.
  * Order is [top, right, bottom, left], as in OpenLayers.
  */
-export function computeZoomPadding(
+const computeZoomPadding = (
     container: HTMLElement,
     overlay: HTMLElement,
     defaultPadding: [number, number, number, number] = [24, 24, 24, 24]
-): [number, number, number, number] {
+): [number, number, number, number] => {
     const coveredHeight = Math.max(
         0,
         container.getBoundingClientRect().bottom -
@@ -51,4 +50,6 @@ export function computeZoomPadding(
     );
     const [top, right, bottom, left] = defaultPadding;
     return [top, right, bottom + coveredHeight, left];
-}
+};
+
+export { esc, syncAccessibleName, computeZoomPadding };

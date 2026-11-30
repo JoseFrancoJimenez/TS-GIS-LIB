@@ -8,6 +8,7 @@ import type {
 } from './typeahead.types';
 import type { RootClasses } from '@/components';
 import { Combobox } from '@/ui/combobox';
+import { ACTIVE_CHANGE_EVENT, ITEM_SELECT_EVENT } from '@/ui/dropdown';
 import type { DropdownSelectDetail } from '@/ui/dropdown';
 
 const css = TypeaheadConstants.CSS_CLASSES;
@@ -196,6 +197,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         this.setAttribute('error-text', value);
     }
 
+    /** Wires the input and the list, and shows what the typeahead has. */
     afterRender(): void {
         super.afterRender();
         const { input } = this.elems;
@@ -204,8 +206,11 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         input.addEventListener('keydown', this.#onKeyDown);
         input.addEventListener('focus', this.#onFocus);
         input.addEventListener('blur', this.#onBlur);
-        this.dropdown.addEventListener('itemselect', this.#onItemSelect);
-        this.dropdown.addEventListener('activechange', this.#onActiveChange);
+        this.dropdown.addEventListener(ITEM_SELECT_EVENT, this.#onItemSelect);
+        this.dropdown.addEventListener(
+            ACTIVE_CHANGE_EVENT,
+            this.#onActiveChange
+        );
 
         this.syncAttributes();
         this.syncText();

@@ -1,8 +1,8 @@
 import './ui-examples.css';
+import { SECTIONS } from './sections';
+import { GISApplication } from '@/components';
 import '@/ui/buttons';
 import '@/ui/switch';
-import { GISApplication } from '@/components';
-import { SECTIONS } from './sections';
 
 /**
  * The UI examples page. It extends `GISApplication` for its layout and `elems`
@@ -13,8 +13,9 @@ import { SECTIONS } from './sections';
  * and asks the section to fill it.
  */
 class UIExamplesApp extends GISApplication {
-    static readonly tagName = 'ui-examples-app';
+    static readonly tagName: string = 'ui-examples-app';
 
+    /** Asks each section to fill its container. */
     afterRender(): void {
         super.afterRender();
         for (const section of SECTIONS) {
@@ -22,10 +23,12 @@ class UIExamplesApp extends GISApplication {
         }
     }
 
+    /** Releases what the sections listen to outside their containers. */
     disconnectedCallback(): void {
         this.cleanup();
     }
 
+    /** A block for each section: its title, what it says and its container. */
     html(): string {
         const sections = SECTIONS.map(
             ({ id, title, sourcePath, description }) => `

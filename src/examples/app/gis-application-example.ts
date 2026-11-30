@@ -1,10 +1,6 @@
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
-import { GISApplication } from '@/components';
-import type { LibMap, Subscription } from '@/components/mapping/map.types';
-import { ToolbarBuilder } from '@/components/toolbar-builder';
-import { MapUIShell } from '@/ui/mapShell';
 import { appConfig } from './config/config';
 import { connectMapLayers } from './map/map-layers';
 import { AppState } from './state';
@@ -15,6 +11,11 @@ import type { ClicksList } from './ui/panel-contents';
 import { stackPanels } from './ui/panel-stacking';
 import { createClickPopup } from './ui/popup/click-popup';
 import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
+import { GISApplication } from '@/components';
+import type { Subscription } from '@/components';
+import type { LibMap } from '@/components/mapping';
+import { ToolbarBuilder } from '@/components/toolbar-builder';
+import { MapUIShell } from '@/ui/mapShell';
 
 /**
  * Example application: shows the clicked coordinates in a popup, and has
@@ -37,12 +38,12 @@ import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
  * instead of creating one inside an element.
  */
 class GISApplicationExample extends GISApplication {
-    static readonly tagName = 'gis-application-example';
+    static readonly tagName: string = 'gis-application-example';
 
     #clickSubscription: Subscription | null = null;
 
     /** The shell of the template is the map's host. */
-    mapHost(): HTMLElement {
+    override mapHost(): HTMLElement {
         return this.elems['map-shell'];
     }
 
@@ -56,7 +57,8 @@ class GISApplicationExample extends GISApplication {
         `;
     }
 
-    initialize(map: LibMap): void {
+    /** Mounts the map, as the base does, and puts the widgets on it. */
+    override initialize(map: LibMap): void {
         super.initialize(map);
 
         // Not in a toolbar: placed against the map, in its free area.

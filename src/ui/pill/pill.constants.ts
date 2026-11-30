@@ -11,11 +11,13 @@ const CSS_CLASSES = {
 /** Icon of the collapse button (Font Awesome, as in the panel's close button). */
 const COLLAPSE_ICON = 'fa-solid fa-xmark';
 
-/** Accessible name of the collapse button when the page gives none. */
-const DEFAULT_COLLAPSE_LABEL = 'Collapse';
-
-/** Accessible name of the pill when it has neither `expand-label` nor `text`. */
-const DEFAULT_EXPAND_LABEL = 'Expand';
+/** What the pill uses when the page does not set it. */
+const DEFAULTS = {
+    /** Accessible name of the collapse button. */
+    collapseLabel: 'Collapse',
+    /** Accessible name of the pill when it has neither `expand-label` nor `text`. */
+    expandLabel: 'Expand',
+} as const;
 
 /** Attributes that trigger `attributeChangedCallback`. */
 const OBSERVED_ATTRIBUTES = [
@@ -32,8 +34,7 @@ export {
     tagName,
     CSS_CLASSES,
     COLLAPSE_ICON,
-    DEFAULT_COLLAPSE_LABEL,
-    DEFAULT_EXPAND_LABEL,
+    DEFAULTS,
     OBSERVED_ATTRIBUTES,
     EXPANDED_CHANGE_EVENT,
 };

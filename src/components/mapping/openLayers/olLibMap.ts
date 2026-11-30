@@ -1,11 +1,12 @@
 import 'ol/ol.css';
-import * as OL from './olImports.ts';
-import type * as MapTypes from '../map.types.ts';
-import * as MapDefaults from '../map-defaults.ts';
-import { type Subscription } from '@/components';
-import { BaseLibMap } from '../baseLibMap.ts';
-import { LayerStateTracker } from './olLayerStateTracker.ts';
-import { DrawTools, type DrawToolsOptions } from './drawTools.ts';
+import * as OL from './olImports';
+import { LayerStateTracker } from './olLayerStateTracker';
+import { DrawTools } from './drawTools';
+import type { DrawToolsOptions } from './drawTools';
+import { BaseLibMap } from '../baseLibMap';
+import * as MapDefaults from '../map-defaults';
+import type * as MapTypes from '../map.types';
+import type { Subscription } from '@/components';
 
 /** Manages the OpenLayers map instance */
 class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
@@ -39,7 +40,24 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     constructor(config: MapTypes.MapConfig) {
         super();
 
-        const zoom = config.zoom ?? MapDefaults.HOME_ZOOM;
+        this.olMap = new OL.Map({ view: this.#createView(config) });
+        this.#attributionControl = this.olMap
+            .getControls()
+            .getArray()
+            .find((control) => control instanceof OL.Attribution) as
+            OL.Attribution | undefined;
+        this.#homeInfo = {
+            center: config.center!,
+            zoom: config.zoom ?? MapDefaults.HOME_ZOOM,
+        };
+
+        this.layerStateTracker = new LayerStateTracker(this.olMap);
+        this.setBaseMap(new OL.TileLayer({ source: new OL.OSM(), zIndex: 0 }));
+        this.#forwardTrackerEvents();
+    }
+
+    /** The view of the map: its projection, where it starts and how far it can go. */
+    #createView(config: MapTypes.MapConfig): OL.View {
         const projection = config.projection ?? 'EPSG:3857';
         const center = config.center
             ? (OL.fromLonLat(config.center, projection) as [number, number])
@@ -50,29 +68,19 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             projection
         ) as OL.Extent;
 
-        this.olMap = new OL.Map({
-            view: new OL.View({
-                projection,
-                center,
-                zoom: config.zoom,
-                extent: extent,
-                constrainOnlyCenter: config.constrainOnlyCenter,
-                minZoom: config.minZoom,
-                maxZoom: config.maxZoom,
-            }),
+        return new OL.View({
+            projection,
+            center,
+            zoom: config.zoom,
+            extent,
+            constrainOnlyCenter: config.constrainOnlyCenter,
+            minZoom: config.minZoom,
+            maxZoom: config.maxZoom,
         });
+    }
 
-        this.#attributionControl = this.olMap
-            .getControls()
-            .getArray()
-            .find((control) => control instanceof OL.Attribution) as
-            OL.Attribution | undefined;
-
-        this.#homeInfo = { center: config.center!, zoom };
-
-        this.layerStateTracker = new LayerStateTracker(this.olMap);
-
-        this.setBaseMap(new OL.TileLayer({ source: new OL.OSM(), zIndex: 0 }));
+    /** What the layer tracker tells (busy, idle, a layer loaded or failed) is the map's own events. */
+    #forwardTrackerEvents(): void {
         this.layerStateTracker.on('busy', (e) => {
             this.emit('busy', e);
         });
@@ -196,7 +204,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.emit('layer:removed', { layer });
     }
 
-    /*
+    /**
      * Returns the OL layer associated with the given ID.
      * Throws an error if the layer is not found.
      */
@@ -210,7 +218,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return layer;
     }
 
-    /*
+    /**
      * Loads a layer by its ID, returning a promise that resolves when the layer is loaded.
      * Throws an error if the layer is not found.
      */
@@ -239,7 +247,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return new DrawTools(this.olMap, options);
     }
 
-    /*
+    /**
      * Applies a filter function to a layer's renderer, hiding features that do not pass the filter.
      */
     async applyLayerRendererFilter(
@@ -270,10 +278,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.filteredFeatures.set(layer, filtered);
     }
 
-    /*
+    /**
      * Resets the renderer filter for a layer, restoring all features to their default styles.
      */
-    resetLayerRendererFilter(layerId: string) {
+    resetLayerRendererFilter(layerId: string): void {
         const layer = this.getLayer(layerId)! as OL.VectorLayer;
 
         const filtered = this.filteredFeatures.get(layer)!;
@@ -369,7 +377,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Subscribe to an AppMap event or any native OL map event.
+     * Subscribe to a LibMap event or any native OL map event.
      */
     #subscribe(
         event: string,
@@ -398,15 +406,21 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Subscribe to an AppMap event or any native OL map event through a single API.
+     * Subscribe to a LibMap event or any native OL map event through a single API.
      * Own events (`layer:added`, `layer:removed`) are typed; all other strings are forwarded to OL.
      */
-    on<K extends keyof MapTypes.LibMapEvents & string>(
+    override on<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,
         handler: (payload: MapTypes.LibMapEvents[K]) => void
     ): Subscription;
-    on(event: string, handler: (payload: object) => void): Subscription;
-    on(event: string, handler: (payload: object) => void): Subscription {
+    override on(
+        event: string,
+        handler: (payload: object) => void
+    ): Subscription;
+    override on(
+        event: string,
+        handler: (payload: object) => void
+    ): Subscription {
         return this.#subscribe(event, handler, false);
     }
 
@@ -414,12 +428,18 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * Subscribe to an event exactly once. Own events are typed; all other strings are forwarded to OL.
      * Cancel before the event fires by calling `Subscription.remove()` on the returned value.
      */
-    once<K extends keyof MapTypes.LibMapEvents & string>(
+    override once<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,
         handler: (payload: MapTypes.LibMapEvents[K]) => void
     ): Subscription;
-    once(event: string, handler: (payload: object) => void): Subscription;
-    once(event: string, handler: (payload: object) => void): Subscription {
+    override once(
+        event: string,
+        handler: (payload: object) => void
+    ): Subscription;
+    override once(
+        event: string,
+        handler: (payload: object) => void
+    ): Subscription {
         return this.#subscribe(event, handler, true);
     }
 

@@ -32,6 +32,7 @@ class Button<
         return [...ButtonConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** The label of the button. */
     get text(): string {
         return this.getAttribute('text') ?? '';
     }
@@ -40,6 +41,7 @@ class Button<
         this.setAttribute('text', value);
     }
 
+    /** The classes of the icon, as in Font Awesome (`fa-solid fa-house`). */
     get icon(): string {
         return this.getAttribute('icon') ?? '';
     }
@@ -48,7 +50,10 @@ class Button<
         this.setAttribute('icon', value);
     }
 
-    // Not observed: icon-position is styled entirely by a CSS attribute selector.
+    /**
+     * Where the icon is in relation to the label. Not observed: it is styled
+     * entirely by a CSS attribute selector.
+     */
     get iconPosition(): ButtonIconPosition {
         return this.getAttribute('icon-position') === 'end' ? 'end' : 'start';
     }
@@ -57,6 +62,7 @@ class Button<
         this.setAttribute('icon-position', value);
     }
 
+    /** Whether the button cannot be used. */
     get disabled(): boolean {
         return this.hasAttribute('disabled');
     }

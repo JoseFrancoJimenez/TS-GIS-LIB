@@ -1,4 +1,4 @@
-// openlayers.ts
+// What the map code uses of OpenLayers, in one place.
 
 // Core
 export { default as Map } from 'ol/Map.js';

@@ -1,16 +1,16 @@
-import type { GisTools } from './gisTools.ts';
+import type { GisTools } from './gisTools';
 
 let gisToolsInstance: GisTools | null = null;
 let pendingGisToolsPromise: Promise<GisTools> | null = null;
 
 /** Single lazy-loaded provider for GisTools; currently it returns Turf-backed tools. */
-async function getGisTools(): Promise<GisTools> {
+const getGisTools = async (): Promise<GisTools> => {
     if (gisToolsInstance) {
         return gisToolsInstance;
     }
 
     if (!pendingGisToolsPromise) {
-        pendingGisToolsPromise = import('./turfGisTools.ts')
+        pendingGisToolsPromise = import('./turfGisTools')
             .then(({ TurfGisTools }) => {
                 gisToolsInstance = new TurfGisTools();
                 return gisToolsInstance;
@@ -22,6 +22,6 @@ async function getGisTools(): Promise<GisTools> {
     }
 
     return pendingGisToolsPromise;
-}
+};
 
 export { getGisTools };

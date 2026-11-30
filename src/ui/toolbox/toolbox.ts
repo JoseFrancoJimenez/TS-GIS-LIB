@@ -129,6 +129,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         else this.removeAttribute('active');
     }
 
+    /** The direction of the toolbar: `vertical` (default) or `horizontal`. */
     get orientation(): ToolbarOrientation {
         const value = this.getAttribute('orientation');
         return (
@@ -150,6 +151,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.setAttribute('label', value);
     }
 
+    /** The side of the toolbar the panel opens on: `right` (default), `left`, `below` or `above`. */
     get placement(): ToolboxPlacement {
         const value = this.getAttribute('placement');
         return (
@@ -162,6 +164,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.setAttribute('placement', value);
     }
 
+    /** The edge of the toolbar the panel lines up with: `start` (default) or `end`. */
     get alignment(): ToolboxAlignment {
         const value = this.getAttribute('alignment');
         return (
@@ -231,6 +234,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         });
     }
 
+    /** Connects the toolbar and the panel, and shows the active tool. */
     afterRender(): void {
         const { toolbar, panel } = this.elems;
 
@@ -242,6 +246,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.#sync();
     }
 
+    /** `active` changes the tool that is shown; the other attributes go to the toolbar. */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,

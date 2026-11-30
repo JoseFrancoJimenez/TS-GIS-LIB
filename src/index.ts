@@ -1,3 +1,5 @@
-export * as MapUIShell from './ui/mapShell/index.ts';
-export * as Button from './ui/buttons/index.ts';
-export * as Switch from './ui/switch/index.ts';
+export * from './ui/index.ts';
+export * from './widgets/index.ts';
+export * from './components/index.ts';
+export * as ToolbarBuilder from './components/toolbar-builder/index.ts';
+export * as Mapping from './components/mapping/index.ts';

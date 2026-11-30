@@ -1,10 +1,10 @@
 import '../../shared/stage.css';
+import type { ExampleSection } from '../section.types';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
-import type { ExampleSection } from '../section.types';
 
 /** A popup that opens next to the point where the box was clicked. */
-export const popupSection: ExampleSection = {
+const popupSection: ExampleSection = {
     id: 'popup',
     title: 'Popup',
     sourcePath: 'src/ui/popup/popup.ts',
@@ -47,3 +47,5 @@ export const popupSection: ExampleSection = {
         });
     },
 };
+
+export { popupSection };

@@ -1,5 +1,5 @@
 /** One thing the examples page shows. */
-export interface ExampleSection {
+interface ExampleSection {
     /** Becomes the `data-elem` of the container the section renders into. */
     id: string;
     title: string;
@@ -17,3 +17,5 @@ export interface ExampleSection {
      */
     render(container: HTMLElement, signal: AbortSignal): void;
 }
+
+export type { ExampleSection };

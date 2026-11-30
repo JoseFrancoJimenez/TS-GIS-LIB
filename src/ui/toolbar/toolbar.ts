@@ -46,6 +46,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
     /** The item that was focused last: the one the Tab key goes to. */
     #current: HTMLElement | null = null;
 
+    /** The direction of the bar: `vertical` (default) or `horizontal`. */
     get orientation(): ToolbarOrientation {
         const value = this.getAttribute('orientation');
         return (
@@ -88,6 +89,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         );
     }
 
+    /** Every attribute it observes is synced the same way. */
     attributeChangedCallback(
         _name: string,
         oldValue: string | null,
@@ -97,6 +99,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         this.#syncAria();
     }
 
+    /** The element with the `toolbar` role, which holds the items. */
     html(): string {
         return `<div class="${css.items}" role="toolbar" data-elem="items" data-slot></div>`;
     }

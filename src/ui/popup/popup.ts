@@ -3,7 +3,7 @@ import * as PopupConstants from './popup.constants';
 import type { PopupElements, PopupOpenChangeDetail } from './popup.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { Panel } from '@/ui/panel/panel';
+import { Panel } from '@/ui/panel';
 
 const css = PopupConstants.CSS_CLASSES;
 
@@ -189,17 +189,15 @@ class Popup extends WebComponent<PopupElements> {
         this.replaceChildren();
     }
 
+    /** Wires the panel, gives it what the host has, and the children go in. */
     afterRender(): void {
         const { panel } = this.elems;
 
         // The popup is what consumers know: its event replaces the panel's.
-        // When the user closes the panel, the popup follows and announces it.
-        panel.addEventListener(PopupConstants.OPEN_CHANGE_EVENT, (event) => {
-            event.stopPropagation();
-            this.open = (
-                event as CustomEvent<PopupOpenChangeDetail>
-            ).detail.open;
-        });
+        panel.addEventListener(
+            PopupConstants.OPEN_CHANGE_EVENT,
+            this.#onPanelOpenChange
+        );
 
         this.#syncPanel();
         // Each child goes to the slot it asks for, as the base component does.
@@ -237,6 +235,7 @@ class Popup extends WebComponent<PopupElements> {
         }
     }
 
+    /** The panel, which holds the content. */
     html(): string {
         return `<${Panel.tagName} class="${css.panel}" data-elem="panel"></${Panel.tagName}>`;
     }
@@ -248,6 +247,12 @@ class Popup extends WebComponent<PopupElements> {
         panel.closable = this.closable;
         panel.open = this.open;
     }
+
+    /** The user closed the panel: the popup follows, and announces it. */
+    #onPanelOpenChange = (event: Event): void => {
+        event.stopPropagation();
+        this.open = (event as CustomEvent<PopupOpenChangeDetail>).detail.open;
+    };
 }
 
 /** Registers the popup as a custom element. */

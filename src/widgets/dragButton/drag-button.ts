@@ -82,13 +82,13 @@ class DragButton extends Button {
             direction[0] * step,
             direction[1] * step
         );
-        if (position) this.#emitChange(position);
+        if (position) this.#dispatchChange(position);
     };
 
     /** Dispatches a bubbling `change` with the target's new position. */
-    #emitChange(position: Position): void {
+    #dispatchChange(position: Position): void {
         this.dispatchEvent(
-            new CustomEvent<Position>('change', {
+            new CustomEvent<Position>(DragButtonConstants.CHANGE_EVENT, {
                 bubbles: true,
                 detail: position,
             })
@@ -126,7 +126,7 @@ class DragButton extends Button {
         this.#draggable = makeDraggable(target, {
             handle: this.elems.control,
             boundary: target.parentElement,
-            onEnd: (position) => this.#emitChange(position),
+            onEnd: (position) => this.#dispatchChange(position),
         });
     }
 

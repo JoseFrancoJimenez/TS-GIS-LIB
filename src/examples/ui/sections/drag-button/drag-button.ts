@@ -1,9 +1,21 @@
 import '../../shared/layout.css';
 import './drag-button.css';
-import { DragButton } from '@/widgets/dragButton';
 import type { ExampleSection } from '../section.types';
+import { DragButton } from '@/widgets/dragButton';
 
-export const dragButtonSection: ExampleSection = {
+/** A card with the handle and a text, in the slot it is dragged inside. */
+const slotWith = (handle: DragButton, text: string): HTMLElement => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.append(handle, text);
+
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.append(card);
+    return slot;
+};
+
+const dragButtonSection: ExampleSection = {
     id: 'drag-button',
     title: 'Drag button',
     sourcePath: 'src/widgets/dragButton/drag-button.ts',
@@ -17,31 +29,20 @@ export const dragButtonSection: ExampleSection = {
         handle.icon = 'fa-solid fa-grip-vertical';
         handle.title = 'Move';
 
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.append(handle, 'Drag me');
-
-        const slot = document.createElement('div');
-        slot.className = 'slot';
-        slot.append(card);
-
         // Disabled: it does not move anything.
         const disabledHandle = new DragButton();
         disabledHandle.icon = 'fa-solid fa-grip-vertical';
         disabledHandle.title = 'Move (disabled)';
         disabledHandle.disabled = true;
 
-        const disabledCard = document.createElement('div');
-        disabledCard.className = 'card';
-        disabledCard.append(disabledHandle, 'Disabled');
-
-        const disabledSlot = document.createElement('div');
-        disabledSlot.className = 'slot';
-        disabledSlot.append(disabledCard);
-
         const row = document.createElement('div');
         row.className = 'row row-start';
-        row.append(slot, disabledSlot);
+        row.append(
+            slotWith(handle, 'Drag me'),
+            slotWith(disabledHandle, 'Disabled')
+        );
         container.append(row);
     },
 };
+
+export { dragButtonSection };

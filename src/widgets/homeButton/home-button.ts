@@ -1,6 +1,6 @@
+import * as HomeButtonConstants from './home-button.constants';
 import type { LibMap } from '@/components/mapping/map.types';
 import { Button } from '@/ui/buttons';
-import * as HomeButtonConstants from './home-button.constants';
 
 const { DEFAULTS, WARNINGS } = HomeButtonConstants;
 
@@ -25,22 +25,25 @@ class HomeButton extends Button {
     /** The map this button sends home. */
     map: LibMap | null = null;
 
-    get icon(): string {
+    /** The classes of the icon: a house unless the page sets another. */
+    override get icon(): string {
         return super.icon || DEFAULTS.icon;
     }
 
-    set icon(value: string) {
+    override set icon(value: string) {
         super.icon = value;
     }
 
-    get title(): string {
+    /** The name of the button: "Home" unless the page sets another. */
+    override get title(): string {
         return super.title || DEFAULTS.title;
     }
 
-    set title(value: string) {
+    override set title(value: string) {
         super.title = value;
     }
 
+    /** A click sends the map home. */
     afterRender(): void {
         super.afterRender();
         this.addEventListener('click', this.#onClick);

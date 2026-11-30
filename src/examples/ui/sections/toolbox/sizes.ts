@@ -1,9 +1,9 @@
 import '../../shared/shell.css';
 import './sizes.css';
+import { panelTool, pressActiveTool } from '../../shared/tools';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
-import { panelTool, pressActiveTool } from '../../shared/tools';
 
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {
@@ -98,7 +98,7 @@ const withNote = (size: string, content: HTMLElement): HTMLElement => {
  * `sizes.css`, under `.sizes-toolbox[active='<id>']`: the note in each
  * content says it again, so it can be checked against what the panel does.
  */
-const toolsFor = (): ToolboxTool[] => {
+const sizeTools = (): ToolboxTool[] => {
     const tools = [
         {
             id: 'short',
@@ -148,14 +148,14 @@ const toolsFor = (): ToolboxTool[] => {
  * One toolbox with five tools, each with a different content and, in CSS, a
  * different width and max height, to see how the panel behaves with each.
  */
-export const sizes = (): HTMLElement => {
+const sizes = (): HTMLElement => {
     const shell = new MapUIShell();
     shell.classList.add('shell');
 
     const toolbox = new Toolbox();
     toolbox.classList.add('sizes-toolbox');
     toolbox.label = 'Sizes';
-    const tools = toolsFor();
+    const tools = sizeTools();
     for (const tool of tools) toolbox.addTool(tool);
     pressActiveTool(toolbox, tools);
 
@@ -167,3 +167,5 @@ export const sizes = (): HTMLElement => {
     frame.append(shell);
     return frame;
 };
+
+export { sizes };

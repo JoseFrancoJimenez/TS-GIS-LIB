@@ -1,4 +1,4 @@
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import type { ToolChangeDetail, Toolbox } from '@/ui/toolbox';
 import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
 import { LocationSearch } from '@/widgets/locationSearch';
@@ -20,7 +20,7 @@ const createSearch = (): LocationSearch => {
  * the panel, and the field gets the focus when the panel is opened.
  */
 const connectSearch = (
-    search: ReturnType<typeof createSearch>,
+    search: LocationSearch,
     map: LibMap,
     toolbox: Toolbox
 ): void => {

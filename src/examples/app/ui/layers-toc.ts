@@ -1,9 +1,9 @@
-import type { LayerLoadError, LibMap } from '@/components/mapping/map.types';
-import { Toc } from '@/widgets/toc';
-import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 import { appConfig } from '../config/config';
 import { AppState } from '../state';
 import type { State } from '../state';
+import type { LayerLoadError, LibMap } from '@/components/mapping';
+import { Toc } from '@/widgets/toc';
+import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
 /**
  * The table of contents of the layers of the app: the groups and the layers of

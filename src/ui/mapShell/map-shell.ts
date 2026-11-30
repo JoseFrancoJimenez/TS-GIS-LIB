@@ -2,6 +2,7 @@ import './map-shell.css';
 import * as MapConstants from './map-shell.constants';
 import type { MapUIShellElements, MapPosition } from './map-shell.types';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 
 const css = MapConstants.CSS_CLASSES;
 
@@ -10,8 +11,8 @@ const css = MapConstants.CSS_CLASSES;
  * A `LibMap` renders into `mapContainer` through `LibMap.mount()`.
  */
 class MapUIShell extends WebComponent<MapUIShellElements> {
-    static readonly tagName = MapConstants.tagName;
-    static readonly rootClass = css.root;
+    static readonly tagName: string = MapConstants.tagName;
+    static readonly rootClass: RootClasses = css.root;
 
     /**
      * Element the map canvas renders into.

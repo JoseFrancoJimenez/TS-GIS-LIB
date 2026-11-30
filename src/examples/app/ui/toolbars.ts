@@ -1,10 +1,10 @@
-import type { LibMap } from '@/components/mapping/map.types';
-import type { ToolbarConfig } from '@/components/toolbar-builder';
-import { createSearch, SEARCH_TOOL } from './location-search';
 import { createLayersToc } from './layers-toc';
+import { createSearch, SEARCH_TOOL } from './location-search';
 import { createMapButtons } from './map-buttons';
 import { createHelpContent, createLayersList } from './panel-contents';
 import type { ClicksList } from './panel-contents';
+import type { LibMap } from '@/components/mapping';
+import type { ToolbarConfig } from '@/components/toolbar-builder';
 
 /**
  * The elements the toolbars hold, by name. Each one is used once, so the

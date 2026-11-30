@@ -3,6 +3,7 @@ import * as SelectConstants from './select.constants';
 import type { SelectElements, SelectValueChangeDetail } from './select.types';
 import type { RootClasses } from '@/components';
 import { Combobox } from '@/ui/combobox';
+import { ACTIVE_CHANGE_EVENT, ITEM_SELECT_EVENT } from '@/ui/dropdown';
 import type { DropdownPredicate, DropdownSelectDetail } from '@/ui/dropdown';
 
 const css = SelectConstants.CSS_CLASSES;
@@ -117,15 +118,19 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         this.items = items;
     }
 
+    /** Wires the input and the list, and shows what the select has. */
     afterRender(): void {
         super.afterRender();
         const { input } = this.elems;
 
         input.addEventListener('click', this.#onClick);
         input.addEventListener('keydown', this.#onKeyDown);
-        input.addEventListener('blur', () => this.#close());
-        this.dropdown.addEventListener('itemselect', this.#onItemSelect);
-        this.dropdown.addEventListener('activechange', this.#onActiveChange);
+        input.addEventListener('blur', this.#onBlur);
+        this.dropdown.addEventListener(ITEM_SELECT_EVENT, this.#onItemSelect);
+        this.dropdown.addEventListener(
+            ACTIVE_CHANGE_EVENT,
+            this.#onActiveChange
+        );
 
         this.syncAttributes();
         this.syncText();
@@ -204,6 +209,10 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     #onClick = (): void => {
         if (this.dropdown.open) this.#close();
         else this.#open();
+    };
+
+    #onBlur = (): void => {
+        this.#close();
     };
 
     #onKeyDown = (event: KeyboardEvent): void => {

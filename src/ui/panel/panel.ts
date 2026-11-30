@@ -98,21 +98,12 @@ class Panel extends WebComponent<PanelElements> {
 
     /** Fills the panel and wires the close button and Escape. */
     afterRender(): void {
-        const { close } = this.elems;
         this.#syncLabel();
-        close.addEventListener('click', () => (this.open = false));
-        this.addEventListener('keydown', (event) => {
-            if (
-                event.key === 'Escape' &&
-                this.open &&
-                this.closable &&
-                !event.defaultPrevented
-            ) {
-                this.open = false;
-            }
-        });
+        this.elems.close.addEventListener('click', this.#onCloseClick);
+        this.addEventListener('keydown', this.#onKeyDown);
     }
 
+    /** Announces the state the attributes change to, and syncs the label. */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -161,6 +152,22 @@ class Panel extends WebComponent<PanelElements> {
         if (this.label) body.setAttribute('aria-label', this.label);
         else body.removeAttribute('aria-label');
     }
+
+    #onCloseClick = (): void => {
+        this.open = false;
+    };
+
+    /** Escape closes it, unless it cannot be closed or someone handled the key. */
+    #onKeyDown = (event: KeyboardEvent): void => {
+        if (
+            event.key === 'Escape' &&
+            this.open &&
+            this.closable &&
+            !event.defaultPrevented
+        ) {
+            this.open = false;
+        }
+    };
 }
 
 /** Registers the panel as a custom element. */

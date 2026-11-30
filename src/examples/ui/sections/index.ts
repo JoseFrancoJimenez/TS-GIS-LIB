@@ -17,7 +17,7 @@ import { typeaheadSection } from './typeahead/typeahead';
 import type { ExampleSection } from './section.types';
 
 /** The sections of the page, in the order they are shown. */
-export const SECTIONS: ExampleSection[] = [
+const SECTIONS: ExampleSection[] = [
     buttonSection,
     toggleButtonSection,
     dragButtonSection,
@@ -36,4 +36,5 @@ export const SECTIONS: ExampleSection[] = [
     eventLogSection,
 ];
 
+export { SECTIONS };
 export type { ExampleSection };

@@ -240,6 +240,7 @@ class Toc extends WebComponent<TocElements> {
         if (toggle) toggle.disabled = disabled;
     }
 
+    /** Tells the list how to draw the rows, and draws the items there are. */
     afterRender(): void {
         const { list } = this.elems;
         // The rows are drawn by the toc: a layer with its switch and the
@@ -249,6 +250,7 @@ class Toc extends WebComponent<TocElements> {
         this.#draw();
     }
 
+    /** Every attribute it observes is a name of a button. */
     attributeChangedCallback(
         _name: string,
         oldValue: string | null,
@@ -258,6 +260,7 @@ class Toc extends WebComponent<TocElements> {
         this.#syncLabels();
     }
 
+    /** A drag in progress is of no use to an element that left the page. */
     disconnectedCallback(): void {
         this.#endDrag(false);
     }

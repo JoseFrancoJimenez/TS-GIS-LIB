@@ -1,7 +1,7 @@
 import type BaseLayer from 'ol/layer/Base.js';
-import type { LibMap } from '@/components/mapping/map.types';
 import { createLayer } from './layer-factory';
 import type { State } from '../state';
+import type { LibMap } from '@/components/mapping';
 
 /**
  * Puts the layers of the state on the map, and has the map do what the state

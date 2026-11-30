@@ -207,6 +207,7 @@ class NestedList extends WebComponent<NestedListElements> {
         return true;
     }
 
+    /** Draws the items there are. */
     afterRender(): void {
         this.#draw();
     }

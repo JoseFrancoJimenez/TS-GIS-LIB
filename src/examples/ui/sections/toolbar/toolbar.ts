@@ -1,12 +1,12 @@
 import '../../shared/shell.css';
 import './toolbar.css';
+import { captioned, pair } from '../../shared/pair';
+import type { ExampleSection } from '../section.types';
 import { Button } from '@/ui/buttons';
 import { MapUIShell } from '@/ui/mapShell';
 import { Panel } from '@/ui/panel';
 import { Toolbar } from '@/ui/toolbar';
 import type { ToolbarOrientation } from '@/ui/toolbar';
-import { captioned, pair } from '../../shared/pair';
-import type { ExampleSection } from '../section.types';
 
 interface Tool {
     icon: string;
@@ -55,15 +55,24 @@ const toolButton = (icon: string, title: string, disabled = false): Button => {
     return button;
 };
 
+/** A toolbar with no items, with its name and its orientation. */
+const emptyToolbar = (
+    label: string,
+    orientation: ToolbarOrientation
+): Toolbar => {
+    const toolbar = new Toolbar();
+    toolbar.label = label;
+    toolbar.orientation = orientation;
+    return toolbar;
+};
+
 /** A toolbar of icon-only buttons. */
 const toolbarOf = (
     label: string,
     orientation: ToolbarOrientation,
     tools: Tool[]
 ): Toolbar => {
-    const toolbar = new Toolbar();
-    toolbar.label = label;
-    toolbar.orientation = orientation;
+    const toolbar = emptyToolbar(label, orientation);
     for (const { icon, title, disabled } of tools) {
         toolbar.addContent(toolButton(icon, title, disabled));
     }
@@ -82,9 +91,7 @@ const panelsToolbar = (
     label: string,
     orientation: ToolbarOrientation
 ): Toolbar => {
-    const toolbar = new Toolbar();
-    toolbar.label = label;
-    toolbar.orientation = orientation;
+    const toolbar = emptyToolbar(label, orientation);
 
     const panels: Panel[] = [];
     for (const { icon, title, text } of PANEL_TOOLS) {
@@ -114,46 +121,26 @@ const panelsToolbar = (
 };
 
 /**
- * A map shell (with no map) with a vertical toolbar in each of its four
- * corners. A corner stacks what it holds from the edge it is in, and a toolbar
- * in a right corner lines up with the right edge. The top left one opens a
- * panel per tool, beside it.
+ * A map shell (with no map) with a toolbar in each of its four corners, all in
+ * the same orientation. A corner stacks what it holds from the edge it is in,
+ * and a toolbar in a right corner lines up with the right edge. The top left
+ * one opens a panel per tool: beside it if the toolbars are vertical, below it
+ * if they are horizontal (the `horizontal` class only tells the page's CSS
+ * where to put them).
  */
-const verticalShell = (): MapUIShell => {
+const shellOf = (orientation: ToolbarOrientation): MapUIShell => {
     const shell = new MapUIShell();
     shell.classList.add('shell');
+    if (orientation === 'horizontal') shell.classList.add('horizontal');
 
-    shell.addContent(panelsToolbar(shell, 'Panels', 'vertical'), 'topLeft');
-    shell.addContent(toolbarOf('View', 'vertical', VIEW_TOOLS), 'topRight');
+    shell.addContent(panelsToolbar(shell, 'Panels', orientation), 'topLeft');
+    shell.addContent(toolbarOf('View', orientation, VIEW_TOOLS), 'topRight');
     shell.addContent(
-        toolbarOf('Measure', 'vertical', MEASURE_TOOLS),
+        toolbarOf('Measure', orientation, MEASURE_TOOLS),
         'bottomLeft'
     );
     shell.addContent(
-        toolbarOf('Location', 'vertical', LOCATION_TOOLS),
-        'bottomRight'
-    );
-
-    return shell;
-};
-
-/**
- * A map shell (with no map) with a horizontal toolbar in each corner. The top
- * left one opens a panel per tool as well, below it: the `horizontal` class
- * only tells the page's CSS where to put them.
- */
-const horizontalShell = (): MapUIShell => {
-    const shell = new MapUIShell();
-    shell.classList.add('shell', 'horizontal');
-
-    shell.addContent(panelsToolbar(shell, 'Panels', 'horizontal'), 'topLeft');
-    shell.addContent(toolbarOf('View', 'horizontal', VIEW_TOOLS), 'topRight');
-    shell.addContent(
-        toolbarOf('Measure', 'horizontal', MEASURE_TOOLS),
-        'bottomLeft'
-    );
-    shell.addContent(
-        toolbarOf('Location', 'horizontal', LOCATION_TOOLS),
+        toolbarOf('Location', orientation, LOCATION_TOOLS),
         'bottomRight'
     );
 
@@ -167,7 +154,7 @@ const horizontalShell = (): MapUIShell => {
  * composer does with one: it opens a panel per tool. The toolbox (the next
  * section) packages this: a toolbar plus ONE panel that shows the active tool.
  */
-export const toolbarSection: ExampleSection = {
+const toolbarSection: ExampleSection = {
     id: 'toolbar',
     title: 'Toolbar',
     sourcePath: 'src/ui/toolbar/toolbar.ts',
@@ -178,13 +165,15 @@ export const toolbarSection: ExampleSection = {
             pair(
                 captioned(
                     'Vertical toolbars. The top left one opens a panel per tool, beside it.',
-                    verticalShell()
+                    shellOf('vertical')
                 ),
                 captioned(
                     'Horizontal toolbars. The top left one opens a panel per tool, below it.',
-                    horizontalShell()
+                    shellOf('horizontal')
                 )
             )
         );
     },
 };
+
+export { toolbarSection };

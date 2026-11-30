@@ -10,7 +10,7 @@ import { sizes } from './sizes';
  * wires each one, the toolbox keeps the panel and places it beside the toolbar.
  * The first example is in `map-tools.ts`, the second in `sizes.ts`.
  */
-export const toolboxSection: ExampleSection = {
+const toolboxSection: ExampleSection = {
     id: 'toolbox',
     title: 'Toolbox',
     sourcePath: 'src/ui/toolbox/toolbox.ts',
@@ -25,3 +25,5 @@ export const toolboxSection: ExampleSection = {
         );
     },
 };
+
+export { toolboxSection };

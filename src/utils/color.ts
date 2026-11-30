@@ -1,8 +1,7 @@
+import { clamp } from './core';
+
 /** `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`; the `#` is optional. */
 const HEX_COLOR = /^#?(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(Math.max(value, min), max);
 
 /**
  * Converts a hexadecimal colour to an RGBA string.
@@ -16,7 +15,7 @@ const clamp = (value: number, min: number, max: number): number =>
  * @returns The colour formatted as rgba.
  * @throws {TypeError} If `hex` is not a valid hexadecimal colour.
  */
-function hexToRgba(hex: string, alpha?: number): string {
+const hexToRgba = (hex: string, alpha?: number): string => {
     if (!HEX_COLOR.test(hex)) {
         throw new TypeError(`Invalid hex colour: "${hex}"`);
     }
@@ -36,6 +35,6 @@ function hexToRgba(hex: string, alpha?: number): string {
 
     // Three decimals are enough for a byte of opacity (1/255 ≈ 0.004).
     return `rgba(${red}, ${green}, ${blue}, ${Math.round(opacity * 1000) / 1000})`;
-}
+};
 
 export { hexToRgba };

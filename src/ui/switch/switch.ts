@@ -2,6 +2,7 @@ import './switch.css';
 import * as SwitchConstants from './switch.constants';
 import type { SwitchElements, SwitchLabelPosition } from './switch.types';
 import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { syncAccessibleName } from '@/utils/dom';
 
 const css = SwitchConstants.CSS_CLASSES;
@@ -20,13 +21,14 @@ const css = SwitchConstants.CSS_CLASSES;
  * then a default label.
  */
 class Switch extends WebComponent<SwitchElements> {
-    static readonly tagName = SwitchConstants.tagName;
-    static readonly rootClass = css.root;
+    static readonly tagName: string = SwitchConstants.tagName;
+    static readonly rootClass: RootClasses = css.root;
 
     static get observedAttributes(): string[] {
         return [...SwitchConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** The label of the switch. */
     get text(): string {
         return this.getAttribute('text') ?? '';
     }
@@ -35,7 +37,10 @@ class Switch extends WebComponent<SwitchElements> {
         this.setAttribute('text', value);
     }
 
-    // Not observed: label-position is styled entirely by a CSS attribute selector.
+    /**
+     * Where the label is in relation to the track. Not observed: it is styled
+     * entirely by a CSS attribute selector.
+     */
     get labelPosition(): SwitchLabelPosition {
         return this.getAttribute('label-position') === 'start'
             ? 'start'
@@ -46,6 +51,7 @@ class Switch extends WebComponent<SwitchElements> {
         this.setAttribute('label-position', value);
     }
 
+    /** Whether the switch is on. */
     get checked(): boolean {
         return this.hasAttribute('checked');
     }
@@ -54,6 +60,7 @@ class Switch extends WebComponent<SwitchElements> {
         this.toggleAttribute('checked', value);
     }
 
+    /** Whether the switch cannot be used. */
     get disabled(): boolean {
         return this.hasAttribute('disabled');
     }
@@ -71,13 +78,16 @@ class Switch extends WebComponent<SwitchElements> {
         control.disabled = this.disabled;
         label.textContent = this.text;
         this.#syncAccessibleName();
-        control.addEventListener('change', () => {
-            this.checked = control.checked;
-        });
+        control.addEventListener('change', this.#onChange);
     }
 
-    attributeChangedCallback(name: string): void {
-        if (!this.rendered) return;
+    /** Synchronizes changes to observed host attributes with the inner input. */
+    attributeChangedCallback(
+        name: string,
+        oldValue: string | null,
+        newValue: string | null
+    ): void {
+        if (oldValue === newValue || !this.rendered) return;
 
         switch (name) {
             case 'text':
@@ -131,6 +141,11 @@ class Switch extends WebComponent<SwitchElements> {
             SwitchConstants.DEFAULT_LABEL
         );
     }
+
+    /** The user flipped the input: the state is the attribute. */
+    #onChange = (): void => {
+        this.checked = this.elems.control.checked;
+    };
 }
 
 /** Registers the switch as a custom element. */

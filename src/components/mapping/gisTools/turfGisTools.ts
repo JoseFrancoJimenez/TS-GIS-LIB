@@ -9,17 +9,16 @@ import type {
     GisTools,
     PolygonFeature,
     PolygonGeometry,
-} from './gisTools.ts';
+} from './gisTools';
 
-function isPolygonGeometry(
+const isPolygonGeometry = (
     geometry: Geometry | null | undefined
-): geometry is PolygonGeometry {
-    return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon';
-}
+): geometry is PolygonGeometry =>
+    geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon';
 
-function toPolygonFeature(
+const toPolygonFeature = (
     feature: Feature<Geometry, FeatureProperties> | null | undefined
-): PolygonFeature | null {
+): PolygonFeature | null => {
     if (!feature || !isPolygonGeometry(feature.geometry)) {
         return null;
     }
@@ -30,7 +29,7 @@ function toPolygonFeature(
         properties: feature.properties ?? {},
         geometry: feature.geometry,
     };
-}
+};
 
 class TurfGisTools implements GisTools {
     /** Turf-backed GisTools implementation used by the coverage circles analysis. */

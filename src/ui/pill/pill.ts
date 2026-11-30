@@ -114,10 +114,11 @@ class Pill extends WebComponent<PillElements> {
         this.#syncLabels();
         this.#syncAria();
 
-        collapse.addEventListener('click', () => (this.expanded = false));
-        pill.addEventListener('click', () => (this.expanded = true));
+        collapse.addEventListener('click', this.#onCollapseClick);
+        pill.addEventListener('click', this.#onPillClick);
     }
 
+    /** Announces the state the attributes change to, and syncs the texts. */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -173,13 +174,13 @@ class Pill extends WebComponent<PillElements> {
         // The text names the pill unless the page gives it another name.
         const pillName =
             this.expandLabel ||
-            (this.text ? '' : PillConstants.DEFAULT_EXPAND_LABEL);
+            (this.text ? '' : PillConstants.DEFAULTS.expandLabel);
         if (pillName) pill.setAttribute('aria-label', pillName);
         else pill.removeAttribute('aria-label');
 
         collapse.setAttribute(
             'aria-label',
-            this.collapseLabel || PillConstants.DEFAULT_COLLAPSE_LABEL
+            this.collapseLabel || PillConstants.DEFAULTS.collapseLabel
         );
     }
 
@@ -204,6 +205,14 @@ class Pill extends WebComponent<PillElements> {
         if (!expanded && content.contains(activeElement)) pill.focus();
         else if (expanded && pill.contains(activeElement)) collapse.focus();
     }
+
+    #onCollapseClick = (): void => {
+        this.expanded = false;
+    };
+
+    #onPillClick = (): void => {
+        this.expanded = true;
+    };
 }
 
 /** Registers the pill as a custom element. */

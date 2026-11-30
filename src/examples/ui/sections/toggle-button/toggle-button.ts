@@ -1,9 +1,9 @@
 import '../../shared/layout.css';
 import '../../shared/demo-icons.css';
-import { ToggleButton } from '@/ui/buttons';
 import type { ExampleSection } from '../section.types';
+import { ToggleButton } from '@/ui/buttons';
 
-export const toggleButtonSection: ExampleSection = {
+const toggleButtonSection: ExampleSection = {
     id: 'toggle-button',
     title: 'Toggle button',
     sourcePath: 'src/ui/buttons/toggle/toggle-button.ts',
@@ -45,3 +45,5 @@ export const toggleButtonSection: ExampleSection = {
         container.append(row);
     },
 };
+
+export { toggleButtonSection };

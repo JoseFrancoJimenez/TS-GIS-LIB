@@ -5,7 +5,7 @@ import type { Toolbox, ToolboxTool } from '@/ui/toolbox';
  * A tool that opens the panel of a toolbox. Its button is a toggle, which the
  * toolbox does not touch: see `pressActiveTool()`.
  */
-export const panelTool = (
+const panelTool = (
     id: string,
     title: string,
     icon: string,
@@ -20,11 +20,7 @@ export const panelTool = (
 /**
  * A tool that opens nothing. Whoever builds it listens to its `button`.
  */
-export const actionTool = (
-    id: string,
-    title: string,
-    icon: string
-): ToolboxTool => {
+const actionTool = (id: string, title: string, icon: string): ToolboxTool => {
     const button = new Button();
     button.title = title;
     button.icon = icon;
@@ -37,10 +33,7 @@ export const actionTool = (
  * the others by following `toolchange`. (A toggle flips itself when it is
  * clicked; this keeps it right when the tool is closed some other way.)
  */
-export const pressActiveTool = (
-    toolbox: Toolbox,
-    tools: ToolboxTool[]
-): void => {
+const pressActiveTool = (toolbox: Toolbox, tools: ToolboxTool[]): void => {
     toolbox.addEventListener('toolchange', () => {
         for (const { id, button, content } of tools) {
             if (content) {
@@ -49,3 +42,5 @@ export const pressActiveTool = (
         }
     });
 };
+
+export { panelTool, actionTool, pressActiveTool };

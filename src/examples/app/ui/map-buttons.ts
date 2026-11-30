@@ -1,4 +1,4 @@
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import { Button } from '@/ui/buttons';
 import { HomeButton } from '@/widgets/homeButton';
 

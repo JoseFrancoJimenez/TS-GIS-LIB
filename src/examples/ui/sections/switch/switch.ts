@@ -1,8 +1,8 @@
 import '../../shared/layout.css';
-import { Switch } from '@/ui/switch';
 import type { ExampleSection } from '../section.types';
+import { Switch } from '@/ui/switch';
 
-export const switchSection: ExampleSection = {
+const switchSection: ExampleSection = {
     id: 'switch',
     title: 'Switch',
     sourcePath: 'src/ui/switch/switch.ts',
@@ -34,3 +34,5 @@ export const switchSection: ExampleSection = {
         container.append(states);
     },
 };
+
+export { switchSection };

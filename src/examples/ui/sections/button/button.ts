@@ -1,9 +1,9 @@
 import '../../shared/layout.css';
 import '../../shared/demo-icons.css';
-import { Button } from '@/ui/buttons';
 import type { ExampleSection } from '../section.types';
+import { Button } from '@/ui/buttons';
 
-export const buttonSection: ExampleSection = {
+const buttonSection: ExampleSection = {
     id: 'button',
     title: 'Button',
     sourcePath: 'src/ui/buttons/base/button.ts',
@@ -54,3 +54,5 @@ export const buttonSection: ExampleSection = {
         container.append(row);
     },
 };
+
+export { buttonSection };

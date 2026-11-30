@@ -8,4 +8,7 @@ const OBSERVED_ATTRIBUTES = [
     'pressed',
 ] as const;
 
-export { tagName, OBSERVED_ATTRIBUTES };
+/** Name of the event dispatched when the user flips the button. */
+const CHANGE_EVENT = 'change';
+
+export { tagName, OBSERVED_ATTRIBUTES, CHANGE_EVENT };

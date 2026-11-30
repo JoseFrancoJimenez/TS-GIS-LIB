@@ -1,17 +1,54 @@
 import './event-log.css';
+import type { ExampleSection } from '../section.types';
 import { ToggleButton } from '@/ui/buttons';
-import { DragButton } from '@/widgets/dragButton';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
 import type { Switch } from '@/ui/switch';
 import type { ToolChangeDetail } from '@/ui/toolbox';
-import type { ExampleSection } from '../section.types';
+import { DragButton } from '@/widgets/dragButton';
+
+/** The name of a button or switch: its text, or its title when it only has an icon. */
+const nameOf = (element: HTMLElement): string =>
+    element.getAttribute('text') || element.title;
+
+/**
+ * What a `change` that reached the document says, or `null` when it says
+ * nothing: it comes from a switch, a toggle or a drag button.
+ */
+const describeChange = (event: Event): string | null => {
+    const target = event.target;
+
+    // The switch's change comes from its inner input, so look for the host.
+    const switchHost =
+        target instanceof Element
+            ? target.closest<Switch>('switch-component')
+            : null;
+
+    if (switchHost) {
+        return `switch "${nameOf(switchHost)}": checked=${switchHost.checked}`;
+    }
+
+    if (target instanceof ToggleButton) {
+        // A tool of a toolbox is a toggle that the toolbox's click opens: its
+        // `toolchange` already says it.
+        if (target.closest('toolbox-component > toolbar-component'))
+            return null;
+        return `toggle "${nameOf(target)}": pressed=${target.pressed}`;
+    }
+
+    if (target instanceof DragButton && event instanceof CustomEvent) {
+        const { left, top } = event.detail;
+        return `drag "${nameOf(target)}": left=${left}, top=${top}`;
+    }
+
+    return null;
+};
 
 /**
  * Writes down the events the other sections dispatch. It listens on the
  * document, so the sections do not know it exists.
  */
-export const eventLogSection: ExampleSection = {
+const eventLogSection: ExampleSection = {
     id: 'event-log',
     title: 'Events',
     render(container, signal) {
@@ -55,49 +92,17 @@ export const eventLogSection: ExampleSection = {
             { signal }
         );
 
-        // The name of a button or switch: its text, or its title when it only
-        // has an icon.
-        const nameOf = (element: HTMLElement): string =>
-            element.getAttribute('text') || element.title;
-
         // One delegated listener: `change` bubbles from every toggle, drag
         // button and switch.
         document.addEventListener(
             'change',
             (event) => {
-                const target = event.target;
-
-                // The switch's change comes from its inner input, so look for
-                // the host.
-                const switchHost =
-                    target instanceof Element
-                        ? target.closest<Switch>('switch-component')
-                        : null;
-
-                if (switchHost) {
-                    write(
-                        `switch "${nameOf(switchHost)}": checked=${switchHost.checked}`
-                    );
-                } else if (target instanceof ToggleButton) {
-                    // A tool of a toolbox is a toggle that the toolbox's click
-                    // opens: its `toolchange`, above, already says it.
-                    if (
-                        target.closest('toolbox-component > toolbar-component')
-                    ) {
-                        return;
-                    }
-                    write(
-                        `toggle "${nameOf(target)}": pressed=${target.pressed}`
-                    );
-                } else if (
-                    target instanceof DragButton &&
-                    event instanceof CustomEvent
-                ) {
-                    const { left, top } = event.detail;
-                    write(`drag "${nameOf(target)}": left=${left}, top=${top}`);
-                }
+                const message = describeChange(event);
+                if (message) write(message);
             },
             { signal }
         );
     },
 };
+
+export { eventLogSection };

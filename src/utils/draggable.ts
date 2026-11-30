@@ -1,3 +1,5 @@
+import { clamp } from './core';
+
 /** Elements inside the handle that keep their own pointer behavior. */
 const INTERACTIVE = 'button, a, input, textarea, select, [role="button"]';
 
@@ -5,12 +7,12 @@ const INTERACTIVE = 'button, a, input, textarea, select, [role="button"]';
 const CLICK_THRESHOLD = 3;
 
 /** Where an element's box is in the viewport. */
-export interface Position {
+interface Position {
     left: number;
     top: number;
 }
 
-export interface DraggableOptions {
+interface DraggableOptions {
     /** What the user grabs. Defaults to the dragged element itself. */
     handle?: HTMLElement;
     /** Element the dragged element must stay inside. Defaults to the viewport. */
@@ -23,7 +25,7 @@ export interface DraggableOptions {
     onEnd?: (position: Position) => void;
 }
 
-export interface Draggable {
+interface Draggable {
     /**
      * Moves the element by the given distance, inside the boundary, and
      * returns its new position. Does nothing (returns `null`) during a drag.
@@ -69,9 +71,6 @@ interface Drag {
     moved: boolean;
     frame: number | null;
 }
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(Math.max(value, min), max);
 
 /**
  * How far an element has been moved, read from its `translate` (in px) so that
@@ -359,9 +358,10 @@ class ElementDragger implements Draggable {
  * To put the element back where its layout places it, clear its `translate`
  * (`el.style.translate = ''`): that is the whole offset.
  */
-export function makeDraggable(
+const makeDraggable = (
     el: HTMLElement,
     options: DraggableOptions = {}
-): Draggable {
-    return new ElementDragger(el, options);
-}
+): Draggable => new ElementDragger(el, options);
+
+export { makeDraggable };
+export type { Position, DraggableOptions, Draggable };

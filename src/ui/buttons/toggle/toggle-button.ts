@@ -15,6 +15,7 @@ class ToggleButton extends Button {
         return [...ToggleButtonConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** Whether the button is on. */
     get pressed(): boolean {
         return this.hasAttribute('pressed');
     }
@@ -23,12 +24,14 @@ class ToggleButton extends Button {
         this.toggleAttribute('pressed', value);
     }
 
+    /** Shows the state, and flips it on each click. */
     afterRender(): void {
         super.afterRender();
         this.#syncPressed();
         this.addEventListener('click', this.#onClick);
     }
 
+    /** Also mirrors `pressed` to the inner button. */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -42,7 +45,9 @@ class ToggleButton extends Button {
         if (this.disabled) return;
 
         this.pressed = !this.pressed;
-        this.dispatchEvent(new Event('change', { bubbles: true }));
+        this.dispatchEvent(
+            new Event(ToggleButtonConstants.CHANGE_EVENT, { bubbles: true })
+        );
     };
 
     #syncPressed(): void {

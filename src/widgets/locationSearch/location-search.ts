@@ -55,37 +55,41 @@ class LocationSearch extends Typeahead<GeoName> {
         this.source = createGeoNamesSource(service);
     }
 
-    get minLength(): number {
+    /** How many characters it takes to search: 3 unless the page sets another. */
+    override get minLength(): number {
         return this.hasAttribute('min-length')
             ? super.minLength
             : DEFAULTS.minLength;
     }
 
-    set minLength(value: number) {
+    override set minLength(value: number) {
         super.minLength = value;
     }
 
-    get label(): string {
+    /** Accessible name of the field. */
+    override get label(): string {
         return this.getAttribute('label') ?? DEFAULTS.label;
     }
 
-    set label(value: string) {
+    override set label(value: string) {
         super.label = value;
     }
 
-    get placeholder(): string {
+    /** What the field shows with no text. */
+    override get placeholder(): string {
         return this.getAttribute('placeholder') ?? DEFAULTS.placeholder;
     }
 
-    set placeholder(value: string) {
+    override set placeholder(value: string) {
         super.placeholder = value;
     }
 
-    get errorText(): string {
+    /** What the list says when the search failed. */
+    override get errorText(): string {
         return this.getAttribute('error-text') ?? DEFAULTS.errorText;
     }
 
-    set errorText(value: string) {
+    override set errorText(value: string) {
         super.errorText = value;
     }
 }

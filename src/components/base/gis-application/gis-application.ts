@@ -2,7 +2,7 @@ import './gis-application.css';
 import * as AppConstants from './gis-application.constants';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping/map.types';
 
 const css = AppConstants.CSS_CLASSES;
 
@@ -87,11 +87,11 @@ type AppWidgetsRecord = Record<string, HTMLElement>;
 class GISApplication<
     W extends AppWidgetsRecord = AppWidgetsRecord,
 > extends WebComponent {
-    #map: LibMap | null = null;
-    #widgets: W | null = null;
-
     static readonly tagName: string = AppConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
+
+    #map: LibMap | null = null;
+    #widgets: W | null = null;
 
     /**
      * Map of named elements flagged with `data-app-widget`, populated by `render()`.
@@ -118,7 +118,8 @@ class GISApplication<
         this.#widgets = widgets as W;
     }
 
-    refreshElems(): void {
+    /** Also forgets `widgets`, which are derived from the elements. */
+    override refreshElems(): void {
         super.refreshElems();
         this.#widgets = null;
     }
@@ -162,7 +163,7 @@ class GISApplication<
      *
      * @param map - The LibMap instance to display
      */
-    initialize(map: LibMap) {
+    initialize(map: LibMap): void {
         const host = this.mapHost();
         this.#map?.unmount();
         this.#map = map;
@@ -175,7 +176,7 @@ class GISApplication<
      *
      * @returns HTML string
      */
-    html() {
+    html(): string {
         return `
                 <div class='${css.content}'>
                  <div class='${css.map}' data-elem="map-container"></div>

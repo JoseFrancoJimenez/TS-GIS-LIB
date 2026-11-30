@@ -134,6 +134,7 @@ abstract class Combobox<
         this.setAttribute('label', value);
     }
 
+    /** Whether the field cannot be used. */
     get disabled(): boolean {
         return this.hasAttribute('disabled');
     }

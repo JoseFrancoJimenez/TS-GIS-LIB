@@ -71,7 +71,7 @@ Run from the repo root (`c:\dev\TS-GIS-LIB`).
 | Dev server | `BROWSER=none npx vite --port 5180 --strictPort` → `/ui/` (component examples), `/app/index.html` (app example) |
 | Stop the dev server (PowerShell) | `Get-NetTCPConnection -LocalPort 5180 -State Listen \| Stop-Process` |
 | Build | `npx vite build` |
-| Tests (**ask first**) | `npx vitest run [file]` — 852 tests in 31 files at the last full run (2026-11-30, before the tests of `configure`), all passing |
+| Tests (**ask first**) | `npx vitest run [file]` — 868 tests in 33 files at the last full run (2026-11-30), all passing |
 
 Prettier has no config file: always pass the flags above, and **only on the
 files you changed** (never the whole tree: it would reformat untouched files).
@@ -131,9 +131,16 @@ foo/
   `customElements.define(Foo.tagName, Foo)` at the bottom of the file.
 - State that the user can set is exposed as properties backed by attributes
   (see `src/ui/switch/switch.ts`, the smallest complete example).
-- Listeners use `this.abortSignal`; `cleanup()` runs in `disconnectedCallback`.
-- `src/ui/index.ts` re-exports each folder as a namespace
-  (`export * as Switch from './switch/index.ts'`).
+- A listener on one of the component's own elements needs no cleanup. One on
+  `document` or `window` uses an `AbortController` and its `signal`: the
+  component's `abortSignal` (`cleanup()` aborts it), or a short-lived one of its
+  own, as `Dropdown` and `Toc` do. Nothing uses `abortSignal` yet.
+- `src/ui/index.ts` and `src/widgets/index.ts` re-export each folder as a
+  namespace (`export * as Switch from './switch/index.ts'`); `src/index.ts`
+  re-exports both, the base classes (`@/components`), `ToolbarBuilder` and
+  `Mapping` (`src/components/mapping/index.ts`). Do not add the toolbar builder
+  or the map to `src/components/index.ts`: the components import it, and it
+  would make a cycle.
 - Tests: `src/tests/<area>/<kebab-name>.test.ts`, header
   `// @vitest-environment jsdom`. jsdom has **no layout**: tests that need
   geometry stub `getBoundingClientRect`.
@@ -141,6 +148,47 @@ foo/
   `.css`), registered in `sections/index.ts`, with `sourcePath` pointing at the
   component's main file.
 - Widgets (`src/widgets/<name>/`) follow the same folder shape.
+
+### The style, taken from all the code (2026-11-30)
+
+The same thing is written the same way everywhere. When you write something
+new, copy it; when you see something that differs, it is a bug of style.
+
+- **Order inside a component class**: `static readonly tagName: string`,
+  `static readonly rootClass: RootClasses`, `static get observedAttributes()`,
+  private fields, accessors, public methods, the hooks (`afterRender`,
+  `attributeChangedCallback`, `html`), private helpers, and at the end of the
+  file the `customElements.define` and `export { Foo }`.
+- **Accessors**: a `get`/`set` pair backed by an attribute, each with a one-line
+  `/** */` doc. The hooks have one too.
+- **Names of private members**: `#syncX` puts a state in the DOM, `#buildX`
+  makes elements, `#onX` is a handler written as an arrow field (one that needs
+  the id of what it was made for is a lambda that calls a method), `#dispatchXChange`
+  dispatches an event. `emit` is only for `Evented`.
+- **Events**: a constant for each name in `foo.constants.ts` (`X_EVENT`) and a
+  `...Detail` type in `foo.types.ts`; dispatched with
+  `new CustomEvent<Detail>(X_EVENT, { detail, bubbles: true })`. The names of the
+  events of another component (`ITEM_SELECT_EVENT`) come from its `index.ts`.
+- **Defaults**: `DEFAULT_LABEL` when there is one, a `DEFAULTS` object when there
+  are several; `WARNINGS` is an object `as const` of typed functions.
+- **`override`** goes on a member that changes what a base class implements
+  (`addContent`, `syncAttributes`, an accessor), not on the hooks that every
+  component writes (`afterRender`, `attributeChangedCallback`, `html`,
+  `connectedCallback`, `disconnectedCallback`).
+- **Imports**: relative ones first, then `@/`; from the folder's `index.ts`
+  (`@/ui/panel`, not `@/ui/panel/panel`); without the `.ts` extension. Only the
+  `index.ts` barrels use it.
+- **Functions outside a class** are constants (`const f = (...): T => ...`) with
+  the export at the end of the file (`export { f }`, `export type { T }`), and a
+  `/** */` doc, never `/* */`.
+- **The examples follow the same style**, plus: the alias imports are sorted by
+  path; a section of `src/examples/ui` is a `const xSection: ExampleSection`
+  whose `render()` only composes, and each example is a function that returns its
+  element (`knownSelect()`, `layersSelect()`...); what several examples share is
+  in `shared/` (`captioned`, `pair`, `single`). The sections set properties one by
+  one (no `configure()`: they show the API), and listen with the name of the event
+  as a string (the API they show). The app (`src/examples/app`) is plumbing: it
+  may use `configure()`.
 
 Cleanest references to copy from: `switch`, `pill`, `loadingIndicator`
 (small); `nestedList` + `toc` (pure logic split into `.tree.ts` / `.drop.ts`
@@ -220,9 +268,44 @@ after each step, not all at once):
 4. **`Select` and `Typeahead` share a base**, the abstract `Combobox` in
    `src/ui/combobox/` (605 lines of code before, 536 after). `Typeahead` does
    not extend `Select` on purpose: a select knows its items and keeps the value
-   among them, a typeahead does not. `Combobox` is not in the `src/ui/index.ts`
-   barrel.
+   among them, a typeahead does not.
 5. **`configure()`**, see "Task 5" below.
+6. **A second pass over ALL the code** (the first one had not read the whole
+   library), to get one style: see "The style, taken from all the code" in
+   section 5. Done in `ui`, `widgets`, `components` (base, toolbar builder and
+   mapping) and `utils`: the statics typed everywhere, `Switch`'s
+   `attributeChangedCallback` with the guard of the others, named `#onX` handlers
+   in `Panel`, `Pill`, `Popup`, `Switch` and `Select`, constants for the `change`
+   events and the `Dropdown` ones, docs on every accessor and hook, `DEFAULTS` in
+   `Pill`, typed `WARNINGS`, imports through the `index.ts`, `.ts` removed from the
+   map imports, module-level functions as constants with the export at the end,
+   `/* */` turned into `/** */`, and the stale names (`AppMap`, `openlayers.ts`)
+   out. In the map code: `OlLibMap`'s constructor split in `#createView` and
+   `#forwardTrackerEvents`, `LayerStateTracker.track` in `#onLoadStart`, the
+   flatten-and-split code that `unionGeometries` and `group` wrote twice is
+   `splitPolygonal`, and `toGeoJson` was a copy of another function. The `clamp`
+   that `color.ts` and `draggable.ts` wrote twice is in `utils/core.ts`.
+7. **Full indexes**: `src/widgets/index.ts` and `src/components/mapping/index.ts`
+   (new), `Combobox` in `src/ui/index.ts`, and `src/index.ts` with everything.
+   `src/tests/index.test.ts` checks it.
+8. **Checked in a browser** (Chrome, the dev server, before and after): the box of
+   every element of every section of `/ui/` is the same, except `NestedList` and
+   `Toc`, and there the group row is the same size (the button has no border), the
+   leaves line up with the labels as before, and the colors of the button at rest
+   and under the pointer match. Select and Typeahead open, pick with the mouse and
+   the keyboard, and the Toc's group button expands and collapses by click and Enter.
+9. **The examples, with the same pass** (`src/examples`, all of it read): imports
+   in the library's order and through the `index.ts` (`@/components/mapping`,
+   `@/ui/mapShell`), exports at the end, typed statics and `override` in the two
+   application classes, docs on their hooks, `configure()` in the app's plumbing
+   (`info-panel.ts`), the `ReturnType<typeof createSearch>` that was just
+   `LocationSearch`, the CSS rule of the app that was written twice, and the
+   sections: `shared/pair.ts` has `single` (the "flip" row that three sections
+   wrote), the `render()` of `select`, `typeahead`, `dropdown`, `nested-list`,
+   `toc`, `pill` and `loading-indicator` is split in one function per example
+   (the text of each was moved, not rewritten), the toolbar section has one
+   `shellOf(orientation)` instead of two copies, `event-log` has `describeChange`,
+   `drag-button` has `slotWith`.
 
 **Left alone on purpose** (the user decided, or it is not worth it; do not redo):
 the utils that nothing uses yet (`buildGradient`, `downloadBlob`,
@@ -233,11 +316,6 @@ the utils that nothing uses yet (`buildGradient`, `downloadBlob`,
 (no component uses them, but widgets that listen on `document` or `window` will),
 no helper to dispatch events, the guards of `Panel`, `Pill` and `Popup`
 (they announce their state before rendering) and the `slot` read of `Popup`.
-
-**Not checked in a browser**: the group row of the `NestedList` and the `Toc`
-(about 2px taller, and a leaf lines up with `calc(1.1em + 1px)` because of the
-button's border). Look at the NestedList and Toc sections of `/ui/` before
-calling it finished.
 
 **The "Observations" list at the end of this section** was written before all
 this: its file sizes are out of date, and the rest (barrels, naming, the empty

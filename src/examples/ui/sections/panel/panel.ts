@@ -1,8 +1,8 @@
 import '../../shared/layout.css';
 import '../../shared/stage.css';
+import type { ExampleSection } from '../section.types';
 import { Button } from '@/ui/buttons';
 import { Panel } from '@/ui/panel';
-import type { ExampleSection } from '../section.types';
 
 const PANELS = [
     { label: 'Layers', items: ['Roads', 'Rivers', 'Buildings'] },
@@ -24,7 +24,7 @@ const list = (items: string[]): HTMLElement => {
 };
 
 /** Two panels, each opened by a button. Opening one closes the other. */
-export const panelSection: ExampleSection = {
+const panelSection: ExampleSection = {
     id: 'panel',
     title: 'Panel',
     sourcePath: 'src/ui/panel/panel.ts',
@@ -63,3 +63,5 @@ export const panelSection: ExampleSection = {
         });
     },
 };
+
+export { panelSection };

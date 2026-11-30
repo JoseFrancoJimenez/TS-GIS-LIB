@@ -1,5 +1,5 @@
+import type { MapUIShell } from '@/ui/mapShell';
 import { Popup } from '@/ui/popup';
-import type { MapUIShell } from '@/ui/mapShell/map-shell';
 import { DragButton } from '@/widgets/dragButton';
 
 interface ClickPopup {
