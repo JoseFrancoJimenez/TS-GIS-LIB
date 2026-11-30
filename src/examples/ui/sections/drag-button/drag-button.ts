@@ -5,12 +5,15 @@ import type { RootClasses } from '@/components';
 import { DragButton } from '@/widgets/dragButton';
 
 /**
- * Drag buttons, each in a card that it moves inside a slot. The second one is
- * disabled.
+ * Drag buttons, each in a card that it moves inside a dashed area. The second
+ * one is disabled.
  */
 class DragButtonExample extends WebComponent {
     static readonly tagName: string = 'drag-button-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'drag-button-example',
+    ];
     static readonly title: string = 'Drag button';
     static readonly sourcePath: string =
         'src/widgets/dragButton/drag-button.ts';
@@ -22,18 +25,18 @@ class DragButtonExample extends WebComponent {
 
         return `
             <div class="row row-start">
-                <div class="slot">
+                <div class="drag-area">
                     <div class="card">
                         <!-- A drag button has no default icon or title: give it
                              both. It moves its parent (here, the card) and keeps
-                             it inside the parent's own parent (here, the slot).
+                             it inside the parent's own parent (here, the area).
                              Every move ends with a \`change\` event. -->
                         <${handle} icon="fa-solid fa-grip-vertical" title="Move"></${handle}>
                         Drag me
                     </div>
                 </div>
 
-                <div class="slot">
+                <div class="drag-area">
                     <div class="card">
                         <!-- Disabled: it does not move anything. -->
                         <${handle} icon="fa-solid fa-grip-vertical" title="Move (disabled)" disabled></${handle}>

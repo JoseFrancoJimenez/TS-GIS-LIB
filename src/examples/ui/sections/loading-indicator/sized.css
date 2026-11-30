@@ -1,0 +1,4 @@
+/* A bigger card: the indicator is a square this big. */
+.loading-indicator-sized-example .loading-indicator-component {
+    --loading-indicator-size: 10rem;
+}

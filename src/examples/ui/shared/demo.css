@@ -1,0 +1,15 @@
+/* A block of an example that has more than the component: its controls and the
+   lines under it that say what the component told the page. */
+.demo > * + * {
+    margin-top: 0.5rem;
+}
+
+.demo > small {
+    display: block;
+    color: #667;
+}
+
+/* What an example draws after the name of an item: its kind, its country. */
+.demo-detail {
+    opacity: 0.7;
+}

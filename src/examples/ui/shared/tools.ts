@@ -34,13 +34,15 @@ const actionTool = (id: string, title: string, icon: string): ToolboxTool => {
  * clicked; this keeps it right when the tool is closed some other way.)
  */
 const pressActiveTool = (toolbox: Toolbox, tools: ToolboxTool[]): void => {
-    toolbox.addEventListener('toolchange', () => {
+    const onToolChange = (): void => {
         for (const { id, button, content } of tools) {
             if (content) {
                 (button as ToggleButton).pressed = id === toolbox.active;
             }
         }
-    });
+    };
+
+    toolbox.addEventListener('toolchange', onToolChange);
 };
 
 export { panelTool, actionTool, pressActiveTool };

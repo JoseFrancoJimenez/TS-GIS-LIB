@@ -1,19 +1,18 @@
-import { ButtonExample } from './button/button';
-import { DragButtonExample } from './drag-button/drag-button';
-import { DropdownExample } from './dropdown/dropdown';
-import { EventLogExample } from './event-log/event-log';
-import { LoadingIndicatorExample } from './loading-indicator/loading-indicator';
-import { NestedListExample } from './nested-list/nested-list';
-import { PanelExample } from './panel/panel';
-import { PillExample } from './pill/pill';
-import { PopupExample } from './popup/popup';
-import { SelectExample } from './select/select';
-import { SwitchExample } from './switch/switch';
-import { TocExample } from './toc/toc';
-import { ToggleButtonExample } from './toggle-button/toggle-button';
-import { ToolbarExample } from './toolbar/toolbar';
-import { ToolboxExample } from './toolbox/toolbox';
-import { TypeaheadExample } from './typeahead/typeahead';
+import { ButtonExample } from './button';
+import { DragButtonExample } from './drag-button';
+import { EventLogExample } from './event-log';
+import { LoadingIndicatorExample } from './loading-indicator';
+import { NestedListExample } from './nested-list';
+import { PanelExample } from './panel';
+import { PillExample } from './pill';
+import { PopupExample } from './popup';
+import { SelectExample } from './select';
+import { SwitchExample } from './switch';
+import { TocExample } from './toc';
+import { ToggleButtonExample } from './toggle-button';
+import { ToolbarExample } from './toolbar';
+import { ToolboxExample } from './toolbox';
+import { TypeaheadExample } from './typeahead';
 import type { ExampleComponent } from './section.types';
 
 /**
@@ -30,7 +29,6 @@ const SECTIONS: ExampleComponent[] = [
     PillExample,
     LoadingIndicatorExample,
     PopupExample,
-    DropdownExample,
     SelectExample,
     TypeaheadExample,
     NestedListExample,

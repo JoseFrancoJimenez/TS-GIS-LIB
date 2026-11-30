@@ -1,5 +1,6 @@
 import '../../shared/layout.css';
 import '../../shared/stage.css';
+import './panel.css';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -20,7 +21,7 @@ interface PanelExampleElements extends ElemsRecord {
  */
 class PanelExample extends WebComponent<PanelExampleElements> {
     static readonly tagName: string = 'panel-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = ['ui-example', 'panel-example'];
     static readonly title: string = 'Panel';
     static readonly sourcePath: string = 'src/ui/panel/panel.ts';
     static readonly description: string =
@@ -28,11 +29,10 @@ class PanelExample extends WebComponent<PanelExampleElements> {
 
     /** Each button opens its panel, and the stage hears when one opens. */
     afterRender(): void {
-        const { layersButton, legendButton, stage, layers, legend } =
-            this.elems;
+        const { layersButton, legendButton, stage } = this.elems;
 
-        layersButton.addEventListener('click', () => layers.toggle());
-        legendButton.addEventListener('click', () => legend.toggle());
+        layersButton.addEventListener('click', this.#onLayersClick);
+        legendButton.addEventListener('click', this.#onLegendClick);
 
         // Whoever manages the panels decides how they relate to each other.
         stage.addEventListener('openchange', this.#onOpenChange);
@@ -50,16 +50,16 @@ class PanelExample extends WebComponent<PanelExampleElements> {
 
             <div class="stage" data-elem="stage">
                 <!-- The panel that starts open has the \`open\` attribute. -->
-                <${panel} label="Layers" open style="--panel-width: 14rem" data-elem="layers">
-                    <ul style="margin: 0; padding-left: 1.25rem">
+                <${panel} label="Layers" open data-elem="layers">
+                    <ul>
                         <li>Roads</li>
                         <li>Rivers</li>
                         <li>Buildings</li>
                     </ul>
                 </${panel}>
 
-                <${panel} label="Legend" style="--panel-width: 14rem" data-elem="legend">
-                    <ul style="margin: 0; padding-left: 1.25rem">
+                <${panel} label="Legend" data-elem="legend">
+                    <ul>
                         <li>Primary</li>
                         <li>Secondary</li>
                         <li>Tertiary</li>
@@ -68,6 +68,14 @@ class PanelExample extends WebComponent<PanelExampleElements> {
             </div>
         `;
     }
+
+    #onLayersClick = (): void => {
+        this.elems.layers.toggle();
+    };
+
+    #onLegendClick = (): void => {
+        this.elems.legend.toggle();
+    };
 
     /** The panel that opened stays; the other one closes. */
     #onOpenChange = (event: Event): void => {

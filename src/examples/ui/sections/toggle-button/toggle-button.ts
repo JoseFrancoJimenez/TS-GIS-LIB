@@ -10,7 +10,10 @@ import { ToggleButton } from '@/ui/buttons';
  */
 class ToggleButtonExample extends WebComponent {
     static readonly tagName: string = 'toggle-button-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'toggle-button-example',
+    ];
     static readonly title: string = 'Toggle button';
     static readonly sourcePath: string =
         'src/ui/buttons/toggle/toggle-button.ts';

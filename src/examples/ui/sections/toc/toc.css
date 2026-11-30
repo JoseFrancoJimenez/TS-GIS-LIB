@@ -1,5 +1,4 @@
-/* What goes with a toc in each example: a box for it, the line under it that
-   says what the page heard, and what it read. */
+/* A box for a toc. The lines under it are `.demo` (shared/demo.css). */
 .toc-demo {
     max-width: 24rem;
     padding: 0.5rem 0.75rem;
@@ -7,15 +6,7 @@
     border-radius: 6px;
 }
 
-.toc-demo > * + * {
-    margin-top: 0.5rem;
-}
-
-.toc-demo > small {
-    display: block;
-    color: #667;
-}
-
+/* What the page read from the toc. */
 .toc-state {
     max-height: 12rem;
     margin: 0;

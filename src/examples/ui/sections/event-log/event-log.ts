@@ -56,7 +56,10 @@ interface EventLogExampleElements extends ElemsRecord {
  */
 class EventLogExample extends WebComponent<EventLogExampleElements> {
     static readonly tagName: string = 'event-log-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'event-log-example',
+    ];
     static readonly title: string = 'Events';
 
     /** Listens to the events of the other examples. */

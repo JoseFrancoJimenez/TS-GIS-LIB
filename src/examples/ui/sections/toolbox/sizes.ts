@@ -1,6 +1,13 @@
 import '../../shared/shell.css';
 import './sizes.css';
-import { panelTool, pressActiveTool } from '../../shared/tools';
+import { panelTool, pressActiveTool } from '../../shared';
+import {
+    FORM_OPTIONS,
+    LIST_LINES,
+    SHORT_TEXT,
+    SIZE_NOTES,
+    TABLE_ROWS,
+} from './sizes.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
@@ -10,9 +17,7 @@ import type { ToolboxTool } from '@/ui/toolbox';
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {
     const note = document.createElement('small');
-    note.style.display = 'block';
-    note.style.marginBottom = '0.5rem';
-    note.style.color = '#667';
+    note.className = 'size-note';
     note.textContent = size;
     return note;
 };
@@ -27,8 +32,7 @@ const paragraph = (text: string): HTMLElement => {
 /** A list of `count` lines. */
 const lines = (count: number): HTMLElement => {
     const list = document.createElement('ol');
-    list.style.margin = '0';
-    list.style.paddingLeft = '1.25rem';
+    list.className = 'size-lines';
     for (let index = 1; index <= count; index++) {
         const item = document.createElement('li');
         item.textContent = `Layer ${index}`;
@@ -40,8 +44,7 @@ const lines = (count: number): HTMLElement => {
 /** A table of `rows` rows with a few wide columns. */
 const table = (rows: number): HTMLElement => {
     const element = document.createElement('table');
-    element.style.borderCollapse = 'collapse';
-    element.style.width = '100%';
+    element.className = 'size-table';
     element.innerHTML = `<thead><tr><th>Name</th><th>Type</th><th>Features</th><th>Updated</th></tr></thead>`;
     const body = document.createElement('tbody');
     for (let index = 1; index <= rows; index++) {
@@ -53,22 +56,17 @@ const table = (rows: number): HTMLElement => {
     return element;
 };
 
-/** A block that is `height` tall, whatever it holds. */
-const block = (height: string): HTMLElement => {
+/** A block that is taller than any panel: see `.size-block` in `sizes.css`. */
+const block = (): HTMLElement => {
     const element = document.createElement('div');
-    element.style.height = height;
-    element.style.border = '1px dashed #99a';
-    element.style.borderRadius = '4px';
-    element.style.background =
-        'repeating-linear-gradient(#eef 0 1rem, #fff 1rem 2rem)';
+    element.className = 'size-block';
     return element;
 };
 
 /** The form: a few fields of different shapes. */
 const form = (): HTMLElement => {
     const element = document.createElement('div');
-    element.style.display = 'grid';
-    element.style.gap = '0.5rem';
+    element.className = 'size-form';
 
     const input = document.createElement('input');
     input.placeholder = 'A single line';
@@ -78,7 +76,7 @@ const form = (): HTMLElement => {
     textarea.placeholder = 'Some lines';
 
     const select = document.createElement('select');
-    for (const text of ['One', 'Two', 'Three']) {
+    for (const text of FORM_OPTIONS) {
         const option = document.createElement('option');
         option.textContent = text;
         select.append(option);
@@ -106,38 +104,36 @@ const sizeTools = (): ToolboxTool[] => {
             id: 'short',
             title: 'Short text',
             icon: 'fa-solid fa-font',
-            size: 'width: default · max-height: none',
-            content: paragraph(
-                'Just a line. The panel keeps the default width and is as tall as this.'
-            ),
+            size: SIZE_NOTES.short,
+            content: paragraph(SHORT_TEXT),
         },
         {
             id: 'list',
             title: 'Long list',
             icon: 'fa-solid fa-list',
-            size: 'width: default · max-height: 8rem',
-            content: lines(30),
+            size: SIZE_NOTES.list,
+            content: lines(LIST_LINES),
         },
         {
             id: 'table',
             title: 'Wide table',
             icon: 'fa-solid fa-table',
-            size: 'width: 30rem · max-height: 12rem',
-            content: table(20),
+            size: SIZE_NOTES.table,
+            content: table(TABLE_ROWS),
         },
         {
             id: 'form',
             title: 'Form',
             icon: 'fa-solid fa-pen',
-            size: 'width: 20rem · max-height: none',
+            size: SIZE_NOTES.form,
             content: form(),
         },
         {
             id: 'tall',
             title: 'Tall block',
             icon: 'fa-solid fa-arrows-up-down',
-            size: 'width: 12rem · max-height: 20rem',
-            content: block('40rem'),
+            size: SIZE_NOTES.tall,
+            content: block(),
         },
     ];
 
@@ -146,7 +142,7 @@ const sizeTools = (): ToolboxTool[] => {
     );
 };
 
-interface SizesExampleElements extends ElemsRecord {
+interface ToolboxSizesExampleElements extends ElemsRecord {
     toolbox: Toolbox;
 }
 
@@ -156,9 +152,12 @@ interface SizesExampleElements extends ElemsRecord {
  * shell and the toolbox are in the markup; the tools are added in
  * `afterRender()`.
  */
-class SizesExample extends WebComponent<SizesExampleElements> {
-    static readonly tagName: string = 'sizes-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+class ToolboxSizesExample extends WebComponent<ToolboxSizesExampleElements> {
+    static readonly tagName: string = 'toolbox-sizes-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'toolbox-sizes-example',
+    ];
 
     /** Adds the tools to the toolbox, and follows which one is open. */
     afterRender(): void {
@@ -184,6 +183,6 @@ class SizesExample extends WebComponent<SizesExampleElements> {
     }
 }
 
-customElements.define(SizesExample.tagName, SizesExample);
+customElements.define(ToolboxSizesExample.tagName, ToolboxSizesExample);
 
-export { SizesExample };
+export { ToolboxSizesExample };

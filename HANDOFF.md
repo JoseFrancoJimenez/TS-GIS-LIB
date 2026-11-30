@@ -144,9 +144,11 @@ foo/
 - Tests: `src/tests/<area>/<kebab-name>.test.ts`, header
   `// @vitest-environment jsdom`. jsdom has **no layout**: tests that need
   geometry stub `getBoundingClientRect`.
-- Example: a section in `src/examples/ui/sections/<id>/<id>.ts` (+ its own
-  `.css`), registered in `sections/index.ts`, with `sourcePath` pointing at the
-  component's main file.
+- Example: a folder `src/examples/ui/sections/<id>/` with `<id>.ts` (+ a
+  `<id>.css`, a `<id>.constants.ts` and a `<id>.types.ts` when it has any, and an
+  `index.ts`), registered in `sections/index.ts`, with `sourcePath` pointing at
+  the component's main file. `Dropdown` has no example of its own (the user: it
+  is only used inside `Select` and `Typeahead`, and those two show it).
 - Widgets (`src/widgets/<name>/`) follow the same folder shape.
 
 ### The style, taken from all the code (2026-11-30)
@@ -183,20 +185,42 @@ new, copy it; when you see something that differs, it is a bug of style.
   `/** */` doc, never `/* */`.
 - **The examples follow the same style**, plus: the alias imports are sorted by
   path. **Each example of `src/examples/ui` is a web component** (`ButtonExample`,
-  tag `button-example`, in the same file as before): it has `static` `tagName`,
-  `rootClass` (`ui-example`, a block), `title`, `sourcePath` and `description`; its
-  `html()` instantiates the library components as tags, with their attributes
+  tag `button-example`): it has `static` `tagName`, `rootClass` (an array: the
+  shared `ui-example`, a block, and one named like its tag, `button-example`, which
+  its CSS hangs from), `title`, `sourcePath` and `description`; its `html()`
+  instantiates the library components as tags, with their attributes
   (`<${Button.tagName} text="Save" icon="..."></${Button.tagName}>`), as
   `GISApplicationExample.html()` does with the map shell; what an attribute cannot
-  say (items, functions, listeners) is done in `afterRender()`, in a private method
-  for each demo, with the elements named by `data-elem` and typed in an
-  `...ExampleElements` interface. The page, `ui-examples-app.ts`, puts one tag for
-  each example of `SECTIONS` in its own `html()`. An example that holds a part of
-  its own makes that part a component too (`ToolbarShellExample` inside
-  `ToolbarExample`; `MapToolsExample` and `SizesExample` inside `ToolboxExample`).
-  The examples set properties without `configure()` (they show the API) and listen
-  with the name of the event as a string. The app (`src/examples/app`) is plumbing:
-  it may use `configure()`.
+  say (items, functions, listeners) is done in `afterRender()`, with the elements
+  named by `data-elem` and typed in an `...ExampleElements` interface. The page,
+  `ui-examples-app.ts`, puts one tag for each example of `SECTIONS` in its own
+  `html()`.
+- **An example with more than one block** (Pill, Loading indicator, Select,
+  Typeahead, Nested list, Toc, Toolbar, Toolbox) is made of one web component per
+  block, named `<Component><Block>Example` (`SelectKnownExample`, tag
+  `select-known-example`, file `known.ts`), put by the example in its own
+  `html()` with the caption of each block. A single scenario (Button, Panel,
+  Popup...) is not split. A block that has its own buttons and note owns them (the
+  pill's "Add a problem" is in `PillProblemsExample`).
+- **No CSS and no constants in the example's code**: no `style="..."` and no
+  `element.style.x`, but a class in a `.css` next to it, scoped by the root class
+  of the example (`.panel-example .panel-component { --panel-width: 14rem }`).
+  What several examples share is in `shared/` (`layout.css`, `pair.css`,
+  `stage.css`, `map-demo.css`, `shell.css`, `demo.css` for a block's note lines and
+  `.demo-detail`). The data (`ITEMS`, `PLACES`...) is in `<id>.constants.ts`, the
+  types of that data in `<id>.types.ts`, and the folder has an `index.ts` that
+  exports the example and its blocks. **A class is never called `slot`**: it is
+  confused with the slots of the components (the drag button's area is
+  `drag-area`).
+- **Handlers in the examples are written as in the library**: `#onXxx` arrow
+  fields, put at the end of the class and added in `afterRender()` with
+  `element.addEventListener('click', this.#onXxxClick)` (the name of the event is
+  a string); a callback the page gives
+  (`source`, `renderItem`) is an arrow field too. No lambda in an
+  `addEventListener`. (A function outside a class names its listener the same way,
+  as a `const onX = ...`.) The examples set properties without `configure()` (they
+  show the API). The app (`src/examples/app`) is plumbing: it may use
+  `configure()`.
 
 Cleanest references to copy from: `switch`, `pill`, `loadingIndicator`
 (small); `nestedList` + `toc` (pure logic split into `.tree.ts` / `.drop.ts`
@@ -320,6 +344,23 @@ after each step, not all at once):
     both orientations. Checked against the original version in Chrome: the boxes of
     every library component of every section are the same, the same actions give
     the same results (including the event log), and the screenshots match.
+11. **The examples, second pass** (the user, 2026-11-30): the `Dropdown` example is
+    gone; `.slot` of the drag button is `.drag-area`; every handler is a `#onX`
+    arrow field; the CSS and the constants of every example are in files of their
+    own (`<id>.css`, `<id>.constants.ts`, `<id>.types.ts`), with no inline styles;
+    the examples with several blocks are made of one web component per block (see
+    the style in section 5: 17 new components in the same folders, and the toolbar
+    shell and the two toolbox blocks, which already existed, in files of their own
+    with the same naming); every folder
+    has an `index.ts`, and so does `shared/`; `sections/index.ts` imports from the
+    folders. The three identical `select.css`, `typeahead.css` and
+    `nested-list.css` are `shared/demo.css` now. Checked in Chrome against the
+    state before (`HEAD`): the same boxes, the same computed styles of every
+    element of every library component, the same 33 observations after the same
+    actions, no page errors. The only change in the layout is on purpose: the two
+    buttons of the pill example are under its second box, which is the block they
+    belong to. Typecheck and Prettier are clean; the tests were not run (no test
+    touches `src/examples/ui`). Not committed.
 
 **Left alone on purpose** (the user decided, or it is not worth it; do not redo):
 the utils that nothing uses yet (`buildGradient`, `downloadBlob`,

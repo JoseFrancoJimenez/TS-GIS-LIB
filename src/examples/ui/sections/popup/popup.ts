@@ -1,4 +1,5 @@
 import '../../shared/stage.css';
+import './popup.css';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Popup } from '@/ui/popup';
@@ -17,7 +18,7 @@ interface PopupExampleElements extends ElemsRecord {
  */
 class PopupExample extends WebComponent<PopupExampleElements> {
     static readonly tagName: string = 'popup-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = ['ui-example', 'popup-example'];
     static readonly title: string = 'Popup';
     static readonly sourcePath: string = 'src/ui/popup/popup.ts';
     static readonly description: string =
@@ -38,7 +39,7 @@ class PopupExample extends WebComponent<PopupExampleElements> {
         const { tagName: handle } = DragButton;
 
         return `
-            <div class="stage" data-elem="area" style="cursor: crosshair">
+            <div class="stage" data-elem="area">
                 Click anywhere in this box
 
                 <${popup} label="Clicked point" data-elem="popup">

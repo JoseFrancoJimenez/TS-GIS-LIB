@@ -1,6 +1,6 @@
 /* The size each tool of a toolbox needs. The toolbox puts the id of the open
    tool in its `active` attribute, so the page's styles pick it from there.
-   The notes in sizes.ts say these sizes again: keep them in step. */
+   The notes in sizes.constants.ts say these sizes again: keep them in step. */
 .sizes-toolbox[active='list'] {
     --panel-content-max-height: 8rem;
 }
@@ -17,4 +17,37 @@
 .sizes-toolbox[active='tall'] {
     --toolbox-panel-width: 12rem;
     --panel-content-max-height: 20rem;
+}
+
+/* What the tools hold. */
+.toolbox-sizes-example {
+    /* The line at the top of each content that says the size its tool needs. */
+    .size-note {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #667;
+    }
+
+    .size-lines {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+
+    .size-table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    /* A block that is 40rem tall, whatever it holds. */
+    .size-block {
+        height: 40rem;
+        border: 1px dashed #99a;
+        border-radius: 4px;
+        background: repeating-linear-gradient(#eef 0 1rem, #fff 1rem 2rem);
+    }
+
+    .size-form {
+        display: grid;
+        gap: 0.5rem;
+    }
 }

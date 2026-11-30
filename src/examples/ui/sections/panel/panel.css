@@ -1,0 +1,10 @@
+.panel-example {
+    .panel-component {
+        --panel-width: 14rem;
+    }
+
+    ul {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+}

@@ -11,7 +11,7 @@ import { Button } from '@/ui/buttons';
  */
 class ButtonExample extends WebComponent {
     static readonly tagName: string = 'button-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = ['ui-example', 'button-example'];
     static readonly title: string = 'Button';
     static readonly sourcePath: string = 'src/ui/buttons/base/button.ts';
     static readonly description: string =

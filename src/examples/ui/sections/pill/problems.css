@@ -1,0 +1,21 @@
+.pill-problems-example {
+    /* Placed against a corner of the box, which stands in for the map. The
+       map's corners keep a margin from its edge: so does this. */
+    .pill-component {
+        position: absolute;
+        top: 0.5rem;
+        left: 0.5rem;
+        margin-bottom: 0.5rem;
+        --pill-max-width: stretch;
+        --pill-max-height: stretch;
+    }
+
+    ul {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+
+    .row {
+        margin-top: 1rem;
+    }
+}

@@ -9,7 +9,7 @@ import { Switch } from '@/ui/switch';
  */
 class SwitchExample extends WebComponent {
     static readonly tagName: string = 'switch-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly rootClass: RootClasses = ['ui-example', 'switch-example'];
     static readonly title: string = 'Switch';
     static readonly sourcePath: string = 'src/ui/switch/switch.ts';
     static readonly description: string =

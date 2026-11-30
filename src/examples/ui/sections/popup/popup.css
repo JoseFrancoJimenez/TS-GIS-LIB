@@ -1,0 +1,4 @@
+/* The box that a click opens the popup in. */
+.popup-example .stage {
+    cursor: crosshair;
+}

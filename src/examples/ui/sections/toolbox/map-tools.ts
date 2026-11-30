@@ -1,6 +1,6 @@
 import '../../shared/shell.css';
 import './map-tools.css';
-import { actionTool, panelTool, pressActiveTool } from '../../shared/tools';
+import { actionTool, panelTool, pressActiveTool } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
@@ -8,7 +8,7 @@ import { Toolbox } from '@/ui/toolbox';
 
 const text = (message: string): HTMLElement => {
     const paragraph = document.createElement('p');
-    paragraph.style.margin = '0';
+    paragraph.className = 'tool-text';
     paragraph.textContent = message;
     return paragraph;
 };
@@ -16,14 +16,13 @@ const text = (message: string): HTMLElement => {
 /** A field to type in: its text survives switching tools. */
 const notes = (): HTMLElement => {
     const field = document.createElement('textarea');
+    field.className = 'tool-notes';
     field.rows = 4;
     field.placeholder = 'Type here, then switch tool';
-    field.style.width = '100%';
-    field.style.boxSizing = 'border-box';
     return field;
 };
 
-interface MapToolsExampleElements extends ElemsRecord {
+interface ToolboxMapToolsExampleElements extends ElemsRecord {
     left: Toolbox;
     right: Toolbox;
     homeNote: HTMLElement;
@@ -40,9 +39,12 @@ interface MapToolsExampleElements extends ElemsRecord {
  * The shell and the toolboxes are in the markup, with their attributes; the
  * tools (a button and its content) are added in `afterRender()`.
  */
-class MapToolsExample extends WebComponent<MapToolsExampleElements> {
-    static readonly tagName: string = 'map-tools-example';
-    static readonly rootClass: RootClasses = 'ui-example';
+class ToolboxMapToolsExample extends WebComponent<ToolboxMapToolsExampleElements> {
+    static readonly tagName: string = 'toolbox-map-tools-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'toolbox-map-tools-example',
+    ];
 
     #clicks = 0;
 
@@ -76,13 +78,10 @@ class MapToolsExample extends WebComponent<MapToolsExampleElements> {
     }
 
     #setUpLeft(): void {
-        const { left, homeNote } = this.elems;
+        const { left } = this.elems;
 
         const home = actionTool('home', 'Home', 'fa-solid fa-house');
-        home.button.addEventListener('click', () => {
-            this.#clicks += 1;
-            homeNote.textContent = `Home clicked ${this.#clicks} time${this.#clicks === 1 ? '' : 's'}.`;
-        });
+        home.button.addEventListener('click', this.#onHomeClick);
 
         const tools = [
             home,
@@ -124,8 +123,13 @@ class MapToolsExample extends WebComponent<MapToolsExampleElements> {
         for (const tool of tools) right.addTool(tool);
         pressActiveTool(right, tools);
     }
+
+    #onHomeClick = (): void => {
+        this.#clicks += 1;
+        this.elems.homeNote.textContent = `Home clicked ${this.#clicks} time${this.#clicks === 1 ? '' : 's'}.`;
+    };
 }
 
-customElements.define(MapToolsExample.tagName, MapToolsExample);
+customElements.define(ToolboxMapToolsExample.tagName, ToolboxMapToolsExample);
 
-export { MapToolsExample };
+export { ToolboxMapToolsExample };
