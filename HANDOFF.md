@@ -1,0 +1,256 @@
+# Handoff: refactoring the TS GIS library
+
+Written for the next agent that works on this repo. Read it fully before
+touching code. Everything here was verified against the working tree on
+2026-11-29 (HEAD `3a02153`, tree clean) unless it says "not verified".
+
+## 1. What this project is
+
+We are **refactoring a legacy GIS web library into a new codebase**. The legacy
+code is in `src/_oldLib/src/{lib,app}` (note the extra `src/`). It is **reference
+only**: it is git-ignored (`_oldLib` is in `.gitignore`), it does not compile
+(~381 `tsc` errors there are expected), and nothing new may import from it.
+
+The new code lives in `src/ui`, `src/widgets`, `src/components`, `src/utils`.
+It is plain TypeScript web components (no framework) on top of OpenLayers.
+
+Stack: pnpm, Vite 8, Vitest 5 (jsdom), TypeScript 7, OpenLayers 10, Turf.
+
+## 2. How to work with this user (read this first)
+
+- **The user writes Spanish. Reply in Spanish.** Code, comments, docs in the
+  repo and commit messages are in **English**.
+- **Ask before running the tests.** They take too long. Never run
+  `vitest` on your own initiative, not even a single file or "just to check":
+  ask first and say which files you want to run and why. Prefer reasoning and
+  the typecheck. (User's request, 2026-11-29.)
+- **Never commit** unless the user explicitly asks, and only for that request.
+  The user commits their own work. Do not stage, push or amend on your own.
+- **Do not implement what was not asked.** If you see something worth doing,
+  say so and wait. If the user asks a question, answer it without changing
+  files.
+- If you must refer to a person and their pronouns were not stated, use
+  they/them. Never infer from a name.
+- The user's own words matter: when they give a rule, it holds for the rest of
+  the work unless they revoke it. Things already built and then reverted at
+  their request (for example `WebComponent.configure()`) must **not** be
+  re-proposed.
+
+### Design rules the user has set
+
+1. **Inner widgets never know their container.** No `this.closest(Panel)`, no
+   listening to the container's events from inside a widget. The *composer*
+   (app code, `ToolbarBuilder`) wires the container's events to the widget's
+   public methods.
+2. **Composition over inheritance.** Extend only when the child really is a
+   kind of the parent (`LocationSearch extends Typeahead`, `HomeButton extends
+   Button`).
+3. **`src/ui` never imports from `src/widgets`.** UI components are generic;
+   widgets know the map or a domain.
+4. **Texts are properties with defaults** (so i18n can be added later). Do not
+   add an i18n dependency to the lib, and do not remove built-in defaults like
+   the Panel's "Close".
+5. **Examples are explicit**: each example section shows the API in plain code
+   (`new Button()`, set `text`, append). No generic builders or config tables.
+6. Events are only emitted for **real changes** and, for user-driven controls,
+   only for **user** actions (not for programmatic changes).
+7. Keep the existing comment style: long, plain-English doc comments that say
+   what the thing *does* and why, with a small usage example when it helps.
+
+## 3. Commands
+
+Run from the repo root (`c:\dev\TS-GIS-LIB`).
+
+| Task | Command |
+| --- | --- |
+| Typecheck (new code only) | `npx tsc --noEmit 2>&1 \| grep "^src" \| grep -v "^src/_oldLib"` (no output = clean) |
+| Format (only the files you touched) | `npx prettier --tab-width 4 --single-quote --trailing-comma es5 --end-of-line auto --write <files>` |
+| Dev server | `BROWSER=none npx vite --port 5180 --strictPort` → `/ui/` (component examples), `/app/index.html` (app example) |
+| Stop the dev server (PowerShell) | `Get-NetTCPConnection -LocalPort 5180 -State Listen \| Stop-Process` |
+| Build | `npx vite build` |
+| Tests (**ask first**) | `npx vitest run [file]` — 888 tests in 33 files at the last run, all passing |
+
+Prettier has no config file: always pass the flags above, and **only on the
+files you changed** (never the whole tree: it would reformat untouched files).
+
+Shell gotchas: the Bash tool is Git Bash, the other one is PowerShell. Backticks
+inside `node -e "..."` break: write a script file instead. Files may be CRLF
+(`--end-of-line auto` keeps them as they are). Use absolute paths.
+
+## 4. Map of the repo
+
+```
+src/
+  components/           base classes + mapping
+    base/
+      web-component/        WebComponent (render, slots, elems, abortSignal)
+      shadow-web-component/ ShadowWebComponent (same, in a shadow root)
+      evented/              Evented<Events>: on / once / emit(protected)
+      gis-application/      GISApplication (the page: map + shell)
+      state/state.ts        EMPTY FILE (0 bytes), see section 8
+    mapping/                LibMap, OpenLayers implementation, gis tools (turf)
+    toolbar-builder/        builds toolbars + panels from a config (a composer)
+  ui/                   generic components, one folder each (see section 5)
+    buttons/ (base, shadow, toggle)  dropdown  loadingIndicator  mapShell
+    nestedList  panel  pill  popup  select  switch  toolbar  toolbox  typeahead
+  widgets/              components that know the map or a domain
+    dragButton  homeButton  locationSearch  toc
+  utils/                color, core, dom, draggable
+  examples/
+    ui/                 component gallery, one section per component
+    app/                example application (see section 6)
+  tests/                mirrors the code: components, mapping, ui, utils, widgets, examples
+  _oldLib/              legacy reference code (git-ignored, does not compile)
+```
+
+Path alias: `@/` = `src/`. Vite `root` is `src/examples`; the pages are
+`index.html`, `ui/index.html`, `app/index.html`.
+
+## 5. The pattern a component follows (the symmetry to preserve and extend)
+
+A component `Foo` in folder `src/ui/foo/` (folder in camelCase when it has two
+words: `nestedList`, `mapShell`; files in kebab-case):
+
+```
+foo/
+  index.ts           export { Foo } from './foo';  + export type {...}
+  foo.ts             the class; imports './foo.css'
+  foo.types.ts       types and the `...Elements extends ElemsRecord` interface
+  foo.constants.ts   tagName, CSS_CLASSES, defaults, OBSERVED_ATTRIBUTES
+  foo.css
+  foo.<part>.ts      optional: pure logic split out (nested-list.tree.ts, toc.drop.ts)
+```
+
+- The class `extends WebComponent<FooElements>` (or `ShadowWebComponent`),
+  declares `static readonly tagName` and `static readonly rootClass`, builds
+  its DOM in `html()`/`render()` with `data-elem="name"` markers that appear in
+  `this.elems`, wires listeners in `afterRender()`, and registers with
+  `customElements.define(Foo.tagName, Foo)` at the bottom of the file.
+- State that the user can set is exposed as properties backed by attributes
+  (see `src/ui/switch/switch.ts`, the smallest complete example).
+- Listeners use `this.abortSignal`; `cleanup()` runs in `disconnectedCallback`.
+- `src/ui/index.ts` re-exports each folder as a namespace
+  (`export * as Switch from './switch/index.ts'`).
+- Tests: `src/tests/<area>/<kebab-name>.test.ts`, header
+  `// @vitest-environment jsdom`. jsdom has **no layout**: tests that need
+  geometry stub `getBoundingClientRect`.
+- Example: a section in `src/examples/ui/sections/<id>/<id>.ts` (+ its own
+  `.css`), registered in `sections/index.ts`, with `sourcePath` pointing at the
+  component's main file.
+- Widgets (`src/widgets/<name>/`) follow the same folder shape.
+
+Cleanest references to copy from: `switch`, `pill`, `loadingIndicator`
+(small); `nestedList` + `toc` (pure logic split into `.tree.ts` / `.drop.ts`
+with their own unit tests).
+
+## 6. The example app (`src/examples/app`)
+
+`gis-application-example.ts` is the composer. It loads the layer configs,
+creates the toolbars and wires everything:
+
+- `config/config.json` (groups + layer order) and `config/layers/<id>/<id>.json`
+  (one file per layer, same shape as the old app). `config/config.ts` loads
+  them with `import.meta.glob`; `config.types.ts` has the types.
+- `state.ts`: `State extends Evented` + singleton `AppState`: layers, which are
+  visible, the order; events `layerVisibilityChanged` / `layerOrderChanged`
+  only on real change; getters return clones.
+- `map/layer-factory.ts` (config → OL `TileLayer`), `map/map-layers.ts`
+  (`connectMapLayers(map, state)`: puts layers on the map and follows the
+  state; the first layer of the order is on top via `zIndex`).
+- `ui/layers-toc.ts` (`createLayersToc`): connects the `Toc` widget to the
+  state, and layer load errors to `toc.setDisabled`.
+- `ui/panel-stacking.ts` (`stackPanels`): the panel opened or pressed last is
+  in front.
+- `ui/panel-contents.ts` still has a placeholder `createLayersList` used by two
+  bottom toolboxes.
+
+## 7. State of the migration
+
+Done (all with tests and an example section; design notes are in the memory
+files listed in section 9):
+
+`Button`, `ToggleButton`, `ShadowButton`, `Switch`, `Panel` (was `Overlay`),
+`Popup`, `Toolbar`, `Toolbox`, `MapUIShell`, `Pill`, `LoadingIndicator`,
+`Dropdown` (the old `select`), `Select` (new), `Typeahead`, `NestedList`
+(moves items with `move/locate/rowOf`), widgets `DragButton`, `HomeButton`,
+`LocationSearch`, `Toc` (drag handle + up/down buttons, items move only inside
+their own group, `order` getter), `ToolbarBuilder`, mapping components, utils.
+
+Still in the legacy lib, **not migrated**: `slider` (has i18n), `table` (~1800
+lines), `lib/i18n` (7 files). Legacy app widgets not migrated: coverage-circles,
+table, attributes-popup, polygon_AOI, app-info, layer-load-errors, measure,
+legend, filter, data-accuracy-notice (and scale-line, zoom-slider,
+language-toggle, map). Migration is **not** your task now; the refactor is.
+
+## 8. YOUR FIRST TASK: refactor what exists
+
+Goal: **symmetry, maintainability, readability** of the code that is already in
+`src/` (not `_oldLib`).
+
+1. **Symmetry**: the same thing is done the same way everywhere. Find where a
+   component deviates from the pattern in section 5 and align it (or, if the
+   deviation is right, say why and make the others follow it).
+2. **Remove redundancy**: duplicated code between components (same helper
+   written twice, same listener logic, same constants), dead code, unused
+   exports, stale files.
+3. **Readability**: clearer names, flatter control flow, less nesting.
+4. **Shorten long functions**: split them into well-named private methods or
+   pure helper files (as done for `nested-list.tree.ts` and `toc.drop.ts`).
+   Measure *functions*, not files: a long file can be mostly doc comments.
+
+Hard constraints:
+
+- **Behavior-preserving.** No new features, no API changes unless the user
+  agrees. Public APIs of components (properties, attributes, events, methods)
+  are used by tests, examples and the app.
+- **Plan first.** Do a read-only audit, then show the user a short list of
+  findings and the order you propose, and get a go-ahead before large moves or
+  renames. Small safe cleanups can go straight in.
+- **Do not run the tests on your own** (section 2). Use the typecheck and
+  careful reading; when you want test confidence, ask the user and name the
+  files.
+- **Do not commit.**
+- Keep Prettier clean on the files you touch.
+
+Observations from a quick look (**not verified in depth; check before acting**):
+
+- `src/components/base/state/state.ts` is an empty file (0 bytes).
+- `src/index.ts` exports only `MapUIShell`, `Button` and `Switch`, while
+  `src/ui/index.ts` has 13 namespaces. `src/widgets` has no barrel at all.
+- `src/ui/buttons` is the only UI folder with sub-folders (`base`, `shadow`,
+  `toggle`); the rest are flat. The namespace is `Button`, the folder `buttons`.
+- Mapping uses camelCase file names (`olLibMap.ts`, `baseLibMap.ts`,
+  `gisTools.ts`) while the rest uses kebab-case; there is a `gisTools.ts` in
+  two folders (`mapping/gisTools/` and `mapping/openLayers/`); there is no
+  `index.ts` in `mapping`.
+- `toolbar-builder` lives in `components/` although it composes UI.
+- Largest non-test files: `ui/dropdown/dropdown.ts` (682 lines),
+  `widgets/toc/toc.ts` (623), `ui/typeahead/typeahead.ts` (583),
+  `components/mapping/openLayers/olLibMap.ts` (431), `ui/select/select.ts`
+  (416), `ui/nestedList/nested-list.ts` (376), `ui/toolbox/toolbox.ts` (363),
+  `utils/draggable.ts` (338). Dropdown, Select and Typeahead are related
+  (Select and Typeahead are built on Dropdown): look for shared logic.
+- `widgets/homeButton` has no `types` or `css` file (it has nothing to put in
+  them); `widgets/locationSearch` has extra `geonames*` files. Decide whether
+  the "same files in every folder" rule is strict or "only what is needed".
+
+## 9. Memory the next session loads automatically
+
+The project's auto-memory is at
+`C:\Users\Asus\.claude\projects\c--dev-TS-GIS-LIB\memory\` (index
+`MEMORY.md`, loaded at the start of each session). It holds the **design
+decisions per component**: read the matching file before changing a component,
+because it explains choices that look odd (for example why `Dropdown` and
+`Select` are separate, or why the Toc only reorders inside a group).
+
+Useful ones for a refactor: `widgets-must-not-know-their-container`,
+`panel-component-design`, `webcomponent-shadow-dom`, `dropdown-component`,
+`select-component`, `typeahead-component`, `nested-list-component`,
+`toc-widget`, `app-example-layers`, `examples-must-be-explicit`,
+`configure-method` (reverted: do not re-propose), `ui-migration-notes`, and
+`seeing-the-ui-in-a-browser` (how to take screenshots with Chrome + Playwright
+to check that the UI still looks the same after a refactor).
+
+A good way to check a refactor without the test suite: screenshots of
+`/ui/` sections before and after (recipe in `seeing-the-ui-in-a-browser`).
+Ask the user before starting a dev server for that, too, if unsure.
