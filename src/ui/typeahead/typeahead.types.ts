@@ -1,4 +1,4 @@
-import type { ElemsRecord } from '@/components';
+import type { ComboboxElements } from '@/ui/combobox';
 
 /**
  * Finds the items for what the user typed. It always returns a promise, so
@@ -22,12 +22,11 @@ type TypeaheadValueChangeDetail<T> = { value: T };
 type TypeaheadSearchErrorDetail = { query: string; error: unknown };
 
 /**
- * DOM elements managed by the Typeahead component.
+ * DOM elements managed by the Typeahead component: the field and the text
+ * input, as in any combobox, and the status for screen readers.
  * Elements are discovered by their `data-elem` attributes.
  */
-interface TypeaheadElements extends ElemsRecord {
-    field: HTMLElement;
-    input: HTMLInputElement;
+interface TypeaheadElements extends ComboboxElements {
     status: HTMLElement;
 }
 

@@ -6,14 +6,9 @@ import type {
     TypeaheadSource,
     TypeaheadValueChangeDetail,
 } from './typeahead.types';
-import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { Dropdown } from '@/ui/dropdown';
-import type {
-    DropdownPredicate,
-    DropdownRender,
-    DropdownSelectDetail,
-} from '@/ui/dropdown';
+import { Combobox } from '@/ui/combobox';
+import type { DropdownSelectDetail } from '@/ui/dropdown';
 
 const css = TypeaheadConstants.CSS_CLASSES;
 const { DEFAULTS } = TypeaheadConstants;
@@ -65,15 +60,10 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  *   not shown as an error. A search that already answered is not aborted
  *   afterwards. While it is waiting the list is not shown (the earlier
  *   suggestions are for another text): it says `loadingText`.
- * - `itemLabel` property: the text of an item, a function (by default the item
- *   as text, which only suits strings). It is what the field shows after a pick,
- *   and what the list shows when there is no `renderItem`.
- * - `renderItem`, `isItemDisabled` and `isItemSelectable` properties: as in the
- *   `Dropdown` (see it): how the list draws an item, which items are shown
- *   dimmed and cannot be picked, and which ones are headings of groups.
- * - `flip` attribute (or property): whether the list may go above the field
- *   when it does not fit under it and does fit above, as in the `Dropdown`. Off
- *   by default: the list is always under the field.
+ * - `itemLabel`, `renderItem`, `isItemDisabled`, `isItemSelectable`, `flip`,
+ *   `placeholder` and `label` properties, and the `disabled` attribute: as in
+ *   any combobox (see `Combobox`). Here `itemLabel` is what
+ *   the field shows after a pick, and a disabled typeahead does not search.
  * - `value` property: the picked item, `undefined` for none. The field shows
  *   its `itemLabel`. It is only there while the text is that label: when the
  *   user types, there is no value. Setting it writes the label in the field,
@@ -90,10 +80,6 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  *   failed ("No matches", "Searching…", "The search failed" by default). They
  *   are not items: they do not go through `renderItem`, and they cannot be
  *   picked. When nothing was found or it failed, a screen reader is told too.
- * - `placeholder` attribute: what the field shows with no text. `label`
- *   attribute: its accessible name, which a screen reader needs since the field
- *   does not have a visible label of its own. `disabled` attribute: it does not
- *   search.
  * - `valuechange` event (bubbles): the user picked an item, `{ value }` as
  *   detail. Picking the item that is already the value changes nothing and is
  *   not announced. The typing itself is announced by the `input` event of the
@@ -104,16 +90,13 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
  *   then does not go on to whatever the typeahead is in, a panel that closes
  *   with it) or leaving the field close it.
  *
- * It is the text field that has the focus, with the list as its `aria-controls`
- * and the active item as its `aria-activedescendant`: `focus()` focuses it.
- *
  * CSS variables on the host: `--typeahead-width` (default 16rem),
  * `--typeahead-background`, `--typeahead-color`, `--typeahead-border-color`,
  * `--typeahead-radius`, `--typeahead-padding` (of the field) and
  * `--typeahead-error-color`. The dropdown's own variables (`--dropdown-*`) work
  * on the host too.
  */
-class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
+class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
     static readonly tagName: string = TypeaheadConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
@@ -121,16 +104,12 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         return [...TypeaheadConstants.OBSERVED_ATTRIBUTES];
     }
 
-    #dropdown = new Dropdown<T>();
+    protected readonly dropdownClass = css.dropdown;
+
     #source: TypeaheadSource<T> = async () => [];
     #value: T | undefined;
     /** The text of the field: what the user typed, or the label of the value. */
     #query = '';
-    #itemLabel: (item: T) => string = (item) => String(item);
-    #renderItem: DropdownRender<T> | null = null;
-    /** What the dropdown draws: the page's `renderItem`, or the label. */
-    #drawItem = (item: T): Node | string =>
-        (this.#renderItem ?? this.#itemLabel)(item);
 
     #state: SearchState = 'idle';
     /** Counts the searches, so that only the last one is heard. */
@@ -138,11 +117,6 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
     #timer: number | undefined;
     /** Cancels the request of the search that is waiting for its answer. */
     #request: AbortController | null = null;
-
-    constructor() {
-        super();
-        this.#dropdown.renderItem = this.#drawItem;
-    }
 
     /** Finds the items for what was typed. */
     get source(): TypeaheadSource<T> {
@@ -161,8 +135,8 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
     set value(value: T | undefined) {
         this.#abandonSearch();
         this.#value = value;
-        this.#query = value === undefined ? '' : this.#itemLabel(value);
-        this.#syncText();
+        this.#query = value === undefined ? '' : this.itemLabel(value);
+        this.syncText();
     }
 
     /** The text in the field. */
@@ -174,83 +148,7 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         this.#abandonSearch();
         this.#value = undefined;
         this.#query = query;
-        this.#syncText();
-    }
-
-    /** The text of an item. */
-    get itemLabel(): (item: T) => string {
-        return this.#itemLabel;
-    }
-
-    set itemLabel(itemLabel: (item: T) => string) {
-        this.#itemLabel = itemLabel;
-        // Both the field and the list (if it has no `renderItem`) use it.
-        this.#dropdown.renderItem = this.#drawItem;
-        if (this.#value !== undefined) this.#query = itemLabel(this.#value);
-        this.#syncText();
-    }
-
-    /** How the list draws an item; `null` draws its `itemLabel`. */
-    get renderItem(): DropdownRender<T> | null {
-        return this.#renderItem;
-    }
-
-    set renderItem(render: DropdownRender<T> | null) {
-        this.#renderItem = render;
-        this.#dropdown.renderItem = this.#drawItem;
-    }
-
-    /** Which items are disabled: in the list, but not to be picked. */
-    get isItemDisabled(): DropdownPredicate<T> {
-        return this.#dropdown.isItemDisabled;
-    }
-
-    set isItemDisabled(isDisabled: DropdownPredicate<T>) {
-        this.#dropdown.isItemDisabled = isDisabled;
-    }
-
-    /** Which items can be chosen: the others are not options. */
-    get isItemSelectable(): DropdownPredicate<T> {
-        return this.#dropdown.isItemSelectable;
-    }
-
-    set isItemSelectable(isSelectable: DropdownPredicate<T>) {
-        this.#dropdown.isItemSelectable = isSelectable;
-    }
-
-    /** Whether the list may go above the field when there is no room under it. */
-    get flip(): boolean {
-        return this.hasAttribute('flip');
-    }
-
-    set flip(flip: boolean) {
-        this.toggleAttribute('flip', flip);
-    }
-
-    /** What the field shows with no text. */
-    get placeholder(): string {
-        return this.getAttribute('placeholder') ?? '';
-    }
-
-    set placeholder(value: string) {
-        this.setAttribute('placeholder', value);
-    }
-
-    /** Accessible name of the field. */
-    get label(): string {
-        return this.getAttribute('label') ?? '';
-    }
-
-    set label(value: string) {
-        this.setAttribute('label', value);
-    }
-
-    get disabled(): boolean {
-        return this.hasAttribute('disabled');
-    }
-
-    set disabled(value: boolean) {
-        this.toggleAttribute('disabled', value);
+        this.syncText();
     }
 
     /** Milliseconds to wait after the last key before searching. */
@@ -298,45 +196,25 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         this.setAttribute('error-text', value);
     }
 
-    /** Focuses the field. */
-    focus(options?: FocusOptions): void {
-        this.whenRendered(() => this.elems.input.focus(options));
-    }
-
     afterRender(): void {
-        const { field, input } = this.elems;
-
-        // The list goes under the whole field, as wide as it is.
-        this.#dropdown.classList.add(css.dropdown);
-        this.#dropdown.anchor = field;
-        field.append(this.#dropdown);
-        input.setAttribute('aria-controls', this.#dropdown.listId);
+        super.afterRender();
+        const { input } = this.elems;
 
         input.addEventListener('input', this.#onInput);
         input.addEventListener('keydown', this.#onKeyDown);
         input.addEventListener('focus', this.#onFocus);
         input.addEventListener('blur', this.#onBlur);
-        this.#dropdown.addEventListener('itemselect', this.#onItemSelect);
-        this.#dropdown.addEventListener('activechange', this.#onActiveChange);
+        this.dropdown.addEventListener('itemselect', this.#onItemSelect);
+        this.dropdown.addEventListener('activechange', this.#onActiveChange);
 
-        this.#syncAttributes();
-        this.#syncText();
+        this.syncAttributes();
+        this.syncText();
         this.#syncState();
     }
 
     /** A search in flight is of no use to an element that left the page. */
     disconnectedCallback(): void {
         this.#abandonSearch();
-    }
-
-    /** Every attribute it observes is synced the same way. */
-    attributeChangedCallback(
-        _name: string,
-        oldValue: string | null,
-        newValue: string | null
-    ): void {
-        if (oldValue === newValue || !this.rendered) return;
-        this.#syncAttributes();
     }
 
     /**
@@ -353,35 +231,29 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         `;
     }
 
+    /** What the typeahead says depends on the texts, and it does not search when disabled. */
+    protected override syncAttributes(): void {
+        super.syncAttributes();
+        if (this.disabled) this.#abandonSearch();
+        else this.#syncState();
+    }
+
+    /**
+     * The field shows the text there is: the label of the value while there is
+     * one (the label may have changed), or what was typed.
+     */
+    protected syncText(): void {
+        if (this.#value !== undefined) {
+            this.#query = this.itemLabel(this.#value);
+        }
+        if (this.rendered) this.elems.input.value = this.#query;
+    }
+
     /** The value of a number attribute, or `fallback` if it is not one. */
     #numberAttribute(name: string, fallback: number): number {
         const raw = this.getAttribute(name);
         const value = raw === null || raw.trim() === '' ? NaN : Number(raw);
         return Number.isFinite(value) && value >= 0 ? value : fallback;
-    }
-
-    /**
-     * The placeholder, the name, whether it can be used, the texts and the
-     * list's side.
-     */
-    #syncAttributes(): void {
-        const { input } = this.elems;
-
-        input.placeholder = this.placeholder;
-        if (this.label) input.setAttribute('aria-label', this.label);
-        else input.removeAttribute('aria-label');
-        this.#dropdown.label = this.label;
-        this.#dropdown.flip = this.flip;
-
-        input.disabled = this.disabled;
-        if (this.disabled) this.#abandonSearch();
-        else this.#syncState();
-    }
-
-    /** The field shows the text there is. */
-    #syncText(): void {
-        if (!this.rendered) return;
-        this.elems.input.value = this.#query;
     }
 
     /**
@@ -463,8 +335,8 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
     /** Puts the list in `state`, with `items` if there are any to show. */
     #show(state: SearchState, items: readonly T[] = []): void {
         this.#state = state;
-        this.#dropdown.items = items;
-        this.#dropdown.open = state !== 'idle';
+        this.dropdown.items = items;
+        this.dropdown.open = state !== 'idle';
         this.#syncState();
     }
 
@@ -472,28 +344,16 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
     #syncState(): void {
         const state = this.#state;
         const message = this.#messageOf(state);
-        this.#dropdown.message = message;
+        this.dropdown.message = message;
         this.classList.toggle(css.failed, state === 'error');
 
         if (!this.rendered) return;
-        const { input, status } = this.elems;
 
         // Told to a screen reader when there is nothing to move through. The
         // wait is not: it would be said at every key.
-        status.textContent =
+        this.elems.status.textContent =
             state === 'empty' || state === 'error' ? message : '';
-
-        // The list is there for assistive technology only when it has items.
-        const expanded = this.#dropdown.open && this.#dropdown.items.length > 0;
-        input.setAttribute('aria-expanded', String(expanded));
-        if (expanded && this.#dropdown.activeId) {
-            input.setAttribute(
-                'aria-activedescendant',
-                this.#dropdown.activeId
-            );
-        } else {
-            input.removeAttribute('aria-activedescendant');
-        }
+        this.syncAria();
     }
 
     /** The text the list shows in place of the items, in `state`. */
@@ -528,14 +388,14 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
 
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
-        const listOpen = this.#dropdown.open && this.#dropdown.items.length > 0;
+        const listOpen = this.dropdown.open && this.dropdown.items.length > 0;
 
         switch (event.key) {
             case 'ArrowDown':
             case 'ArrowUp':
                 event.preventDefault();
                 if (listOpen) {
-                    this.#dropdown.move(event.key === 'ArrowDown' ? 1 : -1);
+                    this.dropdown.move(event.key === 'ArrowDown' ? 1 : -1);
                 } else if (this.#state === 'idle') {
                     // Suggestions for the text there is.
                     this.#startSearch();
@@ -545,9 +405,9 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
             case 'Enter':
                 // With an active item it is a pick, not a submit of the form
                 // the typeahead may be in.
-                if (listOpen && this.#dropdown.activeIndex >= 0) {
+                if (listOpen && this.dropdown.activeIndex >= 0) {
                     event.preventDefault();
-                    this.#dropdown.selectActive();
+                    this.dropdown.selectActive();
                 }
                 break;
 
@@ -569,8 +429,7 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         const changed = !Object.is(item, this.#value);
         this.#abandonSearch();
         this.#value = item;
-        this.#query = this.#itemLabel(item);
-        this.#syncText();
+        this.syncText();
 
         if (!changed) return;
         this.dispatchEvent(

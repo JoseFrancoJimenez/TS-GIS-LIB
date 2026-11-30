@@ -92,7 +92,8 @@ src/
     toolbar-builder/        builds toolbars + panels from a config (a composer)
   ui/                   generic components, one folder each (see section 5)
     buttons/ (base, toggle)  dropdown  loadingIndicator  mapShell
-    nestedList  panel  pill  popup  select  switch  toolbar  toolbox  typeahead
+    combobox (abstract base of select and typeahead)  nestedList  panel  pill  popup
+    select  switch  toolbar  toolbox  typeahead
   widgets/              components that know the map or a domain
     dragButton  homeButton  locationSearch  toc
   utils/                color, core, dom, draggable

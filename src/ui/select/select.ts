@@ -1,14 +1,9 @@
 import './select.css';
 import * as SelectConstants from './select.constants';
 import type { SelectElements, SelectValueChangeDetail } from './select.types';
-import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { Dropdown } from '@/ui/dropdown';
-import type {
-    DropdownPredicate,
-    DropdownRender,
-    DropdownSelectDetail,
-} from '@/ui/dropdown';
+import { Combobox } from '@/ui/combobox';
+import type { DropdownPredicate, DropdownSelectDetail } from '@/ui/dropdown';
 
 const css = SelectConstants.CSS_CLASSES;
 
@@ -40,26 +35,9 @@ const css = SelectConstants.CSS_CLASSES;
  * - `value` property: the picked item, `undefined` for none (the field shows
  *   the `placeholder`). It has to be one of the items: if it is not, or the
  *   item is removed, there is no value. Setting it does not dispatch anything.
- * - `itemLabel` property: the text of an item, a function (by default the item
- *   as text, which only suits strings). It is what the field shows for the
- *   value, and what the list shows when there is no `renderItem`.
- * - `renderItem` property: how the list draws an item, as in the `Dropdown`: a
- *   string or a node. The field shows the `itemLabel` anyway, because it is a
- *   text field. `null` (the default) draws the label.
- * - `isItemDisabled` property: which items are disabled, as in the `Dropdown`:
- *   they are in the list, dimmed, and the keys stop on them (a screen reader
- *   user finds them by moving), but they cannot be picked: Enter or a click on
- *   one does nothing and the list stays open.
- * - `isItemSelectable` property: which items are options at all, as in the
- *   `Dropdown`: the others are the headings of groups (the items that follow
- *   one, up to the next heading, are grouped under it for a screen reader),
- *   plain text that the keys skip. They are never the value.
- * - `flip` attribute (or property): whether the list may go above the field
- *   when it does not fit under it and does fit above, as in the `Dropdown`. Off
- *   by default: the list is always under the field.
- * - `placeholder` attribute: what the field shows with no value. `label`
- *   attribute: its accessible name, which a screen reader needs since the field
- *   does not have a visible label of its own. `disabled` attribute: it does not
+ * - `itemLabel`, `renderItem`, `isItemDisabled`, `isItemSelectable`, `flip`,
+ *   `placeholder` and `label` properties, and the `disabled` attribute: as in
+ *   any combobox (see `Combobox`). A disabled select does not
  *   open.
  * - `valuechange` event (bubbles): the user picked another item, `{ value }` as
  *   detail. Picking the item that is already the value changes nothing and is
@@ -69,15 +47,12 @@ const css = SelectConstants.CSS_CLASSES;
  *   go on to whatever the select is in, a panel that closes with it) or leaving
  *   the field close it. A list with no items does not open.
  *
- * It is the text field that has the focus, with the list as its `aria-controls`
- * and the active item as its `aria-activedescendant`: `focus()` focuses it.
- *
  * CSS variables on the host: `--select-width`, `--select-background`,
  * `--select-color`, `--select-border-color`, `--select-radius` and
  * `--select-padding` (of the field). The dropdown's own variables
  * (`--dropdown-*`) work on the host too.
  */
-class Select<T = unknown> extends WebComponent<SelectElements> {
+class Select<T = unknown> extends Combobox<T, SelectElements> {
     static readonly tagName: string = SelectConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
@@ -85,26 +60,17 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         return [...SelectConstants.OBSERVED_ATTRIBUTES];
     }
 
-    #dropdown = new Dropdown<T>();
-    #value: T | undefined;
-    #itemLabel: (item: T) => string = (item) => String(item);
-    #renderItem: DropdownRender<T> | null = null;
-    /** What the dropdown draws: the page's `renderItem`, or the label. */
-    #drawItem = (item: T): Node | string =>
-        (this.#renderItem ?? this.#itemLabel)(item);
+    protected readonly dropdownClass = css.dropdown;
 
-    constructor() {
-        super();
-        this.#dropdown.renderItem = this.#drawItem;
-    }
+    #value: T | undefined;
 
     /** The items there are to pick from. */
     get items(): readonly T[] {
-        return this.#dropdown.items;
+        return this.dropdown.items;
     }
 
     set items(items: readonly T[]) {
-        this.#dropdown.items = items;
+        this.dropdown.items = items;
         this.#reconcile();
     }
 
@@ -118,80 +84,14 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         this.#reconcile();
     }
 
-    /** The text of an item. */
-    get itemLabel(): (item: T) => string {
-        return this.#itemLabel;
-    }
-
-    set itemLabel(itemLabel: (item: T) => string) {
-        this.#itemLabel = itemLabel;
-        // Both the field and the list (if it has no `renderItem`) use it.
-        this.#dropdown.renderItem = this.#drawItem;
-        this.#syncText();
-    }
-
-    /** How the list draws an item; `null` draws its `itemLabel`. */
-    get renderItem(): DropdownRender<T> | null {
-        return this.#renderItem;
-    }
-
-    set renderItem(render: DropdownRender<T> | null) {
-        this.#renderItem = render;
-        this.#dropdown.renderItem = this.#drawItem;
-    }
-
-    /** Which items are disabled: in the list, but not to be picked. */
-    get isItemDisabled(): DropdownPredicate<T> {
-        return this.#dropdown.isItemDisabled;
-    }
-
-    set isItemDisabled(isDisabled: DropdownPredicate<T>) {
-        this.#dropdown.isItemDisabled = isDisabled;
-    }
-
     /** Which items can be chosen: the others are not options. */
-    get isItemSelectable(): DropdownPredicate<T> {
-        return this.#dropdown.isItemSelectable;
+    override get isItemSelectable(): DropdownPredicate<T> {
+        return super.isItemSelectable;
     }
 
-    set isItemSelectable(isSelectable: DropdownPredicate<T>) {
-        this.#dropdown.isItemSelectable = isSelectable;
+    override set isItemSelectable(isSelectable: DropdownPredicate<T>) {
+        super.isItemSelectable = isSelectable;
         this.#reconcile();
-    }
-
-    /** Whether the list may go above the field when there is no room under it. */
-    get flip(): boolean {
-        return this.hasAttribute('flip');
-    }
-
-    set flip(flip: boolean) {
-        this.toggleAttribute('flip', flip);
-    }
-
-    /** What the field shows with no value. */
-    get placeholder(): string {
-        return this.getAttribute('placeholder') ?? '';
-    }
-
-    set placeholder(value: string) {
-        this.setAttribute('placeholder', value);
-    }
-
-    /** Accessible name of the field. */
-    get label(): string {
-        return this.getAttribute('label') ?? '';
-    }
-
-    set label(value: string) {
-        this.setAttribute('label', value);
-    }
-
-    get disabled(): boolean {
-        return this.hasAttribute('disabled');
-    }
-
-    set disabled(value: boolean) {
-        this.toggleAttribute('disabled', value);
     }
 
     /**
@@ -217,39 +117,19 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         this.items = items;
     }
 
-    /** Focuses the field. */
-    focus(options?: FocusOptions): void {
-        this.whenRendered(() => this.elems.input.focus(options));
-    }
-
     afterRender(): void {
-        const { field, input } = this.elems;
-
-        // The list goes under the whole field, as wide as it is.
-        this.#dropdown.classList.add(css.dropdown);
-        this.#dropdown.anchor = field;
-        field.append(this.#dropdown);
-        input.setAttribute('aria-controls', this.#dropdown.listId);
+        super.afterRender();
+        const { input } = this.elems;
 
         input.addEventListener('click', this.#onClick);
         input.addEventListener('keydown', this.#onKeyDown);
         input.addEventListener('blur', () => this.#close());
-        this.#dropdown.addEventListener('itemselect', this.#onItemSelect);
-        this.#dropdown.addEventListener('activechange', this.#onActiveChange);
+        this.dropdown.addEventListener('itemselect', this.#onItemSelect);
+        this.dropdown.addEventListener('activechange', this.#onActiveChange);
 
-        this.#syncAttributes();
-        this.#syncText();
+        this.syncAttributes();
+        this.syncText();
         this.#syncExpanded();
-    }
-
-    /** Every attribute it observes is synced the same way. */
-    attributeChangedCallback(
-        _name: string,
-        oldValue: string | null,
-        newValue: string | null
-    ): void {
-        if (oldValue === newValue || !this.rendered) return;
-        this.#syncAttributes();
     }
 
     /**
@@ -265,25 +145,17 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         `;
     }
 
-    /** The placeholder, the name, whether it can be used and the list's side. */
-    #syncAttributes(): void {
-        const { input } = this.elems;
-
-        input.placeholder = this.placeholder;
-        if (this.label) input.setAttribute('aria-label', this.label);
-        else input.removeAttribute('aria-label');
-        this.#dropdown.label = this.label;
-        this.#dropdown.flip = this.flip;
-
-        input.disabled = this.disabled;
+    /** A select that is disabled does not stay open. */
+    protected override syncAttributes(): void {
+        super.syncAttributes();
         if (this.disabled) this.#close();
     }
 
     /** The field shows the text of the value, or nothing. */
-    #syncText(): void {
+    protected syncText(): void {
         if (!this.rendered) return;
         this.elems.input.value =
-            this.#value === undefined ? '' : this.#itemLabel(this.#value);
+            this.#value === undefined ? '' : this.itemLabel(this.#value);
     }
 
     /**
@@ -301,8 +173,8 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
             this.#value = undefined;
         }
 
-        this.#dropdown.value = this.#value;
-        this.#syncText();
+        this.dropdown.value = this.#value;
+        this.syncText();
         this.#syncExpanded();
     }
 
@@ -311,57 +183,39 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
         if (this.disabled || !this.items.length) return;
 
         const value = this.#value;
-        this.#dropdown.activeIndex =
+        this.dropdown.activeIndex =
             value === undefined
                 ? -1
                 : this.items.findIndex((item) => Object.is(item, value));
-        this.#dropdown.open = true;
+        this.dropdown.open = true;
         this.#syncExpanded();
     }
 
     #close(): void {
-        this.#dropdown.open = false;
+        this.dropdown.open = false;
         this.#syncExpanded();
     }
 
-    /**
-     * Tells assistive technology whether the list is on the screen and which
-     * item is active. The list is not on the screen if it has no items, even
-     * if it is open.
-     */
+    /** Tells assistive technology the state of the list, and marks the host while it is open. */
     #syncExpanded(): void {
-        if (!this.rendered) return;
-
-        const { input } = this.elems;
-        const expanded = this.#dropdown.open && this.items.length > 0;
-        input.setAttribute('aria-expanded', String(expanded));
-        this.classList.toggle(css.open, expanded);
-
-        if (expanded && this.#dropdown.activeId) {
-            input.setAttribute(
-                'aria-activedescendant',
-                this.#dropdown.activeId
-            );
-        } else {
-            input.removeAttribute('aria-activedescendant');
-        }
+        this.classList.toggle(css.open, this.syncAria());
     }
 
     #onClick = (): void => {
-        if (this.#dropdown.open) this.#close();
+        if (this.dropdown.open) this.#close();
         else this.#open();
     };
 
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
-        const open = this.#dropdown.open;
+        const open = this.dropdown.open;
 
         switch (event.key) {
             case 'ArrowDown':
             case 'ArrowUp':
                 event.preventDefault();
                 if (open)
-                    this.#dropdown.move(event.key === 'ArrowDown' ? 1 : -1);
+                    this.dropdown.move(event.key === 'ArrowDown' ? 1 : -1);
                 else this.#open();
                 break;
 
@@ -370,8 +224,8 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
                 // Not a submit of the form it may be in.
                 event.preventDefault();
                 if (!open) this.#open();
-                else if (this.#dropdown.activeIndex >= 0) {
-                    this.#dropdown.selectActive();
+                else if (this.dropdown.activeIndex >= 0) {
+                    this.dropdown.selectActive();
                 } else this.#close();
                 break;
 
@@ -392,7 +246,7 @@ class Select<T = unknown> extends WebComponent<SelectElements> {
 
         const changed = !Object.is(item, this.#value);
         this.#value = item;
-        this.#syncText();
+        this.syncText();
         this.#close();
 
         if (!changed) return;
