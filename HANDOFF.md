@@ -182,13 +182,21 @@ new, copy it; when you see something that differs, it is a bug of style.
   the export at the end of the file (`export { f }`, `export type { T }`), and a
   `/** */` doc, never `/* */`.
 - **The examples follow the same style**, plus: the alias imports are sorted by
-  path; a section of `src/examples/ui` is a `const xSection: ExampleSection`
-  whose `render()` only composes, and each example is a function that returns its
-  element (`knownSelect()`, `layersSelect()`...); what several examples share is
-  in `shared/` (`captioned`, `pair`, `single`). The sections set properties one by
-  one (no `configure()`: they show the API), and listen with the name of the event
-  as a string (the API they show). The app (`src/examples/app`) is plumbing: it
-  may use `configure()`.
+  path. **Each example of `src/examples/ui` is a web component** (`ButtonExample`,
+  tag `button-example`, in the same file as before): it has `static` `tagName`,
+  `rootClass` (`ui-example`, a block), `title`, `sourcePath` and `description`; its
+  `html()` instantiates the library components as tags, with their attributes
+  (`<${Button.tagName} text="Save" icon="..."></${Button.tagName}>`), as
+  `GISApplicationExample.html()` does with the map shell; what an attribute cannot
+  say (items, functions, listeners) is done in `afterRender()`, in a private method
+  for each demo, with the elements named by `data-elem` and typed in an
+  `...ExampleElements` interface. The page, `ui-examples-app.ts`, puts one tag for
+  each example of `SECTIONS` in its own `html()`. An example that holds a part of
+  its own makes that part a component too (`ToolbarShellExample` inside
+  `ToolbarExample`; `MapToolsExample` and `SizesExample` inside `ToolboxExample`).
+  The examples set properties without `configure()` (they show the API) and listen
+  with the name of the event as a string. The app (`src/examples/app`) is plumbing:
+  it may use `configure()`.
 
 Cleanest references to copy from: `switch`, `pill`, `loadingIndicator`
 (small); `nestedList` + `toc` (pure logic split into `.tree.ts` / `.drop.ts`
@@ -299,13 +307,19 @@ after each step, not all at once):
    `@/ui/mapShell`), exports at the end, typed statics and `override` in the two
    application classes, docs on their hooks, `configure()` in the app's plumbing
    (`info-panel.ts`), the `ReturnType<typeof createSearch>` that was just
-   `LocationSearch`, the CSS rule of the app that was written twice, and the
-   sections: `shared/pair.ts` has `single` (the "flip" row that three sections
-   wrote), the `render()` of `select`, `typeahead`, `dropdown`, `nested-list`,
-   `toc`, `pill` and `loading-indicator` is split in one function per example
-   (the text of each was moved, not rewritten), the toolbar section has one
-   `shellOf(orientation)` instead of two copies, `event-log` has `describeChange`,
-   `drag-button` has `slotWith`.
+   `LocationSearch`, the CSS rule of the app that was written twice.
+10. **The examples of `/ui` are web components** (the user: "para los ejemplos trata
+    de usar webcomponents tambien"): every section is a component whose `html()`
+    has the library components as tags, and `ui-examples-app.ts` instantiates them
+    the way the example application instantiates the map shell; see the last bullet
+    of the style in section 5. `shared/pair.ts` is gone (nothing used it: the
+    markup has the `pair` class), `ExampleSection` is now `ExampleComponent`, the
+    event log listens through its `abortSignal` and `cleanup()` (the first
+    component that does), the five indicators are centered with the class
+    `map-demo-middle`, and the toolbar example has one `ToolbarShellExample` for
+    both orientations. Checked against the original version in Chrome: the boxes of
+    every library component of every section are the same, the same actions give
+    the same results (including the event log), and the screenshots match.
 
 **Left alone on purpose** (the user decided, or it is not worth it; do not redo):
 the utils that nothing uses yet (`buildGradient`, `downloadBlob`,

@@ -1,6 +1,6 @@
 import './dropdown.css';
-import { captioned, pair, single } from '../../shared/pair';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Dropdown } from '@/ui/dropdown';
 import type { DropdownSelectDetail } from '@/ui/dropdown';
 
@@ -153,131 +153,148 @@ const layerNames = [
     'Borders',
 ];
 
-/** Strings, drawn as text. */
-const plainDropdown = (): HTMLElement => {
-    // Strings. With no `renderItem`, an item is drawn as text.
-    const plain = new Dropdown<string>();
-    plain.label = 'Layers';
-    plain.items = layerNames;
+interface DropdownExampleElements extends ElemsRecord {
+    plainInput: HTMLInputElement;
+    plain: Dropdown<string>;
+    richInput: HTMLInputElement;
+    rich: Dropdown<Entry>;
+    flippingInput: HTMLInputElement;
+    flipping: Dropdown<string>;
+}
 
-    const plainInput = document.createElement('input');
-    plainInput.placeholder = 'Choose a layer';
-    plainInput.setAttribute('aria-label', 'Layer');
-    drive(plainInput, plain, (layer) => layer);
+/**
+ * Three dropdowns, each under a text field that owns it: strings drawn as
+ * text, objects drawn by the page, and one whose list opens above its field
+ * when there is no room under it. The fields and the dropdowns are in the
+ * markup; the items and how they are drawn are set in `afterRender()`.
+ */
+class DropdownExample extends WebComponent<DropdownExampleElements> {
+    static readonly tagName: string = 'dropdown-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Dropdown';
+    static readonly sourcePath: string = 'src/ui/dropdown/dropdown.ts';
+    static readonly description: string =
+        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked. A disabled one (Airports, a layer that is not available) is an option, dimmed: the keys stop on it, so that a screen reader user finds it, but Enter and a click do nothing. A heading (Transport, Water and Infrastructure, each with an icon the page draws) is not an option, only text that groups the layers after it: the keys skip it, and a screen reader knows those layers by the group. A long list scrolls. The list is under the field, even if it does not fit there. With the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, the list opens above it (scroll the page until the field is near the bottom of the window to see it); if there is no room in either place, it stays under.';
 
-    const plainBox = document.createElement('div');
-    plainBox.className = 'dropdown-demo';
-    plainBox.append(plainInput, plain);
+    /** Gives each dropdown its items, and its field drives it. */
+    afterRender(): void {
+        this.#setUpPlain();
+        this.#setUpRich();
+        this.#setUpFlipping();
+    }
 
-    return plainBox;
-};
+    html(): string {
+        const { tagName: dropdown } = Dropdown;
 
-/** Objects, drawn by the page. */
-const richDropdown = (): HTMLElement => {
-    // Objects. The dropdown does not know what a layer is: `renderItem`
-    // draws one (a string is text, a node is put in the option as it is).
-    // The dropdown makes the option itself, with its role and its state.
-    const rich = new Dropdown<Entry>();
-    rich.label = 'Layers';
-    rich.items = ENTRIES;
-    rich.renderItem = (entry) => {
-        // A heading: an icon and its text. The icon is for the eyes, so the
-        // screen reader, which names the group by the text, skips it.
-        if ('heading' in entry) {
-            const title = document.createElement('span');
+        return `
+            <div class="pair">
+                <div>
+                    <small>Strings, drawn as text.</small>
+                    <div class="dropdown-demo">
+                        <input placeholder="Choose a layer" aria-label="Layer" data-elem="plainInput" />
+                        <${dropdown} label="Layers" data-elem="plain"></${dropdown}>
+                    </div>
+                </div>
 
-            const headingIcon = document.createElement('i');
-            headingIcon.className = `fa-solid ${entry.icon}`;
-            headingIcon.setAttribute('aria-hidden', 'true');
-            headingIcon.style.marginRight = '0.5rem';
+                <div>
+                    <small>Objects, drawn by the page.</small>
+                    <div class="dropdown-demo">
+                        <input placeholder="Choose a layer" aria-label="Layer" data-elem="richInput" />
+                        <${dropdown} label="Layers" data-elem="rich"></${dropdown}>
+                    </div>
+                </div>
+            </div>
 
-            title.append(headingIcon, entry.heading);
-            return title;
-        }
+            <div class="pair">
+                <div>
+                    <small>Above the field when there is no room under it: flip is on.</small>
+                    <div class="dropdown-demo">
+                        <!-- \`flip\` is off by default: the list is under the field,
+                             whatever room there is. On (the \`flip\` attribute or
+                             property), with no room under the field and room above
+                             it, the list opens above it. -->
+                        <input placeholder="Choose a layer" aria-label="Layer" data-elem="flippingInput" />
+                        <${dropdown} label="Layers" flip data-elem="flipping"></${dropdown}>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
 
-        const row = document.createElement('div');
-        row.className = 'layer-row';
+    /** Strings. With no `renderItem`, an item is drawn as text. */
+    #setUpPlain(): void {
+        const { plain, plainInput } = this.elems;
 
-        const icon = document.createElement('i');
-        icon.className = `fa-solid ${entry.icon}`;
-        icon.setAttribute('aria-hidden', 'true');
+        plain.items = layerNames;
+        drive(plainInput, plain, (layer) => layer);
+    }
 
-        const name = document.createElement('strong');
-        name.textContent = entry.name;
+    /**
+     * Objects. The dropdown does not know what a layer is: `renderItem` draws
+     * one (a string is text, a node is put in the option as it is). The
+     * dropdown makes the option itself, with its role and its state.
+     */
+    #setUpRich(): void {
+        const { rich, richInput } = this.elems;
 
-        const detail = document.createElement('small');
-        detail.textContent = entry.available
-            ? `${entry.type} · ${entry.features} features`
-            : `${entry.type} · not available`;
+        rich.items = ENTRIES;
+        rich.renderItem = (entry) => {
+            // A heading: an icon and its text. The icon is for the eyes, so the
+            // screen reader, which names the group by the text, skips it.
+            if ('heading' in entry) {
+                const title = document.createElement('span');
 
-        row.append(icon, name, detail);
-        return row;
-    };
-    // A heading is not an option, only text: it cannot be selected, and the
-    // keys skip it. It heads a group: the layers after it, up to the next
-    // heading, are grouped under it, and a screen reader knows them by it.
-    rich.isItemSelectable = (entry) => !('heading' in entry);
-    // A layer that is not available is disabled: it is in the list, dimmed,
-    // and the keys stop on it so that a screen reader user finds it, but
-    // Enter and a click do nothing.
-    rich.isItemDisabled = (entry) => 'name' in entry && !entry.available;
-    // The page knows which layer is the current one: the list shows it.
-    const rivers = ENTRIES[4];
-    rich.value = rivers;
+                const headingIcon = document.createElement('i');
+                headingIcon.className = `fa-solid ${entry.icon}`;
+                headingIcon.setAttribute('aria-hidden', 'true');
+                headingIcon.style.marginRight = '0.5rem';
 
-    const richInput = document.createElement('input');
-    richInput.placeholder = 'Choose a layer';
-    richInput.setAttribute('aria-label', 'Layer');
-    richInput.value = entryName(rivers);
-    drive(richInput, rich, entryName);
+                title.append(headingIcon, entry.heading);
+                return title;
+            }
 
-    const richBox = document.createElement('div');
-    richBox.className = 'dropdown-demo';
-    richBox.append(richInput, rich);
+            const row = document.createElement('div');
+            row.className = 'layer-row';
 
-    return richBox;
-};
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${entry.icon}`;
+            icon.setAttribute('aria-hidden', 'true');
 
-/** A dropdown that opens above its field when there is no room under it. */
-const flippingDropdown = (): HTMLElement => {
-    // `flip` is off by default: the list is under the field, whatever room there
-    // is. On (the `flip` attribute or property), with no room under the field
-    // and room above it, the list opens above it.
-    const flipping = new Dropdown<string>();
-    flipping.label = 'Layers';
-    flipping.items = layerNames;
-    flipping.flip = true;
+            const name = document.createElement('strong');
+            name.textContent = entry.name;
 
-    const flippingInput = document.createElement('input');
-    flippingInput.placeholder = 'Choose a layer';
-    flippingInput.setAttribute('aria-label', 'Layer');
-    drive(flippingInput, flipping, (layer) => layer);
+            const detail = document.createElement('small');
+            detail.textContent = entry.available
+                ? `${entry.type} · ${entry.features} features`
+                : `${entry.type} · not available`;
 
-    const flippingBox = document.createElement('div');
-    flippingBox.className = 'dropdown-demo';
-    flippingBox.append(flippingInput, flipping);
+            row.append(icon, name, detail);
+            return row;
+        };
+        // A heading is not an option, only text: it cannot be selected, and the
+        // keys skip it. It heads a group: the layers after it, up to the next
+        // heading, are grouped under it, and a screen reader knows them by it.
+        rich.isItemSelectable = (entry) => !('heading' in entry);
+        // A layer that is not available is disabled: it is in the list, dimmed,
+        // and the keys stop on it so that a screen reader user finds it, but
+        // Enter and a click do nothing.
+        rich.isItemDisabled = (entry) => 'name' in entry && !entry.available;
+        // The page knows which layer is the current one: the list shows it.
+        const rivers = ENTRIES[4];
+        rich.value = rivers;
 
-    return flippingBox;
-};
+        richInput.value = entryName(rivers);
+        drive(richInput, rich, entryName);
+    }
 
-const dropdownSection: ExampleSection = {
-    id: 'dropdown',
-    title: 'Dropdown',
-    sourcePath: 'src/ui/dropdown/dropdown.ts',
-    description:
-        'A list that opens under an element, the anchor, with the width of it. It only draws the list and tracks the active item: it does not know where the items come from, and it does not filter. The page opens it and moves through it from the keys of its field (the focus never leaves the field): click it or press the down arrow, then the arrows, Enter or a click to pick, Escape to close. In the first one the items are strings. In the second they are objects, and the page says how to draw each one; the list shows the chosen item in bold, and opens on it. Two kinds of item cannot be picked. A disabled one (Airports, a layer that is not available) is an option, dimmed: the keys stop on it, so that a screen reader user finds it, but Enter and a click do nothing. A heading (Transport, Water and Infrastructure, each with an icon the page draws) is not an option, only text that groups the layers after it: the keys skip it, and a screen reader knows those layers by the group. A long list scrolls. The list is under the field, even if it does not fit there. With the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, the list opens above it (scroll the page until the field is near the bottom of the window to see it); if there is no room in either place, it stays under.',
-    render(container) {
-        container.append(
-            pair(
-                captioned('Strings, drawn as text.', plainDropdown()),
-                captioned('Objects, drawn by the page.', richDropdown())
-            ),
-            single(
-                'Above the field when there is no room under it: flip is on.',
-                flippingDropdown()
-            )
-        );
-    },
-};
+    #setUpFlipping(): void {
+        const { flipping, flippingInput } = this.elems;
 
-export { dropdownSection };
+        flipping.items = layerNames;
+        drive(flippingInput, flipping, (layer) => layer);
+    }
+}
+
+customElements.define(DropdownExample.tagName, DropdownExample);
+
+export { DropdownExample };

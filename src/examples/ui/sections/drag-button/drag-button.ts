@@ -1,48 +1,50 @@
 import '../../shared/layout.css';
 import './drag-button.css';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { DragButton } from '@/widgets/dragButton';
 
-/** A card with the handle and a text, in the slot it is dragged inside. */
-const slotWith = (handle: DragButton, text: string): HTMLElement => {
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.append(handle, text);
+/**
+ * Drag buttons, each in a card that it moves inside a slot. The second one is
+ * disabled.
+ */
+class DragButtonExample extends WebComponent {
+    static readonly tagName: string = 'drag-button-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Drag button';
+    static readonly sourcePath: string =
+        'src/widgets/dragButton/drag-button.ts';
+    static readonly description: string =
+        'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps). The second one is disabled.';
 
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    slot.append(card);
-    return slot;
-};
+    html(): string {
+        const { tagName: handle } = DragButton;
 
-const dragButtonSection: ExampleSection = {
-    id: 'drag-button',
-    title: 'Drag button',
-    sourcePath: 'src/widgets/dragButton/drag-button.ts',
-    description:
-        'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps). The second one is disabled.',
-    render(container) {
-        // A drag button has no default icon or title: give it both. It moves
-        // its parent (here, the card) and keeps it inside the parent's own
-        // parent (here, the slot). Every move ends with a `change` event.
-        const handle = new DragButton();
-        handle.icon = 'fa-solid fa-grip-vertical';
-        handle.title = 'Move';
+        return `
+            <div class="row row-start">
+                <div class="slot">
+                    <div class="card">
+                        <!-- A drag button has no default icon or title: give it
+                             both. It moves its parent (here, the card) and keeps
+                             it inside the parent's own parent (here, the slot).
+                             Every move ends with a \`change\` event. -->
+                        <${handle} icon="fa-solid fa-grip-vertical" title="Move"></${handle}>
+                        Drag me
+                    </div>
+                </div>
 
-        // Disabled: it does not move anything.
-        const disabledHandle = new DragButton();
-        disabledHandle.icon = 'fa-solid fa-grip-vertical';
-        disabledHandle.title = 'Move (disabled)';
-        disabledHandle.disabled = true;
+                <div class="slot">
+                    <div class="card">
+                        <!-- Disabled: it does not move anything. -->
+                        <${handle} icon="fa-solid fa-grip-vertical" title="Move (disabled)" disabled></${handle}>
+                        Disabled
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+}
 
-        const row = document.createElement('div');
-        row.className = 'row row-start';
-        row.append(
-            slotWith(handle, 'Drag me'),
-            slotWith(disabledHandle, 'Disabled')
-        );
-        container.append(row);
-    },
-};
+customElements.define(DragButtonExample.tagName, DragButtonExample);
 
-export { dragButtonSection };
+export { DragButtonExample };

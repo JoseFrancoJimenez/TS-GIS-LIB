@@ -1,49 +1,47 @@
 import '../../shared/layout.css';
 import '../../shared/demo-icons.css';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { ToggleButton } from '@/ui/buttons';
 
-const toggleButtonSection: ExampleSection = {
-    id: 'toggle-button',
-    title: 'Toggle button',
-    sourcePath: 'src/ui/buttons/toggle/toggle-button.ts',
-    description:
-        'Each button is in its own box. A click flips it between on and off; its text and icon are set as in Button. First off and on, then an icon-only toggle, off and on, and last the disabled ones.',
-    render(container) {
-        // Off is the default: it has no `pressed`.
-        const off = new ToggleButton();
-        off.text = 'Off';
+/**
+ * Toggle buttons, each in its own box, off and on, with an icon, and disabled.
+ * The state is the `pressed` attribute.
+ */
+class ToggleButtonExample extends WebComponent {
+    static readonly tagName: string = 'toggle-button-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Toggle button';
+    static readonly sourcePath: string =
+        'src/ui/buttons/toggle/toggle-button.ts';
+    static readonly description: string =
+        'Each button is in its own box. A click flips it between on and off; its text and icon are set as in Button. First off and on, then an icon-only toggle, off and on, and last the disabled ones.';
 
-        // `pressed` is the state. A click flips it and dispatches `change`.
-        const on = new ToggleButton();
-        on.text = 'On';
-        on.pressed = true;
+    html(): string {
+        const { tagName: toggle } = ToggleButton;
 
-        // With only an icon, the label is fixed and `title` names the button.
-        const iconOff = new ToggleButton();
-        iconOff.icon = 'demo-icon-layers';
-        iconOff.title = 'Layers';
+        return `
+            <div class="boxed-row">
+                <!-- Off is the default: it has no \`pressed\`. -->
+                <${toggle} text="Off"></${toggle}>
 
-        const iconOn = new ToggleButton();
-        iconOn.icon = 'demo-icon-layers';
-        iconOn.title = 'Layers';
-        iconOn.pressed = true;
+                <!-- \`pressed\` is the state. A click flips it and dispatches
+                     \`change\`. -->
+                <${toggle} text="On" pressed></${toggle}>
 
-        // A disabled toggle keeps its state and ignores clicks.
-        const offDisabled = new ToggleButton();
-        offDisabled.text = 'Off, disabled';
-        offDisabled.disabled = true;
+                <!-- With only an icon, the label is fixed and \`title\` names the
+                     button. -->
+                <${toggle} icon="demo-icon-layers" title="Layers"></${toggle}>
+                <${toggle} icon="demo-icon-layers" title="Layers" pressed></${toggle}>
 
-        const onDisabled = new ToggleButton();
-        onDisabled.text = 'On, disabled';
-        onDisabled.pressed = true;
-        onDisabled.disabled = true;
+                <!-- A disabled toggle keeps its state and ignores clicks. -->
+                <${toggle} text="Off, disabled" disabled></${toggle}>
+                <${toggle} text="On, disabled" pressed disabled></${toggle}>
+            </div>
+        `;
+    }
+}
 
-        const row = document.createElement('div');
-        row.className = 'boxed-row';
-        row.append(off, on, iconOff, iconOn, offDisabled, onDisabled);
-        container.append(row);
-    },
-};
+customElements.define(ToggleButtonExample.tagName, ToggleButtonExample);
 
-export { toggleButtonSection };
+export { ToggleButtonExample };

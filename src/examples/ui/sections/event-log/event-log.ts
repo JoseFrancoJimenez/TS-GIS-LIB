@@ -1,5 +1,6 @@
 import './event-log.css';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
@@ -44,65 +45,75 @@ const describeChange = (event: Event): string | null => {
     return null;
 };
 
+interface EventLogExampleElements extends ElemsRecord {
+    log: HTMLElement;
+}
+
 /**
- * Writes down the events the other sections dispatch. It listens on the
- * document, so the sections do not know it exists.
+ * Writes down the events the other examples dispatch. It listens on the
+ * document, so the examples do not know it exists, and stops listening when it
+ * leaves the page (`abortSignal`).
  */
-const eventLogSection: ExampleSection = {
-    id: 'event-log',
-    title: 'Events',
-    render(container, signal) {
-        const log = document.createElement('div');
-        log.className = 'log';
-        log.setAttribute('aria-live', 'polite');
-        container.append(log);
+class EventLogExample extends WebComponent<EventLogExampleElements> {
+    static readonly tagName: string = 'event-log-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Events';
 
-        const write = (message: string): void => {
-            const line = document.createElement('div');
-            line.textContent = message;
-            log.append(line);
-            log.scrollTop = log.scrollHeight;
-        };
+    /** Listens to the events of the other examples. */
+    afterRender(): void {
+        const options = { signal: this.abortSignal };
 
-        document.addEventListener(
-            'openchange',
-            (event) => {
-                const panel = event.target as Panel;
-                write(`panel "${panel.label}": open=${panel.open}`);
-            },
-            { signal }
-        );
-
-        document.addEventListener(
-            'toolchange',
-            (event) => {
-                const { active } = (event as CustomEvent<ToolChangeDetail>)
-                    .detail;
-                write(`toolbox: active=${active ?? 'none'}`);
-            },
-            { signal }
-        );
-
+        document.addEventListener('openchange', this.#onOpenChange, options);
+        document.addEventListener('toolchange', this.#onToolChange, options);
         document.addEventListener(
             'expandedchange',
-            (event) => {
-                const pill = event.target as Pill;
-                write(`pill "${pill.text}": expanded=${pill.expanded}`);
-            },
-            { signal }
+            this.#onExpandedChange,
+            options
         );
-
         // One delegated listener: `change` bubbles from every toggle, drag
         // button and switch.
-        document.addEventListener(
-            'change',
-            (event) => {
-                const message = describeChange(event);
-                if (message) write(message);
-            },
-            { signal }
-        );
-    },
-};
+        document.addEventListener('change', this.#onChange, options);
+    }
 
-export { eventLogSection };
+    /** Stops listening to the document. */
+    disconnectedCallback(): void {
+        this.cleanup();
+    }
+
+    html(): string {
+        return `<div class="log" aria-live="polite" data-elem="log"></div>`;
+    }
+
+    #write(message: string): void {
+        const { log } = this.elems;
+
+        const line = document.createElement('div');
+        line.textContent = message;
+        log.append(line);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    #onOpenChange = (event: Event): void => {
+        const panel = event.target as Panel;
+        this.#write(`panel "${panel.label}": open=${panel.open}`);
+    };
+
+    #onToolChange = (event: Event): void => {
+        const { active } = (event as CustomEvent<ToolChangeDetail>).detail;
+        this.#write(`toolbox: active=${active ?? 'none'}`);
+    };
+
+    #onExpandedChange = (event: Event): void => {
+        const pill = event.target as Pill;
+        this.#write(`pill "${pill.text}": expanded=${pill.expanded}`);
+    };
+
+    #onChange = (event: Event): void => {
+        const message = describeChange(event);
+        if (message) this.#write(message);
+    };
+}
+
+customElements.define(EventLogExample.tagName, EventLogExample);
+
+export { EventLogExample };

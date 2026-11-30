@@ -1,58 +1,49 @@
 import '../../shared/layout.css';
 import '../../shared/demo-icons.css';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 
-const buttonSection: ExampleSection = {
-    id: 'button',
-    title: 'Button',
-    sourcePath: 'src/ui/buttons/base/button.ts',
-    description:
-        'Each button is in its own box. First the ways to fill a button (text, icon, or both), then two disabled buttons.',
-    render(container) {
-        // Text only.
-        const textOnly = new Button();
-        textOnly.text = 'Text';
+/**
+ * The ways to fill a button, and two disabled ones, each in its own box. The
+ * buttons are in the markup, with their attributes: `text`, `icon`, `title`,
+ * `icon-position` and `disabled`.
+ */
+class ButtonExample extends WebComponent {
+    static readonly tagName: string = 'button-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Button';
+    static readonly sourcePath: string = 'src/ui/buttons/base/button.ts';
+    static readonly description: string =
+        'Each button is in its own box. First the ways to fill a button (text, icon, or both), then two disabled buttons.';
 
-        // Icon only. With no visible text, `title` is the accessible name (and
-        // the tooltip). `icon` takes the class names of an icon.
-        const iconOnly = new Button();
-        iconOnly.icon = 'demo-icon-layers';
-        iconOnly.title = 'Layers';
+    html(): string {
+        const { tagName: button } = Button;
 
-        // Icon and text. The icon goes before the text by default.
-        const iconAndText = new Button();
-        iconAndText.text = 'Save';
-        iconAndText.icon = 'demo-icon-save';
+        return `
+            <div class="boxed-row">
+                <!-- Text only. -->
+                <${button} text="Text"></${button}>
 
-        // The icon after the text.
-        const iconAtEnd = new Button();
-        iconAtEnd.text = 'Next';
-        iconAtEnd.icon = 'demo-icon-next';
-        iconAtEnd.iconPosition = 'end';
+                <!-- Icon only. With no visible text, \`title\` is the accessible
+                     name (and the tooltip). \`icon\` takes the class names of an
+                     icon. -->
+                <${button} icon="demo-icon-layers" title="Layers"></${button}>
 
-        // Disabled: it does not take focus or clicks.
-        const disabledText = new Button();
-        disabledText.text = 'Disabled';
-        disabledText.disabled = true;
+                <!-- Icon and text. The icon goes before the text by default. -->
+                <${button} text="Save" icon="demo-icon-save"></${button}>
 
-        const disabledIcon = new Button();
-        disabledIcon.icon = 'demo-icon-layers';
-        disabledIcon.title = 'Layers (disabled)';
-        disabledIcon.disabled = true;
+                <!-- The icon after the text. -->
+                <${button} text="Next" icon="demo-icon-next" icon-position="end"></${button}>
 
-        const row = document.createElement('div');
-        row.className = 'boxed-row';
-        row.append(
-            textOnly,
-            iconOnly,
-            iconAndText,
-            iconAtEnd,
-            disabledText,
-            disabledIcon
-        );
-        container.append(row);
-    },
-};
+                <!-- Disabled: it does not take focus or clicks. -->
+                <${button} text="Disabled" disabled></${button}>
+                <${button} icon="demo-icon-layers" title="Layers (disabled)" disabled></${button}>
+            </div>
+        `;
+    }
+}
 
-export { buttonSection };
+customElements.define(ButtonExample.tagName, ButtonExample);
+
+export { ButtonExample };

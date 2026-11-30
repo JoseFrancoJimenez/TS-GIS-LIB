@@ -1,7 +1,8 @@
 import '../../shared/layout.css';
+import '../../shared/pair.css';
 import './typeahead.css';
-import { captioned, pair, single } from '../../shared/pair';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Typeahead } from '@/ui/typeahead';
 import type {
     TypeaheadSearchErrorDetail,
@@ -60,162 +61,190 @@ const findLayers = async (query: string): Promise<string[]> =>
         name.toLowerCase().includes(query.toLowerCase())
     );
 
-/** Data the page has, strings, shown on the focus. */
-const knownTypeahead = (): HTMLElement => {
-    // Data the page has: strings. `source` is an async function that
-    // filters the list. With no `debounce` it does not wait for the user to
-    // stop typing, and with a `minLength` of 0 the list opens on the focus
-    // with everything.
-    const known = new Typeahead<string>();
-    known.label = 'Layer';
-    known.placeholder = 'Search a layer';
-    known.debounce = 0;
-    known.minLength = 0;
-    known.source = findLayers;
+interface TypeaheadExampleElements extends ElemsRecord {
+    known: Typeahead<string>;
+    knownNote: HTMLElement;
+    places: Typeahead<Place>;
+    requestsNote: HTMLElement;
+    placesNote: HTMLElement;
+    flipping: Typeahead<string>;
+}
 
-    const knownNote = document.createElement('small');
-    knownNote.textContent = 'Nothing picked yet.';
-    known.addEventListener('valuechange', (event) => {
-        const { value } = (
-            event as CustomEvent<TypeaheadValueChangeDetail<string>>
-        ).detail;
-        knownNote.textContent = `valuechange: ${value}`;
-    });
+/**
+ * Three typeaheads: data the page has, shown on the focus; data that takes
+ * time, drawn by the page; and one whose list opens above it when there is no
+ * room under it. The typeaheads are in the markup, with their attributes; the
+ * `source` and how the items are drawn are set in `afterRender()`.
+ */
+class TypeaheadExample extends WebComponent<TypeaheadExampleElements> {
+    static readonly tagName: string = 'typeahead-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Typeahead';
+    static readonly sourcePath: string = 'src/ui/typeahead/typeahead.ts';
+    static readonly description: string =
+        'A text field that suggests items as the user types. It is a dropdown under an input: the page gives it a source, a function from what was typed to a promise of the items, and the typeahead does the rest. It always returns a promise, so data the page already has (an async function that filters a list) and data that has to be asked for are used alike. The arrows move through the suggestions, Enter or a click pick, Escape closes. The first one has the data already, so it does not wait and shows everything when the field gets the focus. In the second the answer takes time: the list says it is searching, the request of an older text is cancelled through the signal the source receives (the line under the field counts them; shorter texts answer slower here, to give it time to be cancelled), and the answer of an older text never replaces a newer one even when the source ignores the signal. A failed search (type “fail”) is told apart from one that found nothing (type “zzz”). The typeahead tells the page which item the user picked, and nothing when the page sets the value itself. The list is under the field, even if it does not fit there; with the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, it opens above it (scroll the page until the field is near the bottom of the window to see it).';
 
-    const knownBox = document.createElement('div');
-    knownBox.className = 'typeahead-demo';
-    knownBox.append(known, knownNote);
+    #requests = 0;
+    #cancelled = 0;
+    #lastQuery = '';
 
-    return knownBox;
-};
+    /** Gives each typeahead its source, and listens to what the user does. */
+    afterRender(): void {
+        this.#setUpKnown();
+        this.#setUpPlaces();
+        this.#setUpFlipping();
+    }
 
-/** Data that takes time, objects, drawn by the page. */
-const placesTypeahead = (): HTMLElement => {
-    // Data that takes time: objects. `itemLabel` is what the field shows
-    // for the item that was picked, and `renderItem` how the list draws it.
-    // The source is a request that this page makes up: the shorter the text,
-    // the slower the answer, so that an old request is still waiting when a
-    // new one is made; “fail” makes it fail. The source gets a `signal`,
-    // which is aborted when the answer is no longer wanted (the user typed
-    // more, picked, left the field...): here it ends the wait, as it does
-    // in a `fetch(url, { signal })`.
-    const places = new Typeahead<Place>();
-    places.label = 'Place';
-    places.placeholder = 'Search a place (3 letters or more)';
-    places.minLength = 3;
-    places.debounce = 150;
-    places.itemLabel = (place) => place.name;
-    places.renderItem = (place) => {
-        const row = document.createElement('span');
-        row.textContent = place.name;
+    html(): string {
+        const { tagName: typeahead } = Typeahead;
 
-        const country = document.createElement('small');
-        country.textContent = ` · ${place.country}`;
-        country.style.opacity = '0.7';
+        return `
+            <div class="pair">
+                <div>
+                    <small>Data the page has, shown on the focus.</small>
+                    <div class="typeahead-demo">
+                        <!-- Data the page has: strings. \`source\` is an async
+                             function that filters the list. With \`debounce="0"\`
+                             it does not wait for the user to stop typing, and with
+                             a \`min-length\` of 0 the list opens on the focus with
+                             everything. -->
+                        <${typeahead}
+                            label="Layer"
+                            placeholder="Search a layer"
+                            debounce="0"
+                            min-length="0"
+                            data-elem="known"
+                        ></${typeahead}>
+                        <small data-elem="knownNote">Nothing picked yet.</small>
+                    </div>
+                </div>
 
-        row.append(country);
-        return row;
-    };
+                <div>
+                    <small>Data that takes time, drawn by the page.</small>
+                    <div class="typeahead-demo">
+                        <!-- Data that takes time: objects. \`itemLabel\` is what the
+                             field shows for the item that was picked, and
+                             \`renderItem\` how the list draws it. -->
+                        <${typeahead}
+                            label="Place"
+                            placeholder="Search a place (3 letters or more)"
+                            min-length="3"
+                            debounce="150"
+                            data-elem="places"
+                        ></${typeahead}>
+                        <small data-elem="requestsNote"></small>
+                        <small data-elem="placesNote">Nothing picked yet.</small>
+                    </div>
+                </div>
+            </div>
 
-    let requests = 0;
-    let cancelled = 0;
-    let lastQuery = '';
-    const requestsNote = document.createElement('small');
-    const showRequests = (): void => {
-        requestsNote.textContent =
-            `Requests made: ${requests}, cancelled: ${cancelled}` +
-            (requests > 0 ? ` (last: “${lastQuery}”).` : '.');
-    };
-    showRequests();
+            <div class="pair">
+                <div>
+                    <small>Above the field when there is no room under it: flip is on.</small>
+                    <div class="typeahead-demo">
+                        <!-- \`flip\` is off by default: the list is under the field,
+                             whatever room there is. On (the \`flip\` attribute or
+                             property), with no room under the field and room above
+                             it, the list opens above it. -->
+                        <${typeahead}
+                            label="Layer"
+                            placeholder="Search a layer"
+                            debounce="0"
+                            min-length="0"
+                            flip
+                            data-elem="flipping"
+                        ></${typeahead}>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
 
-    places.source = async (query, signal) => {
-        requests += 1;
-        lastQuery = query;
-        signal.addEventListener(
-            'abort',
-            () => {
-                cancelled += 1;
-                showRequests();
-            },
-            { once: true }
-        );
-        showRequests();
+    #setUpKnown(): void {
+        const { known, knownNote } = this.elems;
 
-        await wait(2000 - query.length * 300, signal);
-        if (query.toLowerCase() === 'fail') {
-            throw new Error('The server did not answer');
-        }
-        return PLACES.filter((place) =>
-            place.name.toLowerCase().includes(query.toLowerCase())
-        );
-    };
+        known.source = findLayers;
+        known.addEventListener('valuechange', (event) => {
+            const { value } = (
+                event as CustomEvent<TypeaheadValueChangeDetail<string>>
+            ).detail;
+            knownNote.textContent = `valuechange: ${value}`;
+        });
+    }
 
-    const placesNote = document.createElement('small');
-    placesNote.textContent = 'Nothing picked yet.';
-    places.addEventListener('valuechange', (event) => {
-        const { value } = (
-            event as CustomEvent<TypeaheadValueChangeDetail<Place>>
-        ).detail;
-        placesNote.textContent = `valuechange: ${value.name}, ${value.country}`;
-    });
-    places.addEventListener('searcherror', (event) => {
-        const { query, error } = (
-            event as CustomEvent<TypeaheadSearchErrorDetail>
-        ).detail;
-        placesNote.textContent = `searcherror for “${query}”: ${String(error)}`;
-    });
+    /**
+     * The source is a request that this page makes up: the shorter the text,
+     * the slower the answer, so that an old request is still waiting when a new
+     * one is made; “fail” makes it fail. The source gets a `signal`, which is
+     * aborted when the answer is no longer wanted (the user typed more, picked,
+     * left the field...): here it ends the wait, as it does in a
+     * `fetch(url, { signal })`.
+     */
+    #setUpPlaces(): void {
+        const { places, placesNote } = this.elems;
 
-    const placesBox = document.createElement('div');
-    placesBox.className = 'typeahead-demo';
-    placesBox.append(places, requestsNote, placesNote);
+        places.itemLabel = (place) => place.name;
+        places.renderItem = (place) => {
+            const row = document.createElement('span');
+            row.textContent = place.name;
 
-    return placesBox;
-};
+            const country = document.createElement('small');
+            country.textContent = ` · ${place.country}`;
+            country.style.opacity = '0.7';
 
-/** A typeahead whose list opens above it when there is no room under it. */
-const flippingTypeahead = (): HTMLElement => {
-    // `flip` is off by default: the list is under the field, whatever room there
-    // is. On (the `flip` attribute or property), with no room under the field
-    // and room above it, the list opens above it.
-    const flipping = new Typeahead<string>();
-    flipping.label = 'Layer';
-    flipping.placeholder = 'Search a layer';
-    flipping.debounce = 0;
-    flipping.minLength = 0;
-    flipping.source = findLayers;
-    flipping.flip = true;
+            row.append(country);
+            return row;
+        };
 
-    const flippingBox = document.createElement('div');
-    flippingBox.className = 'typeahead-demo';
-    flippingBox.append(flipping);
+        this.#showRequests();
 
-    return flippingBox;
-};
+        places.source = async (query, signal) => {
+            this.#requests += 1;
+            this.#lastQuery = query;
+            signal.addEventListener(
+                'abort',
+                () => {
+                    this.#cancelled += 1;
+                    this.#showRequests();
+                },
+                { once: true }
+            );
+            this.#showRequests();
 
-const typeaheadSection: ExampleSection = {
-    id: 'typeahead',
-    title: 'Typeahead',
-    sourcePath: 'src/ui/typeahead/typeahead.ts',
-    description:
-        'A text field that suggests items as the user types. It is a dropdown under an input: the page gives it a source, a function from what was typed to a promise of the items, and the typeahead does the rest. It always returns a promise, so data the page already has (an async function that filters a list) and data that has to be asked for are used alike. The arrows move through the suggestions, Enter or a click pick, Escape closes. The first one has the data already, so it does not wait and shows everything when the field gets the focus. In the second the answer takes time: the list says it is searching, the request of an older text is cancelled through the signal the source receives (the line under the field counts them; shorter texts answer slower here, to give it time to be cancelled), and the answer of an older text never replaces a newer one even when the source ignores the signal. A failed search (type “fail”) is told apart from one that found nothing (type “zzz”). The typeahead tells the page which item the user picked, and nothing when the page sets the value itself. The list is under the field, even if it does not fit there; with the flip attribute (or property), as in the third one, when there is no room under the field for the list and there is above it, it opens above it (scroll the page until the field is near the bottom of the window to see it).',
-    render(container) {
-        container.append(
-            pair(
-                captioned(
-                    'Data the page has, shown on the focus.',
-                    knownTypeahead()
-                ),
-                captioned(
-                    'Data that takes time, drawn by the page.',
-                    placesTypeahead()
-                )
-            ),
-            single(
-                'Above the field when there is no room under it: flip is on.',
-                flippingTypeahead()
-            )
-        );
-    },
-};
+            await wait(2000 - query.length * 300, signal);
+            if (query.toLowerCase() === 'fail') {
+                throw new Error('The server did not answer');
+            }
+            return PLACES.filter((place) =>
+                place.name.toLowerCase().includes(query.toLowerCase())
+            );
+        };
 
-export { typeaheadSection };
+        places.addEventListener('valuechange', (event) => {
+            const { value } = (
+                event as CustomEvent<TypeaheadValueChangeDetail<Place>>
+            ).detail;
+            placesNote.textContent = `valuechange: ${value.name}, ${value.country}`;
+        });
+        places.addEventListener('searcherror', (event) => {
+            const { query, error } = (
+                event as CustomEvent<TypeaheadSearchErrorDetail>
+            ).detail;
+            placesNote.textContent = `searcherror for “${query}”: ${String(error)}`;
+        });
+    }
+
+    #setUpFlipping(): void {
+        this.elems.flipping.source = findLayers;
+    }
+
+    #showRequests(): void {
+        this.elems.requestsNote.textContent =
+            `Requests made: ${this.#requests}, cancelled: ${this.#cancelled}` +
+            (this.#requests > 0 ? ` (last: “${this.#lastQuery}”).` : '.');
+    }
+}
+
+customElements.define(TypeaheadExample.tagName, TypeaheadExample);
+
+export { TypeaheadExample };

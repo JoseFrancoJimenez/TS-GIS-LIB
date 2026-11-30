@@ -1,21 +1,19 @@
-/** One thing the examples page shows. */
-interface ExampleSection {
-    /** Becomes the `data-elem` of the container the section renders into. */
-    id: string;
-    title: string;
+/**
+ * What the examples page needs of an example, which is a web component: the
+ * tag to put in the page, and the texts of its heading.
+ */
+interface ExampleComponent {
+    new (): HTMLElement;
+    readonly tagName: string;
+    readonly title: string;
     /**
      * Path, from the root of the repository, of the file of the component the
-     * section shows (not of the example). The page prints it next to the
-     * title. A section that does not show one component leaves it out.
+     * example shows (not of the example). The page prints it next to the
+     * title. An example that does not show one component leaves it out.
      */
-    sourcePath?: string;
+    readonly sourcePath?: string;
     /** Plain text shown under the title. */
-    description?: string;
-    /**
-     * Fills `container`. Listeners on anything outside it (the document)
-     * should use `signal`, which aborts when the page is torn down.
-     */
-    render(container: HTMLElement, signal: AbortSignal): void;
+    readonly description?: string;
 }
 
-export type { ExampleSection };
+export type { ExampleComponent };

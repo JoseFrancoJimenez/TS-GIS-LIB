@@ -1,6 +1,8 @@
 import '../../shared/shell.css';
 import './sizes.css';
 import { panelTool, pressActiveTool } from '../../shared/tools';
+import { WebComponent } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
@@ -144,28 +146,44 @@ const sizeTools = (): ToolboxTool[] => {
     );
 };
 
+interface SizesExampleElements extends ElemsRecord {
+    toolbox: Toolbox;
+}
+
 /**
  * One toolbox with five tools, each with a different content and, in CSS, a
- * different width and max height, to see how the panel behaves with each.
+ * different width and max height, to see how the panel behaves with each. The
+ * shell and the toolbox are in the markup; the tools are added in
+ * `afterRender()`.
  */
-const sizes = (): HTMLElement => {
-    const shell = new MapUIShell();
-    shell.classList.add('shell');
+class SizesExample extends WebComponent<SizesExampleElements> {
+    static readonly tagName: string = 'sizes-example';
+    static readonly rootClass: RootClasses = 'ui-example';
 
-    const toolbox = new Toolbox();
-    toolbox.classList.add('sizes-toolbox');
-    toolbox.label = 'Sizes';
-    const tools = sizeTools();
-    for (const tool of tools) toolbox.addTool(tool);
-    pressActiveTool(toolbox, tools);
+    /** Adds the tools to the toolbox, and follows which one is open. */
+    afterRender(): void {
+        const { toolbox } = this.elems;
 
-    shell.addContent(toolbox, 'topLeft');
+        const tools = sizeTools();
+        for (const tool of tools) toolbox.addTool(tool);
+        pressActiveTool(toolbox, tools);
+    }
 
-    // The box the page resizes; the shell fills it.
-    const frame = document.createElement('div');
-    frame.className = 'resizable';
-    frame.append(shell);
-    return frame;
-};
+    html(): string {
+        const { tagName: shell } = MapUIShell;
+        const { tagName: toolbox } = Toolbox;
 
-export { sizes };
+        return `
+            <!-- The box the page resizes; the shell fills it. -->
+            <div class="resizable">
+                <${shell} class="shell">
+                    <${toolbox} class="sizes-toolbox" label="Sizes" slot="topLeft" data-elem="toolbox"></${toolbox}>
+                </${shell}>
+            </div>
+        `;
+    }
+}
+
+customElements.define(SizesExample.tagName, SizesExample);
+
+export { SizesExample };

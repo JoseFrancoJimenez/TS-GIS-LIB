@@ -20,3 +20,9 @@ h2 .source-path {
         monospace;
     color: #64748b;
 }
+
+/* Each example is a web component. It is a block, as the container it takes
+   the place of: what it holds lays out as it did there. */
+:where(.ui-example) {
+    display: block;
+}

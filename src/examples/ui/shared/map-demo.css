@@ -27,3 +27,13 @@
     align-items: center;
     justify-content: center;
 }
+
+/* What is placed in the middle of the patch with `position: absolute`: against
+   the middle of the map and moved back by half of its own size. A component
+   does not center itself: the page that places it does. */
+.map-demo-middle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}

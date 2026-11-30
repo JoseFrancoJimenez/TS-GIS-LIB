@@ -1,6 +1,8 @@
 import '../../shared/shell.css';
 import './map-tools.css';
 import { actionTool, panelTool, pressActiveTool } from '../../shared/tools';
+import { WebComponent } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 
@@ -21,80 +23,109 @@ const notes = (): HTMLElement => {
     return field;
 };
 
+interface MapToolsExampleElements extends ElemsRecord {
+    left: Toolbox;
+    right: Toolbox;
+    homeNote: HTMLElement;
+}
+
 /**
  * Two toolboxes on a map shell (with no map). Each one is a toolbar and ONE
- * panel that shows the tool that was clicked, so the panel changes size
- * (a tool can need its own width, in CSS) but never moves. Unlike the toolbar
- * section, where the page makes a panel for every tool and wires each one, a
- * toolbox holds the panel and places it beside the toolbar. The first one also
- * has an action: a button that opens nothing.
+ * panel that shows the tool that was clicked, so the panel changes size (a tool
+ * can need its own width, in CSS) but never moves. Unlike the toolbar example,
+ * where the page makes a panel for every tool and wires each one, a toolbox
+ * holds the panel and places it beside the toolbar. The first one also has an
+ * action: a button that opens nothing.
+ *
+ * The shell and the toolboxes are in the markup, with their attributes; the
+ * tools (a button and its content) are added in `afterRender()`.
  */
-const mapTools = (): HTMLElement => {
-    const shell = new MapUIShell();
-    shell.classList.add('shell');
+class MapToolsExample extends WebComponent<MapToolsExampleElements> {
+    static readonly tagName: string = 'map-tools-example';
+    static readonly rootClass: RootClasses = 'ui-example';
 
-    const home = actionTool('home', 'Home', 'fa-solid fa-house');
-    const homeNote = document.createElement('small');
-    let clicks = 0;
-    home.button.addEventListener('click', () => {
-        homeNote.textContent = `Home clicked ${++clicks} time${clicks === 1 ? '' : 's'}.`;
-    });
+    #clicks = 0;
 
-    const leftTools = [
-        home,
-        panelTool(
-            'layers',
-            'Layers',
-            'fa-solid fa-layer-group',
-            text('Roads, rivers and buildings.')
-        ),
-        panelTool('notes', 'Notes', 'fa-solid fa-pen', notes()),
-        panelTool(
-            'table',
-            'Table (wide)',
-            'fa-solid fa-table',
-            text('A tool with a wider panel: 20rem, set in CSS.')
-        ),
-    ];
-    const left = new Toolbox();
-    left.classList.add('demo-toolbox');
-    left.label = 'Map tools';
-    for (const tool of leftTools) left.addTool(tool);
-    pressActiveTool(left, leftTools);
+    /** Adds the tools to the toolboxes, and follows which one is open. */
+    afterRender(): void {
+        this.#setUpLeft();
+        this.#setUpRight();
+    }
 
-    const rightTools = [
-        panelTool(
-            'legend',
-            'Legend',
-            'fa-solid fa-list',
-            text('This one is horizontal and opens below.')
-        ),
-        panelTool(
-            'search',
-            'Search',
-            'fa-solid fa-magnifying-glass',
-            text('Find a place.')
-        ),
-    ];
-    const right = new Toolbox();
-    right.label = 'View';
-    right.orientation = 'horizontal';
-    right.placement = 'below';
-    right.alignment = 'end';
-    for (const tool of rightTools) right.addTool(tool);
-    pressActiveTool(right, rightTools);
+    html(): string {
+        const { tagName: shell } = MapUIShell;
+        const { tagName: toolbox } = Toolbox;
 
-    shell.addContent(left, 'topLeft');
-    shell.addContent(right, 'topRight');
+        return `
+            <!-- The box the page resizes; the shell fills it. -->
+            <div class="resizable">
+                <${shell} class="shell">
+                    <${toolbox} class="demo-toolbox" label="Map tools" slot="topLeft" data-elem="left"></${toolbox}>
+                    <${toolbox}
+                        label="View"
+                        orientation="horizontal"
+                        placement="below"
+                        alignment="end"
+                        slot="topRight"
+                        data-elem="right"
+                    ></${toolbox}>
+                </${shell}>
+            </div>
+            <small data-elem="homeNote"></small>
+        `;
+    }
 
-    // The box the page resizes; the shell fills it.
-    const frame = document.createElement('div');
-    frame.className = 'resizable';
-    frame.append(shell);
+    #setUpLeft(): void {
+        const { left, homeNote } = this.elems;
 
-    const example = document.createElement('div');
-    example.append(frame, homeNote);
-    return example;
-};
+        const home = actionTool('home', 'Home', 'fa-solid fa-house');
+        home.button.addEventListener('click', () => {
+            this.#clicks += 1;
+            homeNote.textContent = `Home clicked ${this.#clicks} time${this.#clicks === 1 ? '' : 's'}.`;
+        });
 
-export { mapTools };
+        const tools = [
+            home,
+            panelTool(
+                'layers',
+                'Layers',
+                'fa-solid fa-layer-group',
+                text('Roads, rivers and buildings.')
+            ),
+            panelTool('notes', 'Notes', 'fa-solid fa-pen', notes()),
+            panelTool(
+                'table',
+                'Table (wide)',
+                'fa-solid fa-table',
+                text('A tool with a wider panel: 20rem, set in CSS.')
+            ),
+        ];
+        for (const tool of tools) left.addTool(tool);
+        pressActiveTool(left, tools);
+    }
+
+    #setUpRight(): void {
+        const { right } = this.elems;
+
+        const tools = [
+            panelTool(
+                'legend',
+                'Legend',
+                'fa-solid fa-list',
+                text('This one is horizontal and opens below.')
+            ),
+            panelTool(
+                'search',
+                'Search',
+                'fa-solid fa-magnifying-glass',
+                text('Find a place.')
+            ),
+        ];
+        for (const tool of tools) right.addTool(tool);
+        pressActiveTool(right, tools);
+    }
+}
+
+customElements.define(MapToolsExample.tagName, MapToolsExample);
+
+export { MapToolsExample };

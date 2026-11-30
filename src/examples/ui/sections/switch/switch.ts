@@ -1,38 +1,38 @@
 import '../../shared/layout.css';
-import type { ExampleSection } from '../section.types';
+import { WebComponent } from '@/components';
+import type { RootClasses } from '@/components';
 import { Switch } from '@/ui/switch';
 
-const switchSection: ExampleSection = {
-    id: 'switch',
-    title: 'Switch',
-    sourcePath: 'src/ui/switch/switch.ts',
-    description:
-        'Each switch is in its own box. A click flips it between on and off.',
-    render(container) {
-        // Off is the default: it has no `checked`. A click flips it and
-        // dispatches `change`.
-        const off = new Switch();
-        off.text = 'Off';
+/**
+ * Switches, each in its own box, off and on, and disabled. The state is the
+ * `checked` attribute.
+ */
+class SwitchExample extends WebComponent {
+    static readonly tagName: string = 'switch-example';
+    static readonly rootClass: RootClasses = 'ui-example';
+    static readonly title: string = 'Switch';
+    static readonly sourcePath: string = 'src/ui/switch/switch.ts';
+    static readonly description: string =
+        'Each switch is in its own box. A click flips it between on and off.';
 
-        const on = new Switch();
-        on.text = 'On';
-        on.checked = true;
+    html(): string {
+        const { tagName: toggle } = Switch;
 
-        // A disabled switch keeps its state and ignores clicks.
-        const offDisabled = new Switch();
-        offDisabled.text = 'Off, disabled';
-        offDisabled.disabled = true;
+        return `
+            <div class="boxed-row">
+                <!-- Off is the default: it has no \`checked\`. A click flips it
+                     and dispatches \`change\`. -->
+                <${toggle} text="Off"></${toggle}>
+                <${toggle} text="On" checked></${toggle}>
 
-        const onDisabled = new Switch();
-        onDisabled.text = 'On, disabled';
-        onDisabled.checked = true;
-        onDisabled.disabled = true;
+                <!-- A disabled switch keeps its state and ignores clicks. -->
+                <${toggle} text="Off, disabled" disabled></${toggle}>
+                <${toggle} text="On, disabled" checked disabled></${toggle}>
+            </div>
+        `;
+    }
+}
 
-        const states = document.createElement('div');
-        states.className = 'boxed-row';
-        states.append(off, on, offDisabled, onDisabled);
-        container.append(states);
-    },
-};
+customElements.define(SwitchExample.tagName, SwitchExample);
 
-export { switchSection };
+export { SwitchExample };
