@@ -187,6 +187,66 @@ language-toggle, map). Migration is **not** your task now; the refactor is.
 
 ## 8. YOUR FIRST TASK: refactor what exists
 
+### Done so far (2026-11-30)
+
+The refactor is under way. Do not audit again what is listed here; the decisions
+behind it are in the memory file `refactor-decisions` (and
+`webcomponent-base-decisions`, `prefer-simple-readable-maintainable`).
+
+**Rules the user set for it**: no renaming of files, folders or configs; no
+change of behavior; when there are options, choose the simplest, most readable
+and most maintainable one and say why, instead of offering a menu.
+
+**Done** (typecheck and Prettier clean; tests were run by the user's go-ahead
+after each step, not all at once):
+
+1. **Long functions split** (batch A). `makeDraggable` (221 lines) is now pure
+   helpers plus a private `ElementDragger` class; `Dropdown.#renderOptions`
+   (`#buildOption`, `#groupOptions`, `#buildGroup`), `Toolbar.#onKeyDown`
+   (`#indexAfterKey`), `Typeahead.#startSearch` (`#search`), `Popup.showAt`
+   (`fitInside`), `Toc.#startDrag` (`#followPointer`) and
+   `NestedList.#buildGroup` (`#buildDisclosure`). `WebComponent.html()` and
+   `connectedCallback()` have return types, and the `attributeChangedCallback`
+   guard is written the same way where it applies.
+2. **Shadow DOM removed**, with everything that existed for it:
+   `ShadowWebComponent`, `ShadowButton` (example section and tests too), the
+   protected `root`, `childrenToPlace`, `attach()` and `place()` of
+   `WebComponent`, the `delegatesFocus` case of the `Toolbar` and the
+   `ShadowRoot` of the `Pill`. Every component is light DOM.
+3. **The group button of `NestedList` is our `Button`**, not a native
+   `<button>`, styled with the `--button-component-*` variables. A test that
+   reads its text uses `.trim()` (the button's template has whitespace) and
+   its focus is on `button.elems.control`.
+4. **`Select` and `Typeahead` share a base**, the abstract `Combobox` in
+   `src/ui/combobox/` (605 lines of code before, 536 after). `Typeahead` does
+   not extend `Select` on purpose: a select knows its items and keeps the value
+   among them, a typeahead does not. `Combobox` is not in the `src/ui/index.ts`
+   barrel.
+5. **`configure()`**, see "Task 5" below.
+
+**Left alone on purpose** (the user decided, or it is not worth it; do not redo):
+the utils that nothing uses yet (`buildGradient`, `downloadBlob`,
+`nauticalMilesToKilometres`, `esc`, `computeZoomPadding`, `hexToRgba`,
+`debounce`: the widgets still to migrate need them), `findItem` of
+`nested-list.tree.ts`, the mapping code (`olLibMap`, `olLayerStateTracker`,
+`gisTools`: it has no tests), `abortSignal` and `cleanup()` of `WebComponent`
+(no component uses them, but widgets that listen on `document` or `window` will),
+no helper to dispatch events, the guards of `Panel`, `Pill` and `Popup`
+(they announce their state before rendering) and the `slot` read of `Popup`.
+
+**Not checked in a browser**: the group row of the `NestedList` and the `Toc`
+(about 2px taller, and a leaf lines up with `calc(1.1em + 1px)` because of the
+button's border). Look at the NestedList and Toc sections of `/ui/` before
+calling it finished.
+
+**The "Observations" list at the end of this section** was written before all
+this: its file sizes are out of date, and the rest (barrels, naming, the empty
+`state.ts`) has not been decided.
+
+**Gotcha**: the repo mixes LF and CRLF files and git has `core.autocrlf=true`.
+Keep each file as it was; check with `git ls-files --eol <file>` (the `w/`
+column). The `Edit` tool keeps a file's line endings; rewriting a whole file does not.
+
 ### Objectives
 
 For the code that is already in `src/` (not `_oldLib`):
