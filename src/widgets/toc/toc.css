@@ -1,0 +1,131 @@
+toc-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes or places it wins
+   whatever the order of the stylesheets. It is positioned, for the line that
+   shows where a dragged item goes to be placed against it. */
+:where(.toc-component) {
+    position: relative;
+    display: block;
+}
+
+.toc-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the toc:
+       --toc-indent             how far the items of a group are from the group
+                                (default 1.5em)
+       --toc-gap                space between the parts of a row (default 0.5rem)
+       --toc-indicator-color    the line, and the group, that show where a
+                                dragged item goes (default blue)
+       The nested list's own variables (--nested-list-*) work here too.
+    ── */
+    --nested-list-indent: var(--toc-indent, 1.5em);
+
+    /* A layer: the switch takes what the controls leave. */
+    .nested-list__leaf > .nested-list__extras {
+        flex: 1 1 auto;
+    }
+
+    .toc__row {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        gap: var(--toc-gap, 0.5rem);
+        min-width: 0;
+    }
+
+    .toc__switch {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* A group: the button takes what the controls leave. The line has the
+       space at its end that the row of a layer has, so that the controls of
+       both line up. */
+    .nested-list__header {
+        gap: var(--toc-gap, 0.5rem);
+        padding-inline-end: 0.4em;
+    }
+
+    .nested-list__disclosure {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        min-width: 0;
+    }
+
+    .toc__controls {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.125rem;
+        margin-inline-start: auto;
+    }
+
+    /* The handle is only for the pointer. `touch-action` keeps a touch that
+       starts on it from scrolling the page instead of dragging. */
+    .toc__handle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 4px;
+        color: color-mix(in srgb, currentcolor 55%, transparent);
+        font-size: 0.8rem;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+
+        &:hover {
+            background: color-mix(in srgb, currentcolor 8%, transparent);
+            color: inherit;
+        }
+    }
+
+    /* The buttons that move an item, flat icon buttons as in the panel. */
+    .toc__move {
+        --button-component-padding: 0.35em;
+        --button-component-border-color: transparent;
+        --button-component-background: transparent;
+        flex: none;
+        font-size: 0.75rem;
+    }
+
+    &.is-dragging,
+    &.is-dragging * {
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    .is-dragged {
+        opacity: 0.45;
+    }
+
+    /* The line (a group, in a box) that shows where the dragged item goes. It
+       does not take the pointer, which is over the rows. */
+    .toc__drop-indicator {
+        position: absolute;
+        z-index: 1;
+        box-sizing: border-box;
+        height: 0;
+        border-top: 2px solid var(--toc-indicator-color, #2563eb);
+        transform: translateY(-1px);
+        pointer-events: none;
+
+        &.is-into {
+            border: 2px solid var(--toc-indicator-color, #2563eb);
+            border-radius: 4px;
+            background: color-mix(
+                in srgb,
+                var(--toc-indicator-color, #2563eb) 12%,
+                transparent
+            );
+            transform: none;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}

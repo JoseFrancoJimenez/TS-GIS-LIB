@@ -1,0 +1,30 @@
+/* What goes with a toc in each example: a box for it, the line under it that
+   says what the page heard, and what it read. */
+.toc-demo {
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.toc-demo > * + * {
+    margin-top: 0.5rem;
+}
+
+.toc-demo > small {
+    display: block;
+    color: #667;
+}
+
+.toc-state {
+    max-height: 12rem;
+    margin: 0;
+    overflow: auto;
+    color: #445;
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+}
+
+.toc-state:empty {
+    display: none;
+}

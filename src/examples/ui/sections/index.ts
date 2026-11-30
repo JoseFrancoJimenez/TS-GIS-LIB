@@ -10,6 +10,7 @@ import { popupSection } from './popup/popup';
 import { selectSection } from './select/select';
 import { shadowButtonSection } from './shadow-button/shadow-button';
 import { switchSection } from './switch/switch';
+import { tocSection } from './toc/toc';
 import { toggleButtonSection } from './toggle-button/toggle-button';
 import { toolbarSection } from './toolbar/toolbar';
 import { toolboxSection } from './toolbox/toolbox';
@@ -31,6 +32,7 @@ export const SECTIONS: ExampleSection[] = [
     selectSection,
     typeaheadSection,
     nestedListSection,
+    tocSection,
     toolbarSection,
     toolboxSection,
     eventLogSection,

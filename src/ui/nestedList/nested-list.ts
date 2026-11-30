@@ -6,8 +6,16 @@ import type {
     NestedListGroup,
     NestedListItem,
     NestedListLeaf,
+    NestedListPosition,
     NestedListRender,
 } from './nested-list.types';
+import {
+    childrenOf,
+    groupIdsOf,
+    isGroup,
+    locateItem,
+    moveItem,
+} from './nested-list.tree';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { generateId } from '@/utils/core';
@@ -16,25 +24,10 @@ const css = NestedListConstants.CSS_CLASSES;
 
 /** What the list keeps of a group it drew, to change it without drawing again. */
 interface GroupRow {
+    header: HTMLElement;
     button: HTMLButtonElement;
     children: HTMLElement;
 }
-
-const isGroup = (item: NestedListItem): item is NestedListGroup =>
-    'children' in item;
-
-/** The ids of the groups in `items`, at any depth, in document order. */
-const groupIdsOf = (
-    items: readonly NestedListItem[],
-    ids = new Set<string>()
-): Set<string> => {
-    for (const item of items) {
-        if (!isGroup(item)) continue;
-        ids.add(item.id);
-        groupIdsOf(item.children, ids);
-    }
-    return ids;
-};
 
 /**
  * Nested list component: a list of items, some of which are groups that hold
@@ -85,6 +78,22 @@ const groupIdsOf = (
  *   keep their state, so a list that is refreshed does not close on the user.
  * - `expandchange` event (bubbles): the user expanded or collapsed a group,
  *   `{ id, expanded }` as detail. It is not dispatched when the page does it.
+ * - `move(id, { parentId, index })` puts an item (a leaf, or a group with all
+ *   it holds) in a group (`parentId`, `null` for the top of the list) at `index`,
+ *   which is where it ends up among its new siblings, counted without it (it is
+ *   kept between the first and the end). It returns whether anything changed:
+ *   it does not if there is no such item, `parentId` is not the id of a group,
+ *   a group is to go inside itself or inside what it holds, or the item is
+ *   already there. `locate(id)` tells where an item is, in the same terms, and
+ *   `rowOf(id)` gives the element of its row (the line of a group, not what it
+ *   holds), for a page that measures or points at the rows. The
+ *   list has no way for the user to reorder it: a page that has one (a drag
+ *   handle, buttons) calls `move`. The rows are moved, not drawn again, so what
+ *   the page drew in them keeps its state, a group keeps being expanded or
+ *   collapsed, and the focus stays where it was. It dispatches nothing, as with
+ *   the other changes the page makes. `items` returns the new order: the items
+ *   are the same objects, but the arrays and the groups on the way to a moved
+ *   item are new.
  * - The button of a group is a `<button>` with `aria-expanded` and
  *   `aria-controls`, so Tab reaches it, Enter and Space press it. It is not a
  *   `tree`: there is no selection, and the arrow keys do not move through it.
@@ -105,6 +114,8 @@ class NestedList extends WebComponent<NestedListElements> {
     /** The ids of the groups that are expanded: always groups that exist. */
     #expanded = new Set<string>();
     #rows = new Map<string, GroupRow>();
+    /** The row of every item drawn, to move it without drawing again. */
+    #nodes = new Map<string, HTMLLIElement>();
 
     /** The items, from the top. */
     get items(): readonly NestedListItem[] {
@@ -168,6 +179,33 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#reflectAll();
     }
 
+    /**
+     * The element of the row of an item, for a page to measure it or point at
+     * it: the `<li>` of a leaf, the line of a group (its button and what is
+     * next to it, not the items it holds). `null` if there is no such item, or
+     * the list has not drawn it. A new one is drawn when the items or a renderer
+     * change.
+     */
+    rowOf(id: string): HTMLElement | null {
+        return this.#rows.get(id)?.header ?? this.#nodes.get(id) ?? null;
+    }
+
+    /** Where an item is, or `null` if there is no such item. */
+    locate(id: string): NestedListPosition | null {
+        return locateItem(this.#items, id);
+    }
+
+    /** Moves an item. Returns whether it changed anything: see the class. */
+    move(id: string, to: NestedListPosition): boolean {
+        const items = moveItem(this.#items, id, to);
+        if (!items) return false;
+
+        this.#items = items;
+        this.#groupIds = groupIdsOf(items);
+        this.#placeRow(id);
+        return true;
+    }
+
     afterRender(): void {
         this.#draw();
     }
@@ -182,6 +220,7 @@ class NestedList extends WebComponent<NestedListElements> {
         if (!this.rendered) return;
 
         this.#rows.clear();
+        this.#nodes.clear();
         this.elems.list.replaceChildren(
             ...this.#items.map((item) => this.#buildItem(item))
         );
@@ -196,6 +235,7 @@ class NestedList extends WebComponent<NestedListElements> {
         const item = document.createElement('li');
         item.className = css.leaf;
         item.dataset.id = leaf.id;
+        this.#nodes.set(leaf.id, item);
 
         if (leaf.label) item.append(this.#buildLabel(leaf.label));
         const extras = this.#buildExtras(this.#renderLeaf, leaf);
@@ -211,6 +251,7 @@ class NestedList extends WebComponent<NestedListElements> {
         const item = document.createElement('li');
         item.className = css.group;
         item.dataset.id = group.id;
+        this.#nodes.set(group.id, item);
 
         const childrenId = generateId(NestedListConstants.CHILDREN_ID_PREFIX);
 
@@ -239,7 +280,7 @@ class NestedList extends WebComponent<NestedListElements> {
         );
 
         item.append(header, children);
-        this.#rows.set(group.id, { button, children });
+        this.#rows.set(group.id, { header, button, children });
         this.#reflect(group.id);
         return item;
     }
@@ -264,6 +305,34 @@ class NestedList extends WebComponent<NestedListElements> {
         if (typeof content === 'string') extras.textContent = content;
         else extras.append(content);
         return extras;
+    }
+
+    /**
+     * Puts the row of an item where `items` says it is, without drawing it
+     * again. There are no rows before the first render, and nothing to do.
+     * Moving a node takes the focus from what had it inside: it goes back to it.
+     */
+    #placeRow(id: string): void {
+        const row = this.#nodes.get(id);
+        const at = locateItem(this.#items, id);
+        if (!row || !at) return;
+
+        const list =
+            at.parentId === null
+                ? this.elems.list
+                : this.#rows.get(at.parentId)?.children;
+        if (!list) return;
+
+        const next = childrenOf(this.#items, at.parentId)[at.index + 1];
+        const focused = document.activeElement;
+
+        list.insertBefore(row, (next && this.#nodes.get(next.id)) || null);
+        if (
+            focused instanceof HTMLElement &&
+            document.activeElement !== focused
+        ) {
+            focused.focus();
+        }
     }
 
     #setExpanded(id: string, expanded: boolean): void {

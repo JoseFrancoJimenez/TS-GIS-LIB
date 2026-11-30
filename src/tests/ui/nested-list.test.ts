@@ -648,4 +648,469 @@ describe('NestedList', () => {
             expect(childrenOf(list, 'rail').hidden).toBe(false);
         });
     });
+    describe('locate', () => {
+        it('says where an item is: the group it is in and its position there', () => {
+            const list = create();
+
+            expect(list.locate('transport')).toEqual({
+                parentId: null,
+                index: 0,
+            });
+            expect(list.locate('water')).toEqual({ parentId: null, index: 1 });
+            expect(list.locate('roads')).toEqual({
+                parentId: 'transport',
+                index: 0,
+            });
+            expect(list.locate('rail')).toEqual({
+                parentId: 'transport',
+                index: 1,
+            });
+            expect(list.locate('metro')).toEqual({
+                parentId: 'rail',
+                index: 0,
+            });
+        });
+
+        it('says nothing for an item that is not there', () => {
+            expect(create().locate('nothing')).toBeNull();
+        });
+
+        it('works before the list is connected', () => {
+            const element = new NestedList();
+            element.items = items();
+
+            expect(element.locate('rail')).toEqual({
+                parentId: 'transport',
+                index: 1,
+            });
+        });
+    });
+
+    describe('rowOf', () => {
+        it('gives the element of the row of a leaf', () => {
+            const list = create();
+
+            expect(list.rowOf('water')).toBe(row(list, 'water'));
+            expect(list.rowOf('roads')).toBe(row(list, 'roads'));
+        });
+
+        it('gives the line of a group, not the items it holds', () => {
+            const list = create();
+            const line = list.rowOf('transport');
+
+            expect(line?.classList.contains('nested-list__header')).toBe(true);
+            expect(line?.contains(button(list, 'transport'))).toBe(true);
+            expect(line?.contains(row(list, 'roads'))).toBe(false);
+        });
+
+        it('gives nothing for an item that is not there, or before it is drawn', () => {
+            expect(create().rowOf('nothing')).toBeNull();
+
+            const element = new NestedList();
+            element.items = items();
+            expect(element.rowOf('water')).toBeNull();
+        });
+
+        it('gives the row that is drawn now, which is a new one when the items change', () => {
+            const list = create();
+            const before = list.rowOf('water');
+
+            list.items = items();
+
+            expect(list.rowOf('water')).not.toBe(before);
+            expect(list.rowOf('water')).toBe(row(list, 'water'));
+        });
+
+        it('gives the same row after the item is moved', () => {
+            const list = create();
+            const before = list.rowOf('water');
+
+            list.move('water', { parentId: null, index: 0 });
+
+            expect(list.rowOf('water')).toBe(before);
+        });
+
+        it('gives nothing for an item that was in the list and is not any more', () => {
+            const list = create();
+
+            list.items = [{ id: 'parks', label: 'Parks' }];
+
+            expect(list.rowOf('water')).toBeNull();
+            expect(list.rowOf('transport')).toBeNull();
+        });
+    });
+
+    describe('move', () => {
+        /** The ids of the rows a list is drawing, in the order of the page. */
+        const rowsOf = (list: NestedList): string[] =>
+            [...list.querySelectorAll<HTMLElement>('li[data-id]')].map(
+                (each) => each.dataset.id as string
+            );
+
+        /** The ids of the items of a group (the top of the list for `null`). */
+        const idsIn = (list: NestedList, parentId: string | null): string[] => {
+            const holder =
+                parentId === null
+                    ? list.elems.list
+                    : childrenOf(list, parentId);
+            return [...holder.children].map(
+                (each) => (each as HTMLElement).dataset.id as string
+            );
+        };
+
+        /** The ids of the items of a group, as `items` says. */
+        const itemsIn = (
+            list: NestedList,
+            parentId: string | null
+        ): string[] => {
+            const found = (
+                all: readonly NestedListItem[]
+            ): readonly NestedListItem[] | undefined => {
+                if (parentId === null) return all;
+                for (const each of all) {
+                    if (!('children' in each)) continue;
+                    if (each.id === parentId) return each.children;
+                    const inside = found(each.children);
+                    if (inside) return inside;
+                }
+                return undefined;
+            };
+            return (found(list.items) ?? []).map((each) => each.id);
+        };
+
+        it('puts an item at another position among its siblings', () => {
+            const list = create();
+
+            expect(list.move('water', { parentId: null, index: 0 })).toBe(true);
+
+            expect(itemsIn(list, null)).toEqual(['water', 'transport']);
+            expect(idsIn(list, null)).toEqual(['water', 'transport']);
+            expect(list.locate('water')).toEqual({ parentId: null, index: 0 });
+        });
+
+        it('moves an item down inside its group: the index is where it ends up', () => {
+            const list = create();
+
+            list.move('roads', { parentId: 'transport', index: 1 });
+
+            expect(itemsIn(list, 'transport')).toEqual(['rail', 'roads']);
+            expect(idsIn(list, 'transport')).toEqual(['rail', 'roads']);
+        });
+
+        it('moves an item into another group, at the start, the middle or the end', () => {
+            const list = create();
+
+            list.move('water', { parentId: 'transport', index: 1 });
+            expect(idsIn(list, 'transport')).toEqual([
+                'roads',
+                'water',
+                'rail',
+            ]);
+
+            list.move('water', { parentId: 'transport', index: 0 });
+            expect(idsIn(list, 'transport')).toEqual([
+                'water',
+                'roads',
+                'rail',
+            ]);
+
+            list.move('water', { parentId: 'transport', index: 2 });
+            expect(idsIn(list, 'transport')).toEqual([
+                'roads',
+                'rail',
+                'water',
+            ]);
+            expect(itemsIn(list, null)).toEqual(['transport']);
+            expect(idsIn(list, null)).toEqual(['transport']);
+        });
+
+        it('moves an item out of a group, to the top', () => {
+            const list = create();
+
+            list.move('roads', { parentId: null, index: 1 });
+
+            expect(itemsIn(list, null)).toEqual([
+                'transport',
+                'roads',
+                'water',
+            ]);
+            expect(idsIn(list, null)).toEqual(['transport', 'roads', 'water']);
+            expect(idsIn(list, 'transport')).toEqual(['rail']);
+        });
+
+        it('moves an item into a group that is inside another one', () => {
+            const list = create();
+
+            list.move('water', { parentId: 'rail', index: 1 });
+
+            expect(itemsIn(list, 'rail')).toEqual(['metro', 'water']);
+            expect(idsIn(list, 'rail')).toEqual(['metro', 'water']);
+        });
+
+        it('moves an item into a group that has nothing in it', () => {
+            const list = create([
+                { id: 'empty', label: 'Empty', children: [] },
+                { id: 'leaf', label: 'Leaf' },
+            ]);
+
+            list.move('leaf', { parentId: 'empty', index: 0 });
+
+            expect(itemsIn(list, 'empty')).toEqual(['leaf']);
+            expect(idsIn(list, 'empty')).toEqual(['leaf']);
+            expect(idsIn(list, null)).toEqual(['empty']);
+        });
+
+        it('moves a group with everything it holds', () => {
+            const list = create();
+            list.expandAll();
+
+            list.move('rail', { parentId: null, index: 0 });
+
+            expect(itemsIn(list, null)).toEqual(['rail', 'transport', 'water']);
+            expect(idsIn(list, null)).toEqual(['rail', 'transport', 'water']);
+            expect(itemsIn(list, 'rail')).toEqual(['metro']);
+            expect(row(list, 'metro').parentElement).toBe(
+                childrenOf(list, 'rail')
+            );
+            expect(rowsOf(list)).toEqual([
+                'rail',
+                'metro',
+                'transport',
+                'roads',
+                'water',
+            ]);
+        });
+
+        it('keeps the position between the first and the end', () => {
+            const list = create();
+
+            list.move('roads', { parentId: 'transport', index: 99 });
+            expect(itemsIn(list, 'transport')).toEqual(['rail', 'roads']);
+
+            list.move('roads', { parentId: 'transport', index: -5 });
+            expect(itemsIn(list, 'transport')).toEqual(['roads', 'rail']);
+        });
+
+        it('puts an item first for a position before the first, among many', () => {
+            const list = create([
+                { id: 'a', label: 'A' },
+                { id: 'b', label: 'B' },
+                { id: 'c', label: 'C' },
+                { id: 'd', label: 'D' },
+            ]);
+
+            list.move('d', { parentId: null, index: -1 });
+
+            expect(itemsIn(list, null)).toEqual(['d', 'a', 'b', 'c']);
+            expect(idsIn(list, null)).toEqual(['d', 'a', 'b', 'c']);
+        });
+
+        it('does not change anything for the place the item is in, and says so', () => {
+            const list = create();
+            const before = list.items;
+
+            expect(
+                list.move('roads', { parentId: 'transport', index: 0 })
+            ).toBe(false);
+            expect(list.move('water', { parentId: null, index: 99 })).toBe(
+                false
+            );
+
+            expect(list.items).toBe(before);
+        });
+
+        it('does not change anything for an item that is not there', () => {
+            const list = create();
+            const before = list.items;
+
+            expect(list.move('nothing', { parentId: null, index: 0 })).toBe(
+                false
+            );
+
+            expect(list.items).toBe(before);
+        });
+
+        it('does not change anything for a group that is not there, or is a leaf', () => {
+            const list = create();
+            const before = list.items;
+
+            expect(list.move('roads', { parentId: 'nothing', index: 0 })).toBe(
+                false
+            );
+            expect(list.move('roads', { parentId: 'water', index: 0 })).toBe(
+                false
+            );
+
+            expect(list.items).toBe(before);
+            expect(rowsOf(list)).toEqual([
+                'transport',
+                'roads',
+                'rail',
+                'metro',
+                'water',
+            ]);
+        });
+
+        it('does not let a group go inside what it holds, at any depth', () => {
+            const list = create([
+                {
+                    id: 'a',
+                    label: 'A',
+                    children: [
+                        {
+                            id: 'b',
+                            label: 'B',
+                            children: [{ id: 'c', label: 'C', children: [] }],
+                        },
+                    ],
+                },
+            ]);
+            const before = list.items;
+
+            expect(list.move('a', { parentId: 'c', index: 0 })).toBe(false);
+            expect(list.move('a', { parentId: 'b', index: 0 })).toBe(false);
+
+            expect(list.items).toBe(before);
+        });
+
+        it('does not let a group go inside itself, or inside what it holds', () => {
+            const list = create();
+            const before = list.items;
+
+            expect(
+                list.move('transport', { parentId: 'transport', index: 0 })
+            ).toBe(false);
+            expect(list.move('transport', { parentId: 'rail', index: 0 })).toBe(
+                false
+            );
+
+            expect(list.items).toBe(before);
+        });
+
+        it('keeps the rows and what the page drew in them: it does not draw again', () => {
+            const list = create();
+            const render = vi.fn(() => document.createElement('span'));
+            list.renderLeaf = render;
+            list.renderGroup = render;
+            const roads = row(list, 'roads');
+            const extra = roads.querySelector('span');
+            render.mockClear();
+
+            list.move('roads', { parentId: 'rail', index: 0 });
+
+            expect(render).not.toHaveBeenCalled();
+            expect(row(list, 'roads')).toBe(roads);
+            expect(roads.querySelector('span')).toBe(extra);
+            expect(roads.parentElement).toBe(childrenOf(list, 'rail'));
+        });
+
+        it('keeps which groups are expanded, and in the order of the page', () => {
+            const list = create();
+            list.expandAll();
+
+            list.move('rail', { parentId: null, index: 0 });
+
+            expect(list.expandedIds).toEqual(['rail', 'transport']);
+            expect(childrenOf(list, 'rail').hidden).toBe(false);
+            expect(childrenOf(list, 'transport').hidden).toBe(false);
+        });
+
+        it('leaves a group collapsed when something is moved into it', () => {
+            const list = create();
+
+            list.move('water', { parentId: 'transport', index: 0 });
+
+            expect(list.expandedIds).toEqual([]);
+            expect(childrenOf(list, 'transport').hidden).toBe(true);
+        });
+
+        it('keeps the focus where it was', () => {
+            const list = create();
+            const toggle = button(list, 'transport');
+            toggle.focus();
+            expect(document.activeElement).toBe(toggle);
+
+            list.move('transport', { parentId: null, index: 1 });
+
+            expect(document.activeElement).toBe(toggle);
+        });
+
+        it('does not take the focus from what is not in the row', () => {
+            const list = create();
+            const other = button(list, 'transport');
+            other.focus();
+
+            list.move('water', { parentId: null, index: 0 });
+
+            expect(document.activeElement).toBe(other);
+        });
+
+        it('keeps the items it was given, and the groups it did not touch', () => {
+            const x: NestedListItem = { id: 'x', label: 'X' };
+            const a: NestedListItem = { id: 'a', label: 'A', children: [x] };
+            const b: NestedListItem = { id: 'b', label: 'B', children: [] };
+            const c: NestedListItem = {
+                id: 'c',
+                label: 'C',
+                children: [{ id: 'w', label: 'W' }],
+            };
+            const list = create([a, b, c]);
+
+            list.move('x', { parentId: 'b', index: 0 });
+
+            const [movedA, movedB, movedC] = list.items;
+            // The groups the item left and went into are new; the other is not.
+            expect(movedA).not.toBe(a);
+            expect(movedB).not.toBe(b);
+            expect(movedC).toBe(c);
+            // The item itself is the object the page gave.
+            expect('children' in movedB && movedB.children[0]).toBe(x);
+        });
+
+        it('does not change the items it was given', () => {
+            const given = items();
+            const copy = structuredClone(given);
+            const list = create(given);
+
+            expect(list.move('roads', { parentId: 'rail', index: 0 })).toBe(
+                true
+            );
+            expect(list.move('rail', { parentId: null, index: 0 })).toBe(true);
+
+            expect(given).toEqual(copy);
+        });
+
+        it('does not dispatch anything: it is the page that moves', () => {
+            const list = create();
+            const heard = listen(list);
+            list.expandAll();
+
+            list.move('rail', { parentId: null, index: 0 });
+            list.move('water', { parentId: 'transport', index: 0 });
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('draws what it moved when the list is connected later', () => {
+            const element = new NestedList();
+            element.items = items();
+
+            expect(element.move('water', { parentId: null, index: 0 })).toBe(
+                true
+            );
+            document.body.append(element);
+
+            expect(idsIn(element, null)).toEqual(['water', 'transport']);
+        });
+
+        it('is what a list draws again from its items', () => {
+            const list = create();
+            list.move('roads', { parentId: 'rail', index: 0 });
+            const order = rowsOf(list);
+
+            list.items = list.items;
+
+            expect(rowsOf(list)).toEqual(order);
+        });
+    });
 });

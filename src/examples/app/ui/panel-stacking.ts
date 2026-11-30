@@ -2,17 +2,20 @@ import type { Panel } from '@/ui/panel';
 import type { Toolbox } from '@/ui/toolbox';
 
 /**
- * Draws the panels that float over the map in the order they were opened: the
- * last one opened is in front of the others, whichever corner it is in. Without
- * this, each panel sits at the same level and the one that comes later in the
- * page covers the others, however long ago it was opened.
+ * Draws the panels that float over the map in the order they were opened or
+ * used: the last one opened, or pressed with the pointer, is in front of the
+ * others, whichever corner it is in. Without this, each panel sits at the same
+ * level and the one that comes later in the page covers the others, however
+ * long ago it was opened.
  *
  * The panels do not know each other, nor what they are in: it is this function,
  * the composer, that listens to them. It stacks the panel of each toolbox (it
  * hears `toolchange`, since a toolbox keeps the `openchange` of its panel to
  * itself) and the panels that are in the shell on their own. A toolbox that
  * changes tool while it is open counts as opened again, so it comes to the
- * front.
+ * front. Pressing the pointer anywhere on an open panel brings it to the front
+ * too (as it happens, so that what is pressed is already in front when the
+ * press ends, and even if what was pressed stops the event).
  *
  * The panels get a `z-index` of 1, 2, 3... from the back to the front, only
  * while they are open, so the toolbars have to be above all of them (no panel
@@ -39,16 +42,28 @@ const stackPanels = (
         open.forEach((each, rank) => (each.style.zIndex = String(rank + 1)));
     };
 
+    /** Stacks a panel by whether it is open, now and when it is pressed. */
+    const track = (panel: HTMLElement, isOpen: () => boolean): void => {
+        update(panel, isOpen());
+        panel.addEventListener(
+            'pointerdown',
+            () => {
+                if (isOpen()) update(panel, true);
+            },
+            { capture: true }
+        );
+    };
+
     for (const toolbox of toolboxes) {
         const { panel } = toolbox.elems;
-        update(panel, toolbox.active !== null);
+        track(panel, () => toolbox.active !== null);
         toolbox.addEventListener('toolchange', () =>
             update(panel, toolbox.active !== null)
         );
     }
 
     for (const panel of panels) {
-        update(panel, panel.open);
+        track(panel, () => panel.open);
         panel.addEventListener('openchange', () => update(panel, panel.open));
     }
 };

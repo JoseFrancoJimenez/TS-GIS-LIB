@@ -4,6 +4,7 @@ export type {
     NestedListGroup,
     NestedListItem,
     NestedListRender,
+    NestedListPosition,
     NestedListExpandChangeDetail,
     NestedListElements,
 } from './nested-list.types';

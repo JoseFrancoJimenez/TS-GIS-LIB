@@ -31,6 +31,15 @@ type NestedListRender<T extends NestedListItem> = (
     item: T
 ) => Node | string | null;
 
+/**
+ * Where an item is: the group it is in (`null` for the top of the list) and its
+ * position there, counted from 0.
+ */
+interface NestedListPosition {
+    parentId: string | null;
+    index: number;
+}
+
 /** Payload of the `expandchange` event. */
 type NestedListExpandChangeDetail = { id: string; expanded: boolean };
 
@@ -47,6 +56,7 @@ export type {
     NestedListGroup,
     NestedListItem,
     NestedListRender,
+    NestedListPosition,
     NestedListExpandChangeDetail,
     NestedListElements,
 };

@@ -179,4 +179,104 @@ describe('stackPanels', () => {
         expect(toolbox.style.zIndex).toBe('');
         expect(toolbox.elems.toolbar.style.zIndex).toBe('');
     });
+
+    describe('when a panel is pressed', () => {
+        /** A press of the pointer on an element, which bubbles as the real one. */
+        const press = (element: Element): void => {
+            element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        };
+
+        it('brings the panel of a toolbox to the front', () => {
+            const [a, b, c] = [
+                createToolbox('t'),
+                createToolbox('t'),
+                createToolbox('t'),
+            ];
+            stackPanels([a, b, c], []);
+            a.active = 't';
+            b.active = 't';
+            c.active = 't';
+
+            press(a.elems.panel);
+
+            expect([zOf(b), zOf(c), zOf(a)]).toEqual(['1', '2', '3']);
+        });
+
+        it('brings a panel to the front when what is pressed is inside it', () => {
+            const [a, b] = [createToolbox('t'), createToolbox('t')];
+            stackPanels([a, b], []);
+            a.active = 't';
+            b.active = 't';
+
+            press(a.elems.panel.elems.content);
+
+            expect([zOf(b), zOf(a)]).toEqual(['1', '2']);
+        });
+
+        it('brings it to the front even if what is pressed stops the event', () => {
+            const [a, b] = [createToolbox('t'), createToolbox('t')];
+            stackPanels([a, b], []);
+            a.active = 't';
+            b.active = 't';
+            const inside = a.elems.panel.elems.content;
+            inside.addEventListener('pointerdown', (event) =>
+                event.stopPropagation()
+            );
+
+            press(inside);
+
+            expect([zOf(b), zOf(a)]).toEqual(['1', '2']);
+        });
+
+        it('brings a panel on its own to the front', () => {
+            const toolbox = createToolbox('t');
+            const free = createPanel(true);
+            stackPanels([toolbox], [free]);
+            toolbox.active = 't';
+            expect(zOf(toolbox)).toBe('2');
+
+            press(free);
+
+            expect([zOf(toolbox), free.style.zIndex]).toEqual(['1', '2']);
+        });
+
+        it('changes nothing for the panel that is already in front', () => {
+            const [a, b] = [createToolbox('t'), createToolbox('t')];
+            stackPanels([a, b], []);
+            a.active = 't';
+            b.active = 't';
+
+            press(b.elems.panel);
+
+            expect([zOf(a), zOf(b)]).toEqual(['1', '2']);
+        });
+
+        it('does not stack a panel that is closed', () => {
+            const toolbox = createToolbox('t');
+            const free = createPanel();
+            stackPanels([toolbox], [free]);
+
+            press(toolbox.elems.panel);
+            press(free);
+
+            expect(zOf(toolbox)).toBe('');
+            expect(free.style.zIndex).toBe('');
+        });
+
+        it('does not bring a panel to the front when another one is pressed', () => {
+            const [a, b, c] = [
+                createToolbox('t'),
+                createToolbox('t'),
+                createToolbox('t'),
+            ];
+            stackPanels([a, b, c], []);
+            a.active = 't';
+            b.active = 't';
+            c.active = 't';
+
+            press(b.elems.panel);
+
+            expect([zOf(a), zOf(c), zOf(b)]).toEqual(['1', '2', '3']);
+        });
+    });
 });
