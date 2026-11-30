@@ -32,9 +32,10 @@ Stack: pnpm, Vite 8, Vitest 5 (jsdom), TypeScript 7, OpenLayers 10, Turf.
 - If you must refer to a person and their pronouns were not stated, use
   they/them. Never infer from a name.
 - The user's own words matter: when they give a rule, it holds for the rest of
-  the work unless they revoke it. Things already built and then reverted at
-  their request (for example `WebComponent.configure()`) must **not** be
-  re-proposed.
+  the work unless they revoke it. Do not re-propose things the user had you
+  revert. The one exception is `WebComponent.configure()` (bulk property
+  assignment): it was built and reverted on 2026-11-29, and the user then asked
+  for it to be **tried again as part of this refactor** (section 8, task 5).
 
 ### Design rules the user has set
 
@@ -184,25 +185,40 @@ language-toggle, map). Migration is **not** your task now; the refactor is.
 
 ## 8. YOUR FIRST TASK: refactor what exists
 
-Goal: **symmetry, maintainability, readability** of the code that is already in
-`src/` (not `_oldLib`).
+### Objectives
 
-1. **Symmetry**: the same thing is done the same way everywhere. Find where a
-   component deviates from the pattern in section 5 and align it (or, if the
-   deviation is right, say why and make the others follow it).
+For the code that is already in `src/` (not `_oldLib`):
+
+- **Symmetry**: the same thing is done the same way everywhere, so a pattern
+  can be learned once.
+- **Maintainability** (*mantenibilidad*): a change in one place does not need
+  the same change in three others, and a component can be understood and
+  changed without reading its neighbours.
+- **Readability** (*legibilidad*): the code reads easily at first sight:
+  clear names, flat control flow, short functions, comments that say what and
+  why.
+
+### What to do
+
+1. **Symmetry**: find where a component deviates from the pattern in section 5
+   and align it (or, if the deviation is right, say why and make the others
+   follow it).
 2. **Remove redundancy**: duplicated code between components (same helper
    written twice, same listener logic, same constants), dead code, unused
    exports, stale files.
-3. **Readability**: clearer names, flatter control flow, less nesting.
+3. **Improve readability**: clearer names, flatter control flow, less nesting.
 4. **Shorten long functions**: split them into well-named private methods or
    pure helper files (as done for `nested-list.tree.ts` and `toc.drop.ts`).
    Measure *functions*, not files: a long file can be mostly doc comments.
+5. **Try bulk property assignment again** (`configure()`), the user's request.
+   See "Task 5" below.
 
-Hard constraints:
+### Hard constraints
 
 - **Behavior-preserving.** No new features, no API changes unless the user
-  agrees. Public APIs of components (properties, attributes, events, methods)
-  are used by tests, examples and the app.
+  agrees (task 5 is the one change the user already asked for). Public APIs of
+  components (properties, attributes, events, methods) are used by tests,
+  examples and the app.
 - **Plan first.** Do a read-only audit, then show the user a short list of
   findings and the order you propose, and get a go-ahead before large moves or
   renames. Small safe cleanups can go straight in.
@@ -212,7 +228,42 @@ Hard constraints:
 - **Do not commit.**
 - Keep Prettier clean on the files you touch.
 
-Observations from a quick look (**not verified in depth; check before acting**):
+### Task 5: try `configure()` again
+
+The idea (the user's, 2026-11-29): setting several properties of a component
+takes a line each (`el.icon = x; el.title = y; el.text = z;`). A method that
+takes an object, `el.configure({ icon, title, text })`, would shorten the
+plumbing code. It is also the open question of how to pass many texts to a
+component without an i18n dependency (see `ui-migration-notes`).
+
+It was built on `WebComponent` and used in seven places, then reverted because
+the user was not sure about the design. Now they want it tried again, so:
+
+- Start from what worked (full notes in the memory file `configure-method`):
+  `configure(props): this` on `WebComponent`; assigns in the order of the
+  object (order matters: `Select` needs `items` before `value`, `Typeahead`
+  needs `itemLabel` before `value`); skips `undefined` but assigns `null`; warns
+  in development about unknown names; a read-only property throws like a normal
+  assignment. Named `configure`, not `initialize`, because the properties stay
+  live afterwards.
+- The type of `props` was derived from the component (writable keys of `this`).
+  Known limit: methods are accepted as keys. Known gotcha: mapping over all
+  keys of `T` makes `configure` reference itself (TS2615); give the helper type
+  only the already trimmed keys.
+- **The open design question** the user raised and never settled: should each
+  component declare its own props interface (a second type parameter `P` on
+  `WebComponent`, threaded through the inheritance chain) instead of the derived
+  type? Try the derived type first (it worked); if the result is not clean
+  enough, show the user the explicit-`P` alternative with a short example of
+  each and let them choose. Do not decide it silently.
+- Build it so it is **cheap to remove again**: one method, one type, and its
+  call sites in plumbing code only. Keep it out of the `src/examples/ui`
+  sections unless the user says otherwise: they show the API as plain property
+  assignments (see `examples-must-be-explicit`). Say clearly which call sites
+  use it.
+- It needs tests; ask the user before running them (section 2).
+
+### Observations from a quick look (**not verified in depth; check before acting**):
 
 - `src/components/base/state/state.ts` is an empty file (0 bytes).
 - `src/index.ts` exports only `MapUIShell`, `Button` and `Switch`, while
@@ -247,7 +298,7 @@ Useful ones for a refactor: `widgets-must-not-know-their-container`,
 `panel-component-design`, `webcomponent-shadow-dom`, `dropdown-component`,
 `select-component`, `typeahead-component`, `nested-list-component`,
 `toc-widget`, `app-example-layers`, `examples-must-be-explicit`,
-`configure-method` (reverted: do not re-propose), `ui-migration-notes`, and
+`configure-method` (task 5: reverted once, to be tried again), `ui-migration-notes`, and
 `seeing-the-ui-in-a-browser` (how to take screenshots with Chrome + Playwright
 to check that the UI still looks the same after a refactor).
 
