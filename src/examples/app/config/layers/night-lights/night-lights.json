@@ -1,0 +1,15 @@
+{
+    "type": "tile",
+    "id": "night-lights",
+    "label": {
+        "en": "Night lights",
+        "fr": "Lumières nocturnes"
+    },
+    "source": {
+        "type": "xyz",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
+        "attributions": "Imagery © NASA EOSDIS Global Imagery Browse Services (GIBS) — VIIRS City Lights 2012",
+        "maxZoom": 8
+    },
+    "visible": false
+}

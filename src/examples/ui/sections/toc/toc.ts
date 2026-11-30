@@ -14,7 +14,7 @@ export const tocSection: ExampleSection = {
     title: 'Table of contents',
     sourcePath: 'src/widgets/toc/toc.ts',
     description:
-        'A list of layers that the user turns on and off and reorders, in groups if there are any. It knows nothing about the map: it tells the page what the user does, and the page does the rest (the lines under the list show what it heard). Each row has, at the end, a handle and two buttons. Drag the handle with the pointer to move the row among the others, also into another group: over a group, its first third puts the item before the group and the rest puts it in it (Escape cancels). The two buttons, up and down, move it among its siblings, and they are what the keyboard uses. The buttons under the list are the page: it disables a layer (as if it had failed to load), turns another one on and off by itself, which dispatches nothing, and reads the list as it is now.',
+        'A list of layers that the user turns on and off and reorders, in groups if there are any. It knows nothing about the map: it tells the page what the user does, and the page does the rest (the lines under the list show what it heard). Each row has, at the end, a handle and two buttons. An item only moves inside its group, never into another one or out of its own: drag the handle with the pointer to put it before or after its siblings (a line shows where; a group moves with what it holds; Escape cancels). The two buttons, up and down, do the same one place at a time, and they are what the keyboard uses. The line under the list also shows the order of the layers, from the top, which is what a map needs to stack them. The buttons under the list are the page: it disables a layer (as if it had failed to load), turns another one on and off by itself, which dispatches nothing, and reads the list as it is now.',
     render(container) {
         // The layers and the groups, from the top. A group has `children`.
         // A layer is on unless it says `visible: false`; a group is open
@@ -59,7 +59,7 @@ export const tocSection: ExampleSection = {
         toc.addEventListener('orderchange', (event) => {
             const detail = (event as CustomEvent<TocOrderChangeDetail>).detail;
             const place = detail.parentId ?? 'the top';
-            order.textContent = `orderchange: ${detail.id} is at ${detail.index} in ${place}. The layers, from the top: ${detail.order.join(', ')}`;
+            order.textContent = `orderchange: ${detail.id} is at ${detail.index} in ${place}. The layers, from the top (toc.order): ${toc.order.join(', ')}`;
         });
 
         // The page changes a layer. None of this dispatches an event.

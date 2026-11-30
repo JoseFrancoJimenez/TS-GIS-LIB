@@ -1,0 +1,15 @@
+{
+    "type": "tile",
+    "id": "topographic",
+    "label": {
+        "en": "Topographic map",
+        "fr": "Carte topographique"
+    },
+    "source": {
+        "type": "xyz",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        "attributions": "Tiles © Esri — Esri, HERE, Garmin, FAO, NOAA, USGS, OpenStreetMap contributors",
+        "maxZoom": 19
+    },
+    "visible": true
+}

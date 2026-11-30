@@ -5,6 +5,9 @@ import { GISApplication } from '@/components';
 import type { LibMap, Subscription } from '@/components/mapping/map.types';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
+import { appConfig } from './config/config';
+import { connectMapLayers } from './map/map-layers';
+import { AppState } from './state';
 import { createInfoPanel } from './ui/info-panel';
 import { connectSearch } from './ui/location-search';
 import { createClicksList } from './ui/panel-contents';
@@ -17,11 +20,16 @@ import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
  * Example application: shows the clicked coordinates in a popup, and has
  * toolbars made by the `ToolbarBuilder` from `ui/toolbars.ts`: two on the
  * right (buttons that move the map, and buttons that show a search of places,
- * help, the clicks and a long list in a panel) and two in the bottom corners,
- * whose panels grow
- * upwards. The map is small on purpose, to see how the panels behave when there
- * is little room. The "Map info" panel is placed against the map and capped to
- * its room.
+ * help, the clicks and the layers in a panel) and two in the bottom corners,
+ * whose panels grow upwards. The map is small on purpose, to see how the panels
+ * behave when there is little room. The "Map info" panel is placed against the
+ * map and capped to its room.
+ *
+ * The layers of the map are in `config/`, a file for each (`config.json` has
+ * the groups and the order). They go to the `AppState`, which is what the
+ * widgets share: the table of contents of the layers (the "Layers" tool) tells
+ * the state what the user does with them, turning one on or off or moving it,
+ * and `connectMapLayers()` has the map do what the state says.
  *
  * It has a layout of its own: a title bar over the map, instead of the base
  * application's map alone. The `MapUIShell` is declared in the template, and
@@ -55,6 +63,12 @@ class GISApplicationExample extends GISApplication {
         // (The default OpenLayers zoom control sits in the top-left corner.)
         const infoPanel = createInfoPanel();
         map.shell.addContent(infoPanel);
+
+        // The layers of the config are in the state, and the map draws them
+        // as the state says. This is before the table of contents, which
+        // shows what is in the state.
+        AppState.initializeLayers(appConfig.layers);
+        connectMapLayers(map, AppState);
 
         const clicks = createClicksList();
         const widgets = createToolbarWidgets(map, clicks);

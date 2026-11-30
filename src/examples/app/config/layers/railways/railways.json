@@ -1,0 +1,15 @@
+{
+    "type": "tile",
+    "id": "railways",
+    "label": {
+        "en": "Railways",
+        "fr": "Chemins de fer"
+    },
+    "source": {
+        "type": "xyz",
+        "url": "https://{a-c}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png",
+        "attributions": "© OpenRailwayMap — map data © OpenStreetMap contributors",
+        "maxZoom": 19
+    },
+    "visible": true
+}

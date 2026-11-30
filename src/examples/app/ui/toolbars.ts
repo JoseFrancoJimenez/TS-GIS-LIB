@@ -1,6 +1,7 @@
 import type { LibMap } from '@/components/mapping/map.types';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
 import { createSearch, SEARCH_TOOL } from './location-search';
+import { createLayersToc } from './layers-toc';
 import { createMapButtons } from './map-buttons';
 import { createHelpContent, createLayersList } from './panel-contents';
 import type { ClicksList } from './panel-contents';
@@ -14,7 +15,7 @@ const createToolbarWidgets = (map: LibMap, clicks: ClicksList) => ({
     search: createSearch(),
     help: createHelpContent(),
     clicks: clicks.element,
-    layers: createLayersList(),
+    layers: createLayersToc(map),
     legend: createHelpContent(),
     longLeft: createLayersList(),
     info: createHelpContent(),
@@ -75,7 +76,7 @@ const TOOLBARS = {
                 id: 'layers',
                 type: 'panel',
                 widget: 'layers',
-                title: 'Layers (long list)',
+                title: 'Layers',
                 icon: 'fa-solid fa-layer-group',
             },
         ],

@@ -1,0 +1,20 @@
+{
+    "type": "tile",
+    "id": "air-temperature",
+    "label": {
+        "en": "Air temperature (forecast)",
+        "fr": "Température de l'air (prévision)"
+    },
+    "source": {
+        "type": "wms",
+        "url": "https://geo.weather.gc.ca/geomet",
+        "params": {
+            "LAYERS": "HRDPS.CONTINENTAL_TT",
+            "FORMAT": "image/png",
+            "TRANSPARENT": true
+        },
+        "attributions": "Environment and Climate Change Canada — MSC GeoMet (HRDPS)"
+    },
+    "visible": true,
+    "opacity": 0.7
+}

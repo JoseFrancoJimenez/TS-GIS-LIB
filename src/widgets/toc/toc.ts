@@ -49,6 +49,21 @@ const isTocGroup = (item: TocItem): item is TocGroup => 'children' in item;
 const isListGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
+/** The group with that id, at any depth. */
+const findGroup = (
+    items: readonly NestedListItem[],
+    id: string
+): NestedListGroup | undefined => {
+    for (const item of items) {
+        if (!isListGroup(item)) continue;
+        if (item.id === id) return item;
+
+        const inside = findGroup(item.children, id);
+        if (inside) return inside;
+    }
+    return undefined;
+};
+
 /**
  * Table of contents component: a list of layers, which the user turns on and
  * off and reorders, and that can be in groups. It knows nothing about the map
@@ -76,11 +91,16 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  *         .detail;
  *     map.getLayer(id).setVisible(visible);
  * });
- * toc.addEventListener('orderchange', (event) => {
- *     const { order } = (event as CustomEvent<TocOrderChangeDetail>).detail;
- *     // The first one is on top of the others.
- *     order.forEach((id, index) => map.getLayer(id).setZIndex(order.length - index));
- * });
+ * // The order of the toc is the order of the layers on the map: the first
+ * // one is on top of the others. `order` has it now, and after every move.
+ * const stack = (): void => {
+ *     const { order } = toc;
+ *     order.forEach((id, index) =>
+ *         map.getLayer(id).setZIndex(order.length - index)
+ *     );
+ * };
+ * toc.addEventListener('orderchange', stack);
+ * stack();
  * container.append(toc);
  * ```
  *
@@ -97,20 +117,27 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  *   to load. They dispatch nothing, and ignore an id that is not a layer.
  * - `visiblechange` event (bubbles): the user turned a layer on or off,
  *   `{ id, visible }` as detail. It is not dispatched when the page does it.
+ * - `order` property (read only): the ids of the layers in the order the toc
+ *   shows them, from the top, going through the groups (a group's layers are
+ *   where the group is). The position of a layer in it, `order.indexOf(id)`, is
+ *   its place in the stack, which is what a map needs to draw them in that
+ *   order. It is right before the toc renders, and after every change.
  * - `orderchange` event (bubbles): the user moved an item, `{ id, parentId,
  *   index, order }` as detail: where the item is now (the group it is in, `null`
- *   for the top, and its position there) and the ids of all the layers in the
- *   order the toc shows them. Nothing is dispatched when the page gives the
- *   toc its items. The toc itself does not draw the layers: what the order
- *   means (which one is on top of the map) is up to the page.
- * - Each item has, at the end of its row, a handle to drag it, which moves it
- *   among the others, also into another group (over a group, in the first third
- *   of it, it goes before it; in the rest, in it; a group that is closed also
- *   has a last third, after it); Escape cancels. It is only for the pointer
- *   (it is hidden from assistive technology and the keyboard): the keyboard has
- *   the two buttons next to it, up and down, which move the item among its
- *   siblings, in its group. The focus stays on the button that was pressed, or
- *   goes to the other one if it cannot move any more.
+ *   for the top, and its position there) and the same `order`. Nothing is
+ *   dispatched when the page gives the toc its items. The toc itself does not
+ *   draw the layers: what the order means (which one is on top of the map) is
+ *   up to the page.
+ * - An item moves only inside its group: it can be put before or after the
+ *   others of its group, and never in another group, nor out of its own (the
+ *   groups themselves move among their siblings, with what they hold). Each
+ *   item has, at the end of its row, a handle to drag it with the pointer (a
+ *   line shows where it goes; letting it go over a sibling puts it before it, in
+ *   its upper half, or after it, in the lower one; under the last one, at the
+ *   end of the group; Escape cancels) and two buttons, up and down. The handle
+ *   is hidden from assistive technology and the keyboard: the buttons are what
+ *   they use. The focus stays on the button that was pressed, or goes to the
+ *   other one if it cannot move any more.
  * - `move-up-label` and `move-down-label` attributes (or the `moveUpLabel` and
  *   `moveDownLabel` properties): the names of the two buttons, which show only an
  *   icon. Defaults: "Move up" and "Move down". The buttons are in a group that
@@ -118,9 +145,9 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  *   moved. The toc needs Font Awesome, as the panel's close button does.
  *
  * CSS variables on the host: `--toc-indent` (of a group's items), `--toc-gap`
- * (inside a row) and `--toc-indicator-color` (of the line, and of the group,
- * that show where a dragged item goes). The nested list's own variables
- * (`--nested-list-*`) work too.
+ * (inside a row) and `--toc-indicator-color` (of the line that shows where a
+ * dragged item goes). The nested list's own variables (`--nested-list-*`) work
+ * too.
  */
 class Toc extends WebComponent<TocElements> {
     static readonly tagName: string = TocConstants.tagName;
@@ -158,6 +185,15 @@ class Toc extends WebComponent<TocElements> {
             [...opensAtStart].filter((id) => !this.#seenGroups.has(id))
         );
         this.#draw();
+    }
+
+    /** The ids of the layers in the order the toc shows them, from the top. */
+    get order(): string[] {
+        return this.#layerIds(
+            this.rendered
+                ? this.elems.list.items
+                : this.#toListItems(this.#items)
+        );
     }
 
     /** Name of the button that moves an item up. */
@@ -438,7 +474,7 @@ class Toc extends WebComponent<TocElements> {
                         id,
                         parentId: at.parentId,
                         index: at.index,
-                        order: this.#layerIds(this.elems.list.items),
+                        order: this.order,
                     },
                     bubbles: true,
                 }
@@ -498,7 +534,7 @@ class Toc extends WebComponent<TocElements> {
         if (!drag || !from) return;
 
         drag.target = findDropTarget(
-            this.#dropRows(drag.id),
+            this.#dropRows(drag.id, from.parentId),
             event.clientY,
             from
         );
@@ -506,64 +542,54 @@ class Toc extends WebComponent<TocElements> {
     };
 
     /**
-     * The rows that are on the screen, from the top to the bottom, without the
-     * dragged item and what it holds. The rows of a group that is closed are not
-     * on the screen: they have no height.
+     * The siblings of the dragged item, from the top to the bottom, without it:
+     * an item only moves inside its group. Each one is all of its block (a
+     * group is its line and what it holds), as it moves as one.
      */
-    #dropRows(draggedId: string): DropRow[] {
+    #dropRows(draggedId: string, parentId: string | null): DropRow[] {
         const { list } = this.elems;
+        const siblings =
+            parentId === null
+                ? list.items
+                : (findGroup(list.items, parentId)?.children ?? []);
         const rows: DropRow[] = [];
 
-        const visit = (
-            items: readonly NestedListItem[],
-            parentId: string | null
-        ): void => {
-            items.forEach((item, index) => {
-                if (item.id === draggedId) return;
+        siblings.forEach((item, index) => {
+            if (item.id === draggedId) return;
 
-                const rect = list.rowOf(item.id)?.getBoundingClientRect();
-                if (rect && rect.height > 0) {
-                    rows.push({
-                        id: item.id,
-                        parentId,
-                        index,
-                        isGroup: isListGroup(item),
-                        expanded: list.expandedIds.includes(item.id),
-                        childCount: isListGroup(item)
-                            ? item.children.length
-                            : 0,
-                        top: rect.top,
-                        bottom: rect.bottom,
-                    });
-                }
-                if (isListGroup(item)) visit(item.children, item.id);
-            });
-        };
-        visit(list.items, null);
+            const rect = list
+                .rowOf(item.id)
+                ?.closest('li')
+                ?.getBoundingClientRect();
+            if (rect) {
+                rows.push({
+                    id: item.id,
+                    index,
+                    top: rect.top,
+                    bottom: rect.bottom,
+                });
+            }
+        });
         return rows;
     }
 
-    /** Shows where the dragged item would go: a line, or the group it goes in. */
+    /** Shows where the dragged item would go: a line over or under a sibling. */
     #showTarget(target: DropTarget | null): void {
         const { list, indicator } = this.elems;
-        const row = target && list.rowOf(target.marker.rowId);
+        const row = target && list.rowOf(target.marker.rowId)?.closest('li');
         if (!target || !row) {
             indicator.hidden = true;
             return;
         }
 
-        // Under everything it is as wide as the whole list, at the bottom of it.
-        const { kind } = target.marker;
-        const rect = (kind === 'end' ? list : row).getBoundingClientRect();
+        const rect = row.getBoundingClientRect();
         const host = this.getBoundingClientRect();
-        const line = kind === 'before' ? rect.top : rect.bottom;
+        const line = target.marker.kind === 'before' ? rect.top : rect.bottom;
 
         indicator.hidden = false;
-        indicator.classList.toggle(css.into, kind === 'into');
         indicator.style.left = `${rect.left - host.left}px`;
         indicator.style.width = `${rect.width}px`;
-        indicator.style.top = `${(kind === 'into' ? rect.top : line) - host.top}px`;
-        indicator.style.height = kind === 'into' ? `${rect.height}px` : '';
+        indicator.style.top = `${line - host.top}px`;
     }
 
     /** The pointer is let go (`drop`) or the drag is cancelled. */
@@ -586,8 +612,6 @@ class Toc extends WebComponent<TocElements> {
         const to = { parentId: target.parentId, index: target.index };
         if (!list.move(id, to)) return;
 
-        // Dropped in a group that was closed: it opens, to see where it went.
-        if (target.parentId !== null) list.expand(target.parentId);
         this.#syncMoves();
         this.#dispatchOrderChange(id);
     }

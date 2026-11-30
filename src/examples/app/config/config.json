@@ -1,0 +1,39 @@
+{
+    "groups": [
+        {
+            "id": "overlays",
+            "label": { "en": "Overlays", "fr": "Superpositions" }
+        },
+        {
+            "id": "base-maps",
+            "label": { "en": "Base maps", "fr": "Fonds de carte" }
+        }
+    ],
+    "layers": [
+        {
+            "layerId": "air-temperature",
+            "path": "air-temperature/air-temperature.json",
+            "group": "overlays"
+        },
+        {
+            "layerId": "railways",
+            "path": "railways/railways.json",
+            "group": "overlays"
+        },
+        {
+            "layerId": "topographic",
+            "path": "topographic/topographic.json",
+            "group": "base-maps"
+        },
+        {
+            "layerId": "satellite",
+            "path": "satellite/satellite.json",
+            "group": "base-maps"
+        },
+        {
+            "layerId": "night-lights",
+            "path": "night-lights/night-lights.json",
+            "group": "base-maps"
+        }
+    ]
+}

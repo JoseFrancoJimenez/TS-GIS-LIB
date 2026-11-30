@@ -374,6 +374,93 @@ describe('Toc', () => {
         });
     });
 
+    describe('order', () => {
+        it('has the ids of the layers, from the top, going through the groups', () => {
+            expect(create().order).toEqual([
+                'boundaries',
+                'roads',
+                'rail',
+                'water',
+            ]);
+        });
+
+        it('does not have the groups', () => {
+            expect(create().order).not.toContain('transport');
+        });
+
+        it('is right before the toc renders', () => {
+            const toc = new Toc();
+            toc.items = layers();
+
+            expect(toc.rendered).toBe(false);
+            expect(toc.order).toEqual(['boundaries', 'roads', 'rail', 'water']);
+        });
+
+        it('is empty with no items', () => {
+            expect(new Toc().order).toEqual([]);
+            expect(create([]).order).toEqual([]);
+        });
+
+        it('follows the items that the toc is given', () => {
+            const toc = create();
+
+            toc.items = [
+                { id: 'water', label: 'Water' },
+                { id: 'boundaries', label: 'Boundaries' },
+            ];
+
+            expect(toc.order).toEqual(['water', 'boundaries']);
+        });
+
+        it('follows what the user moves', () => {
+            const toc = create();
+
+            press(downOf(toc, 'boundaries'));
+            expect(toc.order).toEqual(['roads', 'rail', 'boundaries', 'water']);
+
+            press(downOf(toc, 'roads'));
+            expect(toc.order).toEqual(['rail', 'roads', 'boundaries', 'water']);
+        });
+
+        it('follows a group that is moved: its layers go with it', () => {
+            const toc = create();
+
+            press(downOf(toc, 'transport'));
+
+            expect(toc.order).toEqual(['boundaries', 'water', 'roads', 'rail']);
+        });
+
+        it('is the order that orderchange says', () => {
+            const toc = create();
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
+
+            press(downOf(toc, 'boundaries'));
+            press(upOf(toc, 'rail'));
+
+            for (const [detail] of heard.mock.calls) {
+                expect(detail.order.length).toBe(4);
+            }
+            expect(heard.mock.calls[1][0].order).toEqual(toc.order);
+        });
+
+        it('is a copy: changing it does not change the toc', () => {
+            const toc = create();
+
+            toc.order.reverse();
+            toc.order.push('nothing');
+
+            expect(toc.order).toEqual(['boundaries', 'roads', 'rail', 'water']);
+        });
+
+        it('has the position of a layer in the stack, with indexOf', () => {
+            const toc = create();
+
+            expect(toc.order.indexOf('boundaries')).toBe(0);
+            expect(toc.order.indexOf('water')).toBe(3);
+            expect(toc.order.indexOf('nothing')).toBe(-1);
+        });
+    });
+
     describe('visibility', () => {
         it('dispatches a bubbling visiblechange when the user turns a layer off and on', () => {
             const toc = create();
@@ -695,47 +782,74 @@ describe('Toc', () => {
     describe('dragging', () => {
         const ROW = 30;
 
+        const box = (top: number, height: number): DOMRect =>
+            ({
+                top,
+                bottom: top + height,
+                left: 10,
+                right: 210,
+                width: 200,
+                height,
+                x: 10,
+                y: top,
+                toJSON: () => ({}),
+            }) as DOMRect;
+
+        /** A row that is not on the screen has no box at all (all zeros). */
+        const NONE = {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            width: 0,
+            height: 0,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+        } as DOMRect;
+
         /**
-         * jsdom does not lay anything out: every row gets a box, 30 high, one
-         * under the other, in the order of the page. The ones that are inside a
-         * group that is closed get none, as they would not have one.
+         * jsdom does not lay anything out: every item gets a box, 30 high, one
+         * under the other, in the order of the page. The line of a group is its
+         * own 30, and its block (the `<li>`) goes down to the last item it
+         * holds that is on the screen. What is in a group that is closed has no
+         * box, as it would not have one.
          */
         const layout = (toc: Toc): void => {
+            const items = [...toc.querySelectorAll<HTMLElement>('li[data-id]')];
+            const hidden = (item: HTMLElement): boolean =>
+                item.parentElement?.closest('ul[hidden]') != null;
+            const tops = new Map<HTMLElement, number>();
+
             let top = 0;
-            for (const row of toc.querySelectorAll<HTMLElement>(
-                'li[data-id]'
-            )) {
-                const id = row.dataset.id as string;
-                const element = toc.elems.list.rowOf(id) as HTMLElement;
-                const hidden = row.parentElement?.closest('ul[hidden]') != null;
-                const height = hidden ? 0 : ROW;
-                // A row that is not on the screen has no box at all (all zeros).
-                const rect = hidden
-                    ? {
-                          top: 0,
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          width: 0,
-                          height: 0,
-                          x: 0,
-                          y: 0,
-                          toJSON: () => ({}),
-                      }
-                    : {
-                          top,
-                          bottom: top + height,
-                          left: 10,
-                          right: 210,
-                          width: 200,
-                          height,
-                          x: 10,
-                          y: top,
-                          toJSON: () => ({}),
-                      };
-                element.getBoundingClientRect = () => rect;
-                top += height;
+            for (const item of items) {
+                if (hidden(item)) continue;
+                tops.set(item, top);
+                top += ROW;
             }
+
+            for (const item of items) {
+                const own = tops.get(item);
+                const line = toc.elems.list.rowOf(
+                    item.dataset.id as string
+                ) as HTMLElement;
+                if (own === undefined) {
+                    line.getBoundingClientRect = () => NONE;
+                    item.getBoundingClientRect = () => NONE;
+                    continue;
+                }
+
+                const inside = items.filter(
+                    (other) => other !== item && item.contains(other)
+                );
+                const bottom = Math.max(
+                    own + ROW,
+                    ...inside.map((other) => (tops.get(other) ?? -1) + ROW)
+                );
+                line.getBoundingClientRect = () => box(own, ROW);
+                item.getBoundingClientRect = () => box(own, bottom - own);
+            }
+
             toc.getBoundingClientRect = () =>
                 ({
                     top: 0,
@@ -743,16 +857,6 @@ describe('Toc', () => {
                     bottom: top,
                     right: 220,
                     width: 220,
-                    height: top,
-                }) as DOMRect;
-            // The list is as wide as its rows, and as tall as all of them.
-            toc.elems.list.getBoundingClientRect = () =>
-                ({
-                    top: 0,
-                    left: 10,
-                    bottom: top,
-                    right: 210,
-                    width: 200,
                     height: top,
                 }) as DOMRect;
         };
@@ -786,11 +890,14 @@ describe('Toc', () => {
             }
         };
 
+        // With the fixture, from the top: Boundaries 0-30, Transport 30-120
+        // (its line 30-60, Roads 60-90, Railways 90-120) and Water 120-150.
+
         it('moves a layer to after another one, down the list', () => {
             const toc = create();
             const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
 
-            // Boundaries (0-30): down to the lower half of Water (120-150).
+            // Boundaries: down to the lower half of Water.
             drag(toc, 'boundaries', [15, 100, 145]);
 
             expect(rowsOf(toc)).toEqual([
@@ -812,7 +919,7 @@ describe('Toc', () => {
         it('moves a layer to before another one, up the list', () => {
             const toc = create();
 
-            // Water (120-150): up to the upper half of Boundaries (0-30).
+            // Water: up to the upper half of Boundaries.
             drag(toc, 'water', [135, 60, 5]);
 
             expect(rowsOf(toc)).toEqual([
@@ -824,92 +931,32 @@ describe('Toc', () => {
             ]);
         });
 
-        it('moves a layer into an open group, as its first item', () => {
+        it('moves a layer inside its group', () => {
             const toc = create();
             const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
 
-            // Water: onto Transport, which is 30-60 (below its first third).
-            drag(toc, 'water', [135, 80, 50]);
+            // Roads: down to the lower half of Railways, which is in Transport too.
+            drag(toc, 'roads', [75, 100, 115]);
 
             expect(rowsOf(toc)).toEqual([
                 'boundaries',
                 'transport',
-                'water',
-                'roads',
                 'rail',
+                'roads',
+                'water',
             ]);
             expect(heard).toHaveBeenCalledWith({
-                id: 'water',
-                parentId: 'transport',
-                index: 0,
-                order: ['boundaries', 'water', 'roads', 'rail'],
-            });
-        });
-
-        it('moves a layer out of its group', () => {
-            const toc = create();
-            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
-
-            // Roads (60-90): to the upper half of Boundaries.
-            drag(toc, 'roads', [75, 40, 5]);
-
-            expect(rowsOf(toc)).toEqual([
-                'roads',
-                'boundaries',
-                'transport',
-                'rail',
-                'water',
-            ]);
-            expect(heard.mock.calls[0][0]).toMatchObject({
                 id: 'roads',
-                parentId: null,
-                index: 0,
-            });
-        });
-
-        it('puts a layer in a group before one of the layers in it', () => {
-            const toc = create();
-            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
-
-            // Railways is 90-120: its upper half is before it, in Transport.
-            drag(toc, 'water', [135, 100]);
-
-            expect(rowsOf(toc)).toEqual([
-                'boundaries',
-                'transport',
-                'roads',
-                'water',
-                'rail',
-            ]);
-            expect(heard.mock.calls[0][0]).toMatchObject({
-                id: 'water',
                 parentId: 'transport',
                 index: 1,
+                order: ['boundaries', 'rail', 'roads', 'water'],
             });
-        });
-
-        it('drops where the pointer is let go, not where it was last moved', () => {
-            const toc = create();
-
-            // Over the upper half of Water, and let go on its lower half.
-            drag(toc, 'boundaries', [15, 125], false);
-            layout(toc);
-            document.dispatchEvent(pointer('pointerup', 145));
-
-            expect(rowsOf(toc)).toEqual([
-                'transport',
-                'roads',
-                'rail',
-                'water',
-                'boundaries',
-            ]);
         });
 
         it('moves a group, with what it holds', () => {
             const toc = create();
 
-            // Transport (30-60): to the lower half of Water. Its rows are not
-            // in the way: they are inside what is dragged.
+            // Transport (30-120): down to the lower half of Water.
             drag(toc, 'transport', [45, 100, 145]);
 
             expect(rowsOf(toc)).toEqual([
@@ -921,15 +968,14 @@ describe('Toc', () => {
             ]);
         });
 
-        it('moves a layer into a group that is closed, as its last item, and opens it', () => {
+        it('does not take a layer out of its group', () => {
             const toc = create();
-            toc.elems.list.collapse('transport');
             const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
 
-            // Transport is 30-60 and holds no rows on the screen: Water is 60-90.
-            // Its middle third is 40-50.
-            drag(toc, 'water', [75, 60, 45]);
+            // Roads: up over Boundaries, which is not in its group.
+            drag(toc, 'roads', [75, 40, 5]);
 
+            expect(heard).not.toHaveBeenCalled();
             expect(rowsOf(toc)).toEqual([
                 'boundaries',
                 'transport',
@@ -937,20 +983,65 @@ describe('Toc', () => {
                 'rail',
                 'water',
             ]);
-            expect(heard.mock.calls[0][0]).toMatchObject({
-                id: 'water',
-                parentId: 'transport',
-                index: 2,
-            });
-            expect(toc.elems.list.expandedIds).toEqual(['transport']);
         });
 
-        it('does not open the group it goes in if it was already open', () => {
+        it('puts a layer at the end of its group, not of the list, when it is let go under the list', () => {
             const toc = create();
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
 
+            // Roads: down under Water, the last of everything.
+            drag(toc, 'roads', [75, 300]);
+
+            expect(rowsOf(toc)).toEqual([
+                'boundaries',
+                'transport',
+                'rail',
+                'roads',
+                'water',
+            ]);
+            expect(heard.mock.calls[0][0]).toMatchObject({
+                id: 'roads',
+                parentId: 'transport',
+                index: 1,
+            });
+        });
+
+        it('does not put a layer in a group, over the line of the group', () => {
+            const toc = create();
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
+
+            // Water: over the line of Transport, which is a sibling: before it.
             drag(toc, 'water', [135, 80, 50]);
 
-            expect(toc.elems.list.expandedIds).toEqual(['transport']);
+            expect(rowsOf(toc)).toEqual([
+                'boundaries',
+                'water',
+                'transport',
+                'roads',
+                'rail',
+            ]);
+            expect(heard.mock.calls[0][0]).toMatchObject({
+                id: 'water',
+                parentId: null,
+                index: 1,
+            });
+        });
+
+        it('does not put a layer in a group, over a layer of the group', () => {
+            const toc = create();
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
+
+            // Water: over Railways. For Water that is Transport: after it, where it is.
+            drag(toc, 'water', [135, 100]);
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(rowsOf(toc)).toEqual([
+                'boundaries',
+                'transport',
+                'roads',
+                'rail',
+                'water',
+            ]);
         });
 
         it('does nothing when it is let go where the item already is, and dispatches nothing', () => {
@@ -974,6 +1065,23 @@ describe('Toc', () => {
             expect(heard).not.toHaveBeenCalled();
         });
 
+        it('drops where the pointer is let go, not where it was last moved', () => {
+            const toc = create();
+
+            // Over the upper half of Water, and let go on its lower half.
+            drag(toc, 'boundaries', [15, 125], false);
+            layout(toc);
+            document.dispatchEvent(pointer('pointerup', 145));
+
+            expect(rowsOf(toc)).toEqual([
+                'transport',
+                'roads',
+                'rail',
+                'water',
+                'boundaries',
+            ]);
+        });
+
         it('is cancelled with Escape: nothing moves, and what comes after is ignored', () => {
             const toc = create();
             const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
@@ -994,18 +1102,6 @@ describe('Toc', () => {
             expect(toc.elems.indicator.hidden).toBe(true);
         });
 
-        it('is cancelled when the browser takes the pointer', () => {
-            const toc = create();
-            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
-            drag(toc, 'boundaries', [15, 100, 145], false);
-
-            document.dispatchEvent(pointer('pointercancel', 145));
-            document.dispatchEvent(pointer('pointerup', 145));
-
-            expect(heard).not.toHaveBeenCalled();
-            expect(rowsOf(toc)[0]).toBe('boundaries');
-        });
-
         it('keeps the page from doing what Escape does elsewhere while it cancels', () => {
             const toc = create();
             drag(toc, 'boundaries', [15, 100], false);
@@ -1018,6 +1114,18 @@ describe('Toc', () => {
             document.dispatchEvent(escape);
 
             expect(escape.defaultPrevented).toBe(true);
+        });
+
+        it('is cancelled when the browser takes the pointer', () => {
+            const toc = create();
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
+            drag(toc, 'boundaries', [15, 100, 145], false);
+
+            document.dispatchEvent(pointer('pointercancel', 145));
+            document.dispatchEvent(pointer('pointerup', 145));
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(rowsOf(toc)[0]).toBe('boundaries');
         });
 
         it('ignores the other keys', () => {
@@ -1059,18 +1167,16 @@ describe('Toc', () => {
             document.dispatchEvent(pointer('pointerup', 100));
         });
 
-        it('shows a line before the row it would go before, and after the row it would go after', () => {
+        it('shows a line over the sibling it would go before, and under the one it would go after', () => {
             const toc = create();
             const { indicator } = toc.elems;
 
             // Water (120-150), upper half: before it. The toc is at 0.
             drag(toc, 'boundaries', [15, 125], false);
             expect(indicator.hidden).toBe(false);
-            expect(indicator.classList.contains('is-into')).toBe(false);
             expect(indicator.style.top).toBe('120px');
             expect(indicator.style.left).toBe('10px');
             expect(indicator.style.width).toBe('200px');
-            expect(indicator.style.height).toBe('');
 
             // Lower half: after it.
             layout(toc);
@@ -1081,24 +1187,32 @@ describe('Toc', () => {
             expect(indicator.hidden).toBe(true);
         });
 
-        it('shows a box over the group it would go in', () => {
+        it('shows the line under the whole block of a group that is a sibling', () => {
             const toc = create();
             const { indicator } = toc.elems;
 
-            // Transport is 30-60: the rest after its first third.
-            drag(toc, 'water', [135, 50], false);
+            // Boundaries: over the lower half of Transport (30-120, with what it holds).
+            drag(toc, 'boundaries', [15, 110], false);
 
+            expect(indicator.style.top).toBe('120px');
+            document.dispatchEvent(pointer('pointerup', 110));
+        });
+
+        it('shows the line under the last sibling of the group, for the end of it', () => {
+            const toc = create();
+            const { indicator } = toc.elems;
+
+            // Boundaries: under everything. The last sibling is Water.
+            drag(toc, 'boundaries', [15, 300], false);
             expect(indicator.hidden).toBe(false);
-            expect(indicator.classList.contains('is-into')).toBe(true);
-            expect(indicator.style.top).toBe('30px');
-            expect(indicator.style.height).toBe('30px');
+            expect(indicator.style.top).toBe('150px');
+            document.dispatchEvent(pointer('pointercancel', 300));
 
-            // Away from the group, the line again.
-            layout(toc);
-            document.dispatchEvent(pointer('pointermove', 5));
-            expect(indicator.classList.contains('is-into')).toBe(false);
-            expect(indicator.style.height).toBe('');
-            document.dispatchEvent(pointer('pointerup', 5));
+            // Roads: under everything, but its group ends at Railways.
+            drag(toc, 'roads', [75, 300], false);
+            expect(indicator.hidden).toBe(false);
+            expect(indicator.style.top).toBe('120px');
+            document.dispatchEvent(pointer('pointercancel', 300));
         });
 
         it('places the line against the toc, not against the page', () => {
@@ -1119,22 +1233,40 @@ describe('Toc', () => {
             document.dispatchEvent(pointer('pointercancel', 125));
         });
 
-        it('shows nothing over the place the item is in', () => {
+        it('shows nothing over the place the item is in, between its siblings', () => {
             const toc = create();
 
-            // Roads (60-90) is between Transport and Railways: its own row is
-            // not a place it can go to, since it is where it is.
-            drag(toc, 'roads', [75, 100], false);
+            // Transport (30-120) is between Boundaries and Water: where it is is
+            // not a place it can go to.
+            drag(toc, 'transport', [45, 10], false);
             expect(toc.elems.indicator.hidden).toBe(false);
 
             layout(toc);
-            document.dispatchEvent(pointer('pointermove', 80));
+            document.dispatchEvent(pointer('pointermove', 75));
 
             expect(toc.elems.indicator.hidden).toBe(true);
-            document.dispatchEvent(pointer('pointerup', 80));
+            document.dispatchEvent(pointer('pointerup', 75));
         });
 
-        it('puts a layer at the end of the top level when it is let go under the list, even if the last row is in a group', () => {
+        it('shows nothing for an item that is alone in its group', () => {
+            const toc = create([
+                {
+                    id: 'g',
+                    label: 'G',
+                    children: [{ id: 'only', label: 'Only' }],
+                },
+                { id: 'other', label: 'Other' },
+            ]);
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
+
+            drag(toc, 'only', [45, 100, 10], false);
+
+            expect(toc.elems.indicator.hidden).toBe(true);
+            document.dispatchEvent(pointer('pointerup', 10));
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('puts a layer at the end of its group when it is let go under the list', () => {
             const toc = create([
                 { id: 'boundaries', label: 'Boundaries' },
                 { id: 'water', label: 'Water' },
@@ -1166,7 +1298,7 @@ describe('Toc', () => {
             });
         });
 
-        it('does not put the last layer in the group before it for being let go under the list', () => {
+        it('does not move the last layer for being let go under the list', () => {
             const toc = create([
                 {
                     id: 'transport',
@@ -1183,20 +1315,41 @@ describe('Toc', () => {
             expect(rowsOf(toc)).toEqual(['transport', 'roads', 'water']);
         });
 
-        it('shows a line under the whole list, as wide as it is, for the end', () => {
-            const toc = create();
-            const { indicator } = toc.elems;
+        it('moves a layer inside a group that is inside another group, and not out of it', () => {
+            const toc = create([
+                {
+                    id: 'a',
+                    label: 'A',
+                    children: [
+                        { id: 'a1', label: 'A1' },
+                        { id: 'a2', label: 'A2' },
+                        {
+                            id: 'inner',
+                            label: 'Inner',
+                            children: [
+                                { id: 'i1', label: 'I1' },
+                                { id: 'i2', label: 'I2' },
+                            ],
+                        },
+                    ],
+                },
+            ]);
+            const heard = listen<TocOrderChangeDetail>(toc, 'orderchange');
 
-            // Water is the last row and it is dragged: the last row that is left
-            // ends at 120, and the list at 150.
-            drag(toc, 'water', [135, 300], false);
+            // I1 (120-150): up over A1, which is not in its group: nowhere to go.
+            drag(toc, 'i1', [135, 90, 40]);
+            expect(heard).not.toHaveBeenCalled();
 
-            expect(indicator.hidden).toBe(false);
-            expect(indicator.classList.contains('is-into')).toBe(false);
-            expect(indicator.style.top).toBe('150px');
-            expect(indicator.style.left).toBe('10px');
-            expect(indicator.style.width).toBe('200px');
-            document.dispatchEvent(pointer('pointerup', 300));
+            // Down to the lower half of I2 (150-180), its only sibling.
+            drag(toc, 'i1', [135, 160, 175]);
+
+            expect(rowsOf(toc)).toEqual(['a', 'a1', 'a2', 'inner', 'i2', 'i1']);
+            expect(heard).toHaveBeenCalledWith({
+                id: 'i1',
+                parentId: 'inner',
+                index: 1,
+                order: ['a1', 'a2', 'i2', 'i1'],
+            });
         });
 
         it('keeps the press from selecting text or starting a native drag', () => {

@@ -13,8 +13,6 @@ const CSS_CLASSES = {
     dragging: 'is-dragging',
     /** On the row of the item that is being dragged. */
     dragged: 'is-dragged',
-    /** On the indicator when what it shows is a group to drop into. */
-    into: 'is-into',
 } as const;
 
 /** Icons of the handle and the two buttons (Font Awesome, as in the panel). */

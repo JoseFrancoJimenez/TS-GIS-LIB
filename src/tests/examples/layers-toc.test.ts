@@ -1,0 +1,354 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Button } from '@/ui/buttons';
+import type { Switch } from '@/ui/switch';
+import type { LibMap } from '@/components/mapping/map.types';
+import { appConfig } from '../../examples/app/config/config';
+import { State } from '../../examples/app/state';
+import { createLayersToc } from '../../examples/app/ui/layers-toc';
+import type { Toc } from '@/widgets/toc';
+
+/** A map that only keeps the handlers of its events, to call them. */
+const fakeMap = (): {
+    map: LibMap;
+    emit: (event: string, payload: object) => void;
+} => {
+    const handlers = new Map<string, (payload: object) => void>();
+    const map = {
+        on: vi.fn((event: string, handler: (payload: object) => void) => {
+            handlers.set(event, handler);
+            return { remove: () => handlers.delete(event) };
+        }),
+    } as unknown as LibMap;
+    return { map, emit: (event, payload) => handlers.get(event)?.(payload) };
+};
+
+const create = (
+    state: State = freshState()
+): {
+    toc: Toc;
+    state: State;
+    emit: (event: string, payload: object) => void;
+} => {
+    const { map, emit } = fakeMap();
+    const toc = createLayersToc(map, state);
+    document.body.append(toc);
+    return { toc, state, emit };
+};
+
+const freshState = (): State => {
+    const state = new State();
+    state.initializeLayers(appConfig.layers);
+    return state;
+};
+
+const li = (toc: Toc, id: string): HTMLElement =>
+    toc.querySelector(`li[data-id="${id}"]`) as HTMLElement;
+
+const switchOf = (toc: Toc, id: string): Switch =>
+    li(toc, id).querySelector('switch-component') as Switch;
+
+/** The up and down buttons of an item. */
+const buttonsOf = (toc: Toc, id: string): { up: Button; down: Button } => {
+    const [up, down] = li(toc, id).querySelectorAll<Button>(
+        ':scope > .nested-list__extras button-component, :scope > .nested-list__header button-component'
+    );
+    return { up, down };
+};
+
+const rowsOf = (toc: Toc): string[] =>
+    [...toc.querySelectorAll<HTMLElement>('li[data-id]')].map(
+        (each) => each.dataset.id as string
+    );
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+describe('the table of contents of the app', () => {
+    describe('what it shows', () => {
+        it('has the groups and the layers of the config, from the top', () => {
+            const { toc } = create();
+
+            expect(rowsOf(toc)).toEqual([
+                'overlays',
+                'air-temperature',
+                'railways',
+                'base-maps',
+                'topographic',
+                'satellite',
+                'night-lights',
+            ]);
+        });
+
+        it('has the labels of the config', () => {
+            const { toc } = create();
+
+            expect(
+                li(toc, 'overlays').querySelector('button')?.textContent
+            ).toBe('Overlays');
+            expect(switchOf(toc, 'air-temperature').text).toBe(
+                'Air temperature (forecast)'
+            );
+            expect(switchOf(toc, 'night-lights').text).toBe('Night lights');
+        });
+
+        it('has each layer on or off as the state says', () => {
+            const { toc } = create();
+
+            expect(switchOf(toc, 'topographic').checked).toBe(true);
+            expect(switchOf(toc, 'satellite').checked).toBe(false);
+            expect(switchOf(toc, 'railways').checked).toBe(true);
+        });
+
+        it('has them as the state says, which is not what the config said if it changed', () => {
+            const state = freshState();
+            state.updateLayerVisibility({
+                layerId: 'satellite',
+                visible: true,
+            });
+            state.updateLayerVisibility({
+                layerId: 'railways',
+                visible: false,
+            });
+
+            const { toc } = create(state);
+
+            expect(switchOf(toc, 'satellite').checked).toBe(true);
+            expect(switchOf(toc, 'railways').checked).toBe(false);
+        });
+
+        it('has the order of the state', () => {
+            const { toc, state } = create();
+
+            expect(toc.order).toEqual(state.getLayerOrder());
+        });
+
+        it('opens the groups', () => {
+            const { toc } = create();
+
+            expect(toc.elems.list.expandedIds).toEqual([
+                'overlays',
+                'base-maps',
+            ]);
+        });
+
+        it('throws when the layers are not in the state', () => {
+            const { map } = fakeMap();
+
+            expect(() => createLayersToc(map, new State())).toThrow(
+                /not in the state/
+            );
+        });
+    });
+
+    describe('what the user does', () => {
+        it('turning a layer on tells the state', () => {
+            const { toc, state } = create();
+
+            switchOf(toc, 'satellite').elems.control.click();
+
+            expect(state.getLayer('satellite').visible).toBe(true);
+        });
+
+        it('turning a layer off tells the state', () => {
+            const { toc, state } = create();
+
+            switchOf(toc, 'topographic').elems.control.click();
+
+            expect(state.getLayer('topographic').visible).toBe(false);
+        });
+
+        it('dispatches layerVisibilityChanged once for each change', () => {
+            const { toc, state } = create();
+            const heard = vi.fn();
+            state.on('layerVisibilityChanged', heard);
+
+            switchOf(toc, 'satellite').elems.control.click();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({
+                layerId: 'satellite',
+                visible: true,
+            });
+        });
+
+        it('moving a layer tells the state the order, from the top', () => {
+            const { toc, state } = create();
+
+            buttonsOf(toc, 'topographic').down.elems.control.click();
+
+            expect(state.getLayerOrder()).toEqual([
+                'air-temperature',
+                'railways',
+                'satellite',
+                'topographic',
+                'night-lights',
+            ]);
+            expect(state.getLayerOrder()).toEqual(toc.order);
+        });
+
+        it('moving a layer inside its group does not take it out: the groups keep their layers', () => {
+            const { toc, state } = create();
+
+            buttonsOf(toc, 'air-temperature').down.elems.control.click();
+
+            expect(state.getLayerOrder().slice(0, 2)).toEqual([
+                'railways',
+                'air-temperature',
+            ]);
+            expect(state.getLayerOrder().slice(2).sort()).toEqual([
+                'night-lights',
+                'satellite',
+                'topographic',
+            ]);
+        });
+
+        it('moving a group tells the state the order, with its layers', () => {
+            const { toc, state } = create();
+
+            buttonsOf(toc, 'overlays').down.elems.control.click();
+
+            expect(state.getLayerOrder()).toEqual([
+                'topographic',
+                'satellite',
+                'night-lights',
+                'air-temperature',
+                'railways',
+            ]);
+        });
+
+        it('dispatches layerOrderChanged once for each move', () => {
+            const { toc, state } = create();
+            const heard = vi.fn();
+            state.on('layerOrderChanged', heard);
+
+            buttonsOf(toc, 'satellite').up.elems.control.click();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard.mock.calls[0][0].order).toEqual([
+                'air-temperature',
+                'railways',
+                'satellite',
+                'topographic',
+                'night-lights',
+            ]);
+        });
+
+        it('does not turn a layer on or off when it is moved', () => {
+            const { toc, state } = create();
+            const heard = vi.fn();
+            state.on('layerVisibilityChanged', heard);
+
+            buttonsOf(toc, 'satellite').up.elems.control.click();
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('what the state does', () => {
+        it('flips the switch of a layer that is turned on from somewhere else', () => {
+            const { toc, state } = create();
+
+            state.updateLayerVisibility({
+                layerId: 'night-lights',
+                visible: true,
+            });
+            state.updateLayerVisibility({
+                layerId: 'topographic',
+                visible: false,
+            });
+
+            expect(switchOf(toc, 'night-lights').checked).toBe(true);
+            expect(switchOf(toc, 'topographic').checked).toBe(false);
+        });
+
+        it('does not turn the layer on again when it is the toc that turned it on', () => {
+            const { toc, state } = create();
+            const heard = vi.fn();
+            state.on('layerVisibilityChanged', heard);
+
+            switchOf(toc, 'satellite').elems.control.click();
+            state.updateLayerVisibility({
+                layerId: 'satellite',
+                visible: true,
+            });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(switchOf(toc, 'satellite').checked).toBe(true);
+        });
+    });
+
+    describe('a layer that cannot be loaded', () => {
+        it('is disabled, and only that one', () => {
+            const { toc, emit } = create();
+
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }],
+            });
+
+            expect(switchOf(toc, 'railways').disabled).toBe(true);
+            expect(switchOf(toc, 'air-temperature').disabled).toBe(false);
+            expect(switchOf(toc, 'topographic').disabled).toBe(false);
+        });
+
+        it('is disabled with the others that failed too', () => {
+            const { toc, emit } = create();
+
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
+            });
+
+            expect(switchOf(toc, 'railways').disabled).toBe(true);
+            expect(switchOf(toc, 'satellite').disabled).toBe(true);
+        });
+
+        it('is enabled again when it loads, and the ones that still fail stay disabled', () => {
+            const { toc, emit } = create();
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
+            });
+
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'satellite' }],
+            });
+
+            expect(switchOf(toc, 'railways').disabled).toBe(false);
+            expect(switchOf(toc, 'satellite').disabled).toBe(true);
+        });
+
+        it('has every layer enabled when none fails', () => {
+            const { toc, emit } = create();
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }],
+            });
+
+            emit('layerLoadErrorsChanged', { errors: [] });
+
+            for (const layer of appConfig.layers) {
+                expect(switchOf(toc, layer.id).disabled).toBe(false);
+            }
+        });
+
+        it('cannot be turned on or off by the user while it is disabled', () => {
+            const { toc, state, emit } = create();
+            emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'satellite' }],
+            });
+
+            switchOf(toc, 'satellite').elems.control.click();
+
+            expect(state.getLayer('satellite').visible).toBe(false);
+        });
+
+        it('listens to the map for it', () => {
+            const { map } = fakeMap();
+            createLayersToc(map, freshState());
+
+            expect(map.on).toHaveBeenCalledWith(
+                'layerLoadErrorsChanged',
+                expect.any(Function)
+            );
+        });
+    });
+});

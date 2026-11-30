@@ -16,8 +16,8 @@ toc-component:not(:defined) {
        --toc-indent             how far the items of a group are from the group
                                 (default 1.5em)
        --toc-gap                space between the parts of a row (default 0.5rem)
-       --toc-indicator-color    the line, and the group, that show where a
-                                dragged item goes (default blue)
+       --toc-indicator-color    the line that shows where a dragged item goes
+                                (default blue)
        The nested list's own variables (--nested-list-*) work here too.
     ── */
     --nested-list-indent: var(--toc-indent, 1.5em);
@@ -102,8 +102,8 @@ toc-component:not(:defined) {
         opacity: 0.45;
     }
 
-    /* The line (a group, in a box) that shows where the dragged item goes. It
-       does not take the pointer, which is over the rows. */
+    /* The line that shows where the dragged item goes, over or under a
+       sibling. It does not take the pointer, which is over the rows. */
     .toc__drop-indicator {
         position: absolute;
         z-index: 1;
@@ -112,17 +112,6 @@ toc-component:not(:defined) {
         border-top: 2px solid var(--toc-indicator-color, #2563eb);
         transform: translateY(-1px);
         pointer-events: none;
-
-        &.is-into {
-            border: 2px solid var(--toc-indicator-color, #2563eb);
-            border-radius: 4px;
-            background: color-mix(
-                in srgb,
-                var(--toc-indicator-color, #2563eb) 12%,
-                transparent
-            );
-            transform: none;
-        }
 
         &[hidden] {
             display: none;

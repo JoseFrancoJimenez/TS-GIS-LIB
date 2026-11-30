@@ -26,9 +26,11 @@
     --panel-content-max-height: 10rem;
 }
 
+/* The table of contents of the layers: it has a row for each layer and each
+   group, so it gets more room than the lists of text. */
 .map-toolbox[active='layers'] {
-    --toolbox-panel-width: 20rem;
-    --panel-content-max-height: 14rem;
+    --toolbox-panel-width: 22rem;
+    --panel-content-max-height: 20rem;
 }
 
 .corner-toolbox-right[active='long-right'] {
