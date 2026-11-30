@@ -1,4 +1,5 @@
 import '../../shared/map-demo.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
@@ -13,11 +14,14 @@ class LoadingIndicatorBasicExample extends WebComponent {
         'ui-example',
         'loading-indicator-basic-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/basic.ts';
 
     html(): string {
         const { tagName: indicator } = LoadingIndicator;
 
         return `
+            ${seeFiles(LoadingIndicatorBasicExample.examplePath)}
             <div class="map-demo">
                 <!-- \`loading\` is the state: without it the card is faded
                      out. \`icon\` is a list of classes, as in the button (here

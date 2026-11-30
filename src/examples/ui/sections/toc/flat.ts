@@ -1,5 +1,6 @@
 import '../../shared/demo.css';
 import './toc.css';
+import { seeFiles } from '../../shared';
 import { FLAT_LAYERS } from './toc.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -16,6 +17,8 @@ interface TocFlatExampleElements extends ElemsRecord {
 class TocFlatExample extends WebComponent<TocFlatExampleElements> {
     static readonly tagName: string = 'toc-flat-example';
     static readonly rootClass: RootClasses = ['ui-example', 'toc-flat-example'];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toc/flat.ts';
 
     /**
      * The texts of the two buttons are properties, as they are in every
@@ -33,6 +36,7 @@ class TocFlatExample extends WebComponent<TocFlatExampleElements> {
         const { tagName: toc } = Toc;
 
         return `
+            ${seeFiles(TocFlatExample.examplePath)}
             <div class="demo toc-demo">
                 <${toc} data-elem="toc"></${toc}>
             </div>

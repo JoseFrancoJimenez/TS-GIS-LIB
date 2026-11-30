@@ -1,7 +1,7 @@
 import TileLayer from 'ol/layer/Tile.js';
 import TileWMS from 'ol/source/TileWMS.js';
 import XYZ from 'ol/source/XYZ.js';
-import type { LayerConfig, TileSourceConfig } from '../config/config.types';
+import type { LayerConfig, TileSourceConfig } from '../config';
 
 /** The source of tiles that a config describes. */
 const createSource = (source: TileSourceConfig): XYZ | TileWMS => {

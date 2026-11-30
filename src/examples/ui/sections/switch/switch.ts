@@ -12,6 +12,8 @@ class SwitchExample extends WebComponent {
     static readonly rootClass: RootClasses = ['ui-example', 'switch-example'];
     static readonly title: string = 'Switch';
     static readonly sourcePath: string = 'src/ui/switch/switch.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/switch/switch.ts';
     static readonly description: string =
         'Each switch is in its own box. A click flips it between on and off.';
 

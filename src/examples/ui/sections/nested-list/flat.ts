@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import { seeFiles } from '../../shared';
 import { FLAT_ITEMS } from './nested-list.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -21,6 +22,8 @@ class NestedListFlatExample extends WebComponent<NestedListFlatExampleElements> 
         'ui-example',
         'nested-list-flat-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/nested-list/flat.ts';
 
     afterRender(): void {
         const { list } = this.elems;
@@ -33,6 +36,7 @@ class NestedListFlatExample extends WebComponent<NestedListFlatExampleElements> 
         const { tagName: list } = NestedList;
 
         return `
+            ${seeFiles(NestedListFlatExample.examplePath)}
             <div class="demo">
                 <${list} data-elem="list"></${list}>
             </div>

@@ -1,4 +1,5 @@
 import '../../shared/map-demo.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
@@ -10,11 +11,14 @@ class LoadingIndicatorIconTopExample extends WebComponent {
         'ui-example',
         'loading-indicator-icon-top-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/icon-top.ts';
 
     html(): string {
         const { tagName: indicator } = LoadingIndicator;
 
         return `
+            ${seeFiles(LoadingIndicatorIconTopExample.examplePath)}
             <div class="map-demo">
                 <!-- Above the label: \`icon-position\` is \`bottom\` (the
                      default), \`top\`, \`start\` or \`end\`. -->

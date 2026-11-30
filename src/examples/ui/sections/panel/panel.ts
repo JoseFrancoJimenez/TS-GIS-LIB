@@ -24,6 +24,8 @@ class PanelExample extends WebComponent<PanelExampleElements> {
     static readonly rootClass: RootClasses = ['ui-example', 'panel-example'];
     static readonly title: string = 'Panel';
     static readonly sourcePath: string = 'src/ui/panel/panel.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/panel/panel.ts';
     static readonly description: string =
         'Opening one panel closes the other (the page does it, not the panel). Escape or the close button closes the open one.';
 

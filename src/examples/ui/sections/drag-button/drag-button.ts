@@ -1,12 +1,13 @@
 import '../../shared/layout.css';
-import './drag-button.css';
+import { DragButtonDisabledExample } from './disabled';
+import { DragButtonEnabledExample } from './enabled';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
-import { DragButton } from '@/widgets/dragButton';
 
 /**
  * Drag buttons, each in a card that it moves inside a dashed area. The second
- * one is disabled.
+ * one is disabled. Each one is a web component of its own, put in the markup
+ * here.
  */
 class DragButtonExample extends WebComponent {
     static readonly tagName: string = 'drag-button-example';
@@ -17,32 +18,19 @@ class DragButtonExample extends WebComponent {
     static readonly title: string = 'Drag button';
     static readonly sourcePath: string =
         'src/widgets/dragButton/drag-button.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/drag-button/drag-button.ts';
     static readonly description: string =
         'Drag the button to move its card inside the dashed area, or focus it and use the arrow keys (Shift for bigger steps). The second one is disabled.';
 
     html(): string {
-        const { tagName: handle } = DragButton;
+        const { tagName: enabled } = DragButtonEnabledExample;
+        const { tagName: disabled } = DragButtonDisabledExample;
 
         return `
             <div class="row row-start">
-                <div class="drag-area">
-                    <div class="card">
-                        <!-- A drag button has no default icon or title: give it
-                             both. It moves its parent (here, the card) and keeps
-                             it inside the parent's own parent (here, the area).
-                             Every move ends with a \`change\` event. -->
-                        <${handle} icon="fa-solid fa-grip-vertical" title="Move"></${handle}>
-                        Drag me
-                    </div>
-                </div>
-
-                <div class="drag-area">
-                    <div class="card">
-                        <!-- Disabled: it does not move anything. -->
-                        <${handle} icon="fa-solid fa-grip-vertical" title="Move (disabled)" disabled></${handle}>
-                        Disabled
-                    </div>
-                </div>
+                <${enabled}></${enabled}>
+                <${disabled}></${disabled}>
             </div>
         `;
     }

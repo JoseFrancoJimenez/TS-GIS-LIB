@@ -1,5 +1,6 @@
 import '../../shared/demo.css';
 import '../../shared/layout.css';
+import { seeFiles } from '../../shared';
 import { LAYERS, SPARE_LAYERS } from './select.constants';
 import type { Layer } from './select.types';
 import { WebComponent } from '@/components';
@@ -27,6 +28,8 @@ class SelectLayersExample extends WebComponent<SelectLayersExampleElements> {
         'ui-example',
         'select-layers-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/select/layers.ts';
 
     /**
      * The page adds items one at a time, and removes the one that is picked. A
@@ -52,6 +55,7 @@ class SelectLayersExample extends WebComponent<SelectLayersExampleElements> {
         const { tagName: button } = Button;
 
         return `
+            ${seeFiles(SelectLayersExample.examplePath)}
             <div class="demo">
                 <${select} label="Layer" placeholder="Choose a layer" data-elem="select"></${select}>
                 <div class="row">

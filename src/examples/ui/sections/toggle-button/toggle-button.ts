@@ -17,6 +17,8 @@ class ToggleButtonExample extends WebComponent {
     static readonly title: string = 'Toggle button';
     static readonly sourcePath: string =
         'src/ui/buttons/toggle/toggle-button.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toggle-button/toggle-button.ts';
     static readonly description: string =
         'Each button is in its own box. A click flips it between on and off; its text and icon are set as in Button. First off and on, then an icon-only toggle, off and on, and last the disabled ones.';
 

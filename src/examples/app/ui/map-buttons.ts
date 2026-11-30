@@ -1,33 +1,18 @@
+import { OTTAWA, VANCOUVER } from './map-buttons.constants';
+import type { MapTool } from './map-buttons.types';
 import type { LibMap } from '@/components/mapping';
 import { Button } from '@/ui/buttons';
 import { HomeButton } from '@/widgets/homeButton';
 
-/** A button that moves the map. */
-interface MapTool {
-    title: string;
-    icon: string;
-    run: (map: LibMap) => void;
-}
-
-const OTTAWA: MapTool = {
-    title: 'Ottawa',
-    icon: 'fa-solid fa-landmark',
-    run: (map) => map.zoomTo(-75.6972, 45.4215, 11),
-};
-
-const VANCOUVER: MapTool = {
-    title: 'Vancouver',
-    icon: 'fa-solid fa-water',
-    run: (map) => map.zoomTo(-123.1207, 49.2827, 11),
-};
-
 /** The button of a tool: it does not know the map, this connects it to it. */
 const createMapButton = (
     map: LibMap,
-    { title, icon, run }: MapTool
+    { title, icon, longitude, latitude, zoom }: MapTool
 ): Button => {
+    const onClick = (): void => map.zoomTo(longitude, latitude, zoom);
+
     const button = new Button().configure({ title, icon });
-    button.addEventListener('click', () => run(map));
+    button.addEventListener('click', onClick);
     return button;
 };
 

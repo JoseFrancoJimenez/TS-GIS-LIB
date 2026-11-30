@@ -1,30 +1,41 @@
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
-import { appConfig } from './config/config';
-import { connectMapLayers } from './map/map-layers';
+import { appConfig } from './config';
+import { connectMapLayers } from './map';
 import { AppState } from './state';
-import { createInfoPanel } from './ui/info-panel';
-import { connectSearch } from './ui/location-search';
-import { createClicksList } from './ui/panel-contents';
-import type { ClicksList } from './ui/panel-contents';
-import { stackPanels } from './ui/panel-stacking';
-import { createClickPopup } from './ui/popup/click-popup';
-import { createToolbarWidgets, TOOLBARS } from './ui/toolbars';
+import {
+    ClickHistory,
+    connectSearch,
+    createInfoText,
+    createToolbarWidgets,
+    stackPanels,
+    TOOLBARS,
+} from './ui';
 import { GISApplication } from '@/components';
-import type { Subscription } from '@/components';
+import type { AppWidgetsRecord, Subscription } from '@/components';
 import type { LibMap } from '@/components/mapping';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
+import { Panel } from '@/ui/panel';
+import { Popup } from '@/ui/popup';
+import { DragButton } from '@/widgets/dragButton';
+
+/** The elements of the template that the application works with. */
+interface ExampleWidgets extends AppWidgetsRecord {
+    infoPanel: Panel;
+    clickPopup: Popup;
+    clickBody: HTMLElement;
+}
 
 /**
  * Example application: shows the clicked coordinates in a popup, and has
- * toolbars made by the `ToolbarBuilder` from `ui/toolbars.ts`: two on the
- * right (buttons that move the map, and buttons that show a search of places,
- * help, the clicks and the layers in a panel) and two in the bottom corners,
- * whose panels grow upwards. The map is small on purpose, to see how the panels
- * behave when there is little room. The "Map info" panel is placed against the
- * map and capped to its room.
+ * toolbars made by the `ToolbarBuilder` from `ui/toolbars.constants.ts`: two on
+ * the right (buttons that move the map, and buttons that show a search of
+ * places, help, the clicks and the layers in a panel) and two in the bottom
+ * corners, whose panels grow upwards. The map is small on purpose, to see how
+ * the panels behave when there is little room. The "Map info" panel is placed
+ * against the map and capped to its room.
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
  * the groups and the order). They go to the `AppState`, which is what the
@@ -33,13 +44,17 @@ import { MapUIShell } from '@/ui/mapShell';
  * and `connectMapLayers()` has the map do what the state says.
  *
  * It has a layout of its own: a title bar over the map, instead of the base
- * application's map alone. The `MapUIShell` is declared in the template, and
- * `mapHost()` says it is where the map goes: the map uses that shell as it is,
- * instead of creating one inside an element.
+ * application's map alone. The template declares what is there from the start,
+ * as tags: the `MapUIShell`, with the info panel and the click popup in it. The
+ * template says `mapHost()` is the shell: the map uses that shell as it is,
+ * instead of creating one inside an element. The toolbars, which need the map,
+ * are added in `initialize()`.
  */
-class GISApplicationExample extends GISApplication {
+class GISApplicationExample extends GISApplication<ExampleWidgets> {
     static readonly tagName: string = 'gis-application-example';
 
+    /** The clicks of the map, newest first: what the "Clicks" tool shows. */
+    #clicks = new ClickHistory();
     #clickSubscription: Subscription | null = null;
 
     /** The shell of the template is the map's host. */
@@ -47,13 +62,41 @@ class GISApplicationExample extends GISApplication {
         return this.elems['map-shell'];
     }
 
+    /** Gives the info panel its text, and the popup the shell to stay inside. */
+    afterRender(): void {
+        super.afterRender();
+        const { infoPanel, clickPopup } = this.widgets;
+
+        infoPanel.content = createInfoText();
+        // The map is smaller than the window: stay inside it, not the window.
+        clickPopup.boundary = this.elems['map-shell'];
+    }
+
     /** A title bar and, under it, the map shell, which takes the rest. */
     html(): string {
+        const { tagName: shell } = MapUIShell;
+        const { tagName: panel } = Panel;
+        const { tagName: popup } = Popup;
+        const { tagName: handle } = DragButton;
+
         return `
             <header class="example-header">
                 <h1>GIS application example</h1>
             </header>
-            <${MapUIShell.tagName} class="example-map" data-elem="map-shell"></${MapUIShell.tagName}>
+            <${shell} class="example-map" data-elem="map-shell">
+                <!-- Not in a toolbar: placed against the map, in the shell's
+                     free area (what has no \`slot\`). Its CSS (\`.info-panel\`)
+                     caps it to the room the map has left. (The default
+                     OpenLayers zoom control sits in the top-left corner.) -->
+                <${panel} class="info-panel" label="Map info" open data-elem="infoPanel" data-app-widget></${panel}>
+
+                <!-- Shows where the map was clicked. The handle in its header
+                     moves the popup that holds it. -->
+                <${popup} label="Clicked point" data-elem="clickPopup" data-app-widget>
+                    <${handle} slot="actions" icon="fa-solid fa-grip-vertical" title="Move" target="popup-component"></${handle}>
+                    <div data-elem="clickBody" data-app-widget></div>
+                </${popup}>
+            </${shell}>
         `;
     }
 
@@ -61,19 +104,13 @@ class GISApplicationExample extends GISApplication {
     override initialize(map: LibMap): void {
         super.initialize(map);
 
-        // Not in a toolbar: placed against the map, in its free area.
-        // (The default OpenLayers zoom control sits in the top-left corner.)
-        const infoPanel = createInfoPanel();
-        map.shell.addContent(infoPanel);
-
         // The layers of the config are in the state, and the map draws them
         // as the state says. This is before the table of contents, which
         // shows what is in the state.
         AppState.initializeLayers(appConfig.layers);
         connectMapLayers(map, AppState);
 
-        const clicks = createClicksList();
-        const widgets = createToolbarWidgets(map, clicks);
+        const widgets = createToolbarWidgets(map, this.#clicks);
         const toolbars = new ToolbarBuilder(map.shell, widgets).buildMany(
             TOOLBARS
         );
@@ -82,28 +119,26 @@ class GISApplicationExample extends GISApplication {
         // The panel opened last is in front, whichever corner it is in.
         stackPanels(
             Object.values(toolbars).map(({ toolbox }) => toolbox),
-            [infoPanel]
+            [this.widgets.infoPanel]
         );
 
-        this.#showClicks(map, clicks);
+        this.#clickSubscription?.remove();
+        this.#clickSubscription = map.on('singleclick', this.#onMapClick);
     }
 
     /** Shows the clicked coordinates in the popup and in the clicks panel. */
-    #showClicks(map: LibMap, clicks: ClicksList): void {
-        const popup = createClickPopup(map.shell);
+    #onMapClick = (payload: object): void => {
+        const { clickPopup, clickBody } = this.widgets;
+        const { coordinate, originalEvent } = payload as MapBrowserEvent;
+        const [lon, lat] = toLonLat(coordinate);
+        const { clientX, clientY } = originalEvent as MouseEvent;
 
-        this.#clickSubscription?.remove();
-        this.#clickSubscription = map.on('singleclick', (payload) => {
-            const { coordinate, originalEvent } = payload as MapBrowserEvent;
-            const [lon, lat] = toLonLat(coordinate);
-            const { clientX, clientY } = originalEvent as MouseEvent;
+        const text = `${lon.toFixed(4)}, ${lat.toFixed(4)}`;
 
-            const text = `${lon.toFixed(4)}, ${lat.toFixed(4)}`;
-
-            popup.show(text, clientX, clientY);
-            clicks.addClick(text);
-        });
-    }
+        clickBody.textContent = text;
+        clickPopup.showAt(clientX, clientY);
+        this.#clicks.addClick(text);
+    };
 }
 
 customElements.define(GISApplicationExample.tagName, GISApplicationExample);

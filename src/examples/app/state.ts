@@ -1,4 +1,4 @@
-import type { LayerConfig } from './config/config.types';
+import type { LayerConfig } from './config';
 import { Evented } from '@/components';
 
 /** A layer that is turned on or off. */

@@ -7,9 +7,15 @@ interface ExampleComponent {
     readonly tagName: string;
     readonly title: string;
     /**
+     * Path, from the root of the repository, of the file of the example itself.
+     * The page prints it next to the title, so whoever reads the example finds
+     * its code.
+     */
+    readonly examplePath: string;
+    /**
      * Path, from the root of the repository, of the file of the component the
-     * example shows (not of the example). The page prints it next to the
-     * title. An example that does not show one component leaves it out.
+     * example shows. The page prints it after the path of the example. An
+     * example that does not show one component leaves it out.
      */
     readonly sourcePath?: string;
     /** Plain text shown under the title. */

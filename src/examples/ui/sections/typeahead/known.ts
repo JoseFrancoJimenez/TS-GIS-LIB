@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import { seeFiles } from '../../shared';
 import { findLayers } from './find-layers';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -20,6 +21,8 @@ class TypeaheadKnownExample extends WebComponent<TypeaheadKnownExampleElements> 
         'ui-example',
         'typeahead-known-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/typeahead/known.ts';
 
     afterRender(): void {
         const { typeahead } = this.elems;
@@ -32,6 +35,7 @@ class TypeaheadKnownExample extends WebComponent<TypeaheadKnownExampleElements> 
         const { tagName: typeahead } = Typeahead;
 
         return `
+            ${seeFiles(TypeaheadKnownExample.examplePath)}
             <div class="demo">
                 <!-- Data the page has: strings. \`source\` is an async
                      function that filters the list. With \`debounce="0"\`

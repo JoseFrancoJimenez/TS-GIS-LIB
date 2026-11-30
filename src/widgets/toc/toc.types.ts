@@ -10,6 +10,12 @@ interface TocLayer {
     visible?: boolean;
     /** Whether the user cannot turn it on or off, such as a layer that failed to load. */
     disabled?: boolean;
+    /**
+     * The classes of an icon (Font Awesome, as in the button) drawn before the
+     * switch, to say what kind of layer it is. It is decoration: the label says
+     * it all, so the icon is hidden from assistive technology.
+     */
+    icon?: string;
 }
 
 /** A group of layers, and of other groups, which the user opens and closes. */

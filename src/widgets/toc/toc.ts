@@ -26,6 +26,8 @@ interface ItemRecord {
     /** Layers only. */
     visible: boolean;
     disabled: boolean;
+    /** The classes of its icon, or `''` for a layer with none. */
+    icon: string;
 }
 
 /** The two buttons that move an item, to keep them right after each move. */
@@ -107,11 +109,13 @@ const findGroup = (
  * - `items` property: the layers and the groups, from the top: the first one
  *   is the one at the top of the list. A group has `children`. A layer is on
  *   unless it says `visible: false`, and the user cannot change it if it says
- *   `disabled: true`. A group is open unless it says `expanded: false`, which
- *   only counts the first time the toc sees it: when the items are given again,
- *   the groups that were there stay as the user left them. The `id` of every
- *   item is unique among all of them. Read it, and it has the toc as it is now
- *   (the order, what is on, what is disabled and what is open), as new objects.
+ *   `disabled: true`. A layer can have an `icon` (the classes of a Font Awesome
+ *   icon, drawn before its switch to say what kind of layer it is). A group is
+ *   open unless it says `expanded: false`, which only counts the first time the
+ *   toc sees it: when the items are given again, the groups that were there stay
+ *   as the user left them. The `id` of every item is unique among all of them.
+ *   Read it, and it has the toc as it is now (the order, what is on, what is
+ *   disabled and what is open), as new objects.
  * - `setVisible(id, visible)` and `setDisabled(id, disabled)`: the page changes
  *   a layer, for example when it is turned on somewhere else, or when it fails
  *   to load. They dispatch nothing, and ignore an id that is not a layer.
@@ -285,6 +289,7 @@ class Toc extends WebComponent<TocElements> {
                 isGroup: group,
                 visible: group ? true : (item.visible ?? true),
                 disabled: group ? false : (item.disabled ?? false),
+                icon: group ? '' : (item.icon ?? ''),
             });
             if (!group) continue;
 
@@ -340,6 +345,7 @@ class Toc extends WebComponent<TocElements> {
                     label,
                     visible: record?.visible ?? true,
                     disabled: record?.disabled ?? false,
+                    ...(record?.icon ? { icon: record.icon } : {}),
                 } satisfies TocLayer;
             }
             return {
@@ -351,11 +357,13 @@ class Toc extends WebComponent<TocElements> {
         });
     }
 
-    /** A layer: its switch, which has its label, and the controls. */
+    /** A layer: its icon (if any), its switch, which has its label, and the controls. */
     #buildLayerRow(id: string): HTMLElement {
         const record = this.#records.get(id);
         const row = document.createElement('div');
         row.className = css.row;
+
+        if (record?.icon) row.append(this.#buildIcon(record.icon));
 
         const toggle = new Switch().configure({
             className: css.switch,
@@ -370,6 +378,14 @@ class Toc extends WebComponent<TocElements> {
 
         row.append(toggle, this.#buildControls(id));
         return row;
+    }
+
+    /** The icon of a layer: decoration, so assistive technology skips it. */
+    #buildIcon(classes: string): HTMLElement {
+        const icon = document.createElement('i');
+        icon.className = `${classes} ${css.icon}`;
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
     }
 
     /**

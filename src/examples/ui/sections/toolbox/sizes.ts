@@ -1,6 +1,6 @@
 import '../../shared/shell.css';
 import './sizes.css';
-import { panelTool, pressActiveTool } from '../../shared';
+import { panelTool, pressActiveTool, seeFiles } from '../../shared';
 import {
     FORM_OPTIONS,
     LIST_LINES,
@@ -158,6 +158,8 @@ class ToolboxSizesExample extends WebComponent<ToolboxSizesExampleElements> {
         'ui-example',
         'toolbox-sizes-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toolbox/sizes.ts';
 
     /** Adds the tools to the toolbox, and follows which one is open. */
     afterRender(): void {
@@ -173,6 +175,7 @@ class ToolboxSizesExample extends WebComponent<ToolboxSizesExampleElements> {
         const { tagName: toolbox } = Toolbox;
 
         return `
+            ${seeFiles(ToolboxSizesExample.examplePath)}
             <!-- The box the page resizes; the shell fills it. -->
             <div class="resizable">
                 <${shell} class="shell">

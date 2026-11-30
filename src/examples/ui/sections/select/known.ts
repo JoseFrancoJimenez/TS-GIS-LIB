@@ -1,5 +1,6 @@
 import '../../shared/demo.css';
 import './known.css';
+import { seeFiles } from '../../shared';
 import { HEADING_ICONS, KNOWN_ITEMS } from './select.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -21,6 +22,8 @@ class SelectKnownExample extends WebComponent<SelectKnownExampleElements> {
         'ui-example',
         'select-known-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/select/known.ts';
 
     /** `value` is the picked item and has to be one of the items. */
     afterRender(): void {
@@ -46,6 +49,7 @@ class SelectKnownExample extends WebComponent<SelectKnownExampleElements> {
         const { tagName: select } = Select;
 
         return `
+            ${seeFiles(SelectKnownExample.examplePath)}
             <div class="demo">
                 <${select} label="Layer" placeholder="Choose a layer" data-elem="select"></${select}>
                 <small data-elem="note">The page set Rivers: nothing was dispatched.</small>

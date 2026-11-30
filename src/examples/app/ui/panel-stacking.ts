@@ -44,27 +44,27 @@ const stackPanels = (
 
     /** Stacks a panel by whether it is open, now and when it is pressed. */
     const track = (panel: HTMLElement, isOpen: () => boolean): void => {
+        const onPointerDown = (): void => {
+            if (isOpen()) update(panel, true);
+        };
+
         update(panel, isOpen());
-        panel.addEventListener(
-            'pointerdown',
-            () => {
-                if (isOpen()) update(panel, true);
-            },
-            { capture: true }
-        );
+        panel.addEventListener('pointerdown', onPointerDown, { capture: true });
     };
 
     for (const toolbox of toolboxes) {
         const { panel } = toolbox.elems;
+        const onToolChange = (): void => update(panel, toolbox.active !== null);
+
         track(panel, () => toolbox.active !== null);
-        toolbox.addEventListener('toolchange', () =>
-            update(panel, toolbox.active !== null)
-        );
+        toolbox.addEventListener('toolchange', onToolChange);
     }
 
     for (const panel of panels) {
+        const onOpenChange = (): void => update(panel, panel.open);
+
         track(panel, () => panel.open);
-        panel.addEventListener('openchange', () => update(panel, panel.open));
+        panel.addEventListener('openchange', onOpenChange);
     }
 };
 

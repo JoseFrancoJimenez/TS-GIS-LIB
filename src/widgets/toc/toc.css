@@ -35,6 +35,14 @@ toc-component:not(:defined) {
         min-width: 0;
     }
 
+    /* What kind of layer it is, before its switch. */
+    .toc__icon {
+        flex: none;
+        width: 1.25em;
+        color: color-mix(in srgb, currentcolor 70%, transparent);
+        text-align: center;
+    }
+
     .toc__switch {
         flex: 1 1 auto;
         min-width: 0;

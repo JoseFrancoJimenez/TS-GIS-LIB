@@ -61,6 +61,8 @@ class EventLogExample extends WebComponent<EventLogExampleElements> {
         'event-log-example',
     ];
     static readonly title: string = 'Events';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/event-log/event-log.ts';
 
     /** Listens to the events of the other examples. */
     afterRender(): void {

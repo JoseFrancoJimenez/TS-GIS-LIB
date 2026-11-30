@@ -1,6 +1,7 @@
 import '../../shared/demo.css';
 import '../../shared/layout.css';
 import './toc.css';
+import { seeFiles } from '../../shared';
 import { LAYERS } from './toc.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -31,6 +32,8 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
         'ui-example',
         'toc-grouped-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toc/grouped.ts';
 
     #roadsFailed = false;
 
@@ -51,6 +54,7 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
         const { tagName: button } = Button;
 
         return `
+            ${seeFiles(TocGroupedExample.examplePath)}
             <div class="demo toc-demo">
                 <${toc} data-elem="toc"></${toc}>
 

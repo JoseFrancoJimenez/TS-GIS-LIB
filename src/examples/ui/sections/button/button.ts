@@ -14,6 +14,8 @@ class ButtonExample extends WebComponent {
     static readonly rootClass: RootClasses = ['ui-example', 'button-example'];
     static readonly title: string = 'Button';
     static readonly sourcePath: string = 'src/ui/buttons/base/button.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/button/button.ts';
     static readonly description: string =
         'Each button is in its own box. First the ways to fill a button (text, icon, or both), then two disabled buttons.';
 

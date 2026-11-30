@@ -1,4 +1,5 @@
 import '../../shared/map-demo.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
@@ -10,11 +11,14 @@ class LoadingIndicatorIconEndExample extends WebComponent {
         'ui-example',
         'loading-indicator-icon-end-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/icon-end.ts';
 
     html(): string {
         const { tagName: indicator } = LoadingIndicator;
 
         return `
+            ${seeFiles(LoadingIndicatorIconEndExample.examplePath)}
             <div class="map-demo">
                 <!-- At the end of the label: side by side too, with the icon
                      after the text. \`start\` and \`end\` follow the direction

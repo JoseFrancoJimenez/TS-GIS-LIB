@@ -1,6 +1,6 @@
 import '../../shared/shell.css';
 import './map-tools.css';
-import { actionTool, panelTool, pressActiveTool } from '../../shared';
+import { actionTool, panelTool, pressActiveTool, seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
@@ -45,6 +45,8 @@ class ToolboxMapToolsExample extends WebComponent<ToolboxMapToolsExampleElements
         'ui-example',
         'toolbox-map-tools-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toolbox/map-tools.ts';
 
     #clicks = 0;
 
@@ -59,6 +61,7 @@ class ToolboxMapToolsExample extends WebComponent<ToolboxMapToolsExampleElements
         const { tagName: toolbox } = Toolbox;
 
         return `
+            ${seeFiles(ToolboxMapToolsExample.examplePath)}
             <!-- The box the page resizes; the shell fills it. -->
             <div class="resizable">
                 <${shell} class="shell">

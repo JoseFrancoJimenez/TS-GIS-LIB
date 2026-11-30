@@ -14,8 +14,9 @@ class TocExample extends WebComponent {
     static readonly rootClass: RootClasses = ['ui-example', 'toc-example'];
     static readonly title: string = 'Table of contents';
     static readonly sourcePath: string = 'src/widgets/toc/toc.ts';
+    static readonly examplePath: string = 'src/examples/ui/sections/toc/toc.ts';
     static readonly description: string =
-        'A list of layers that the user turns on and off and reorders, in groups if there are any. It knows nothing about the map: it tells the page what the user does, and the page does the rest (the lines under the list show what it heard). Each row has, at the end, a handle and two buttons. An item only moves inside its group, never into another one or out of its own: drag the handle with the pointer to put it before or after its siblings (a line shows where; a group moves with what it holds; Escape cancels). The two buttons, up and down, do the same one place at a time, and they are what the keyboard uses. The line under the list also shows the order of the layers, from the top, which is what a map needs to stack them. The buttons under the list are the page: it disables a layer (as if it had failed to load), turns another one on and off by itself, which dispatches nothing, and reads the list as it is now.';
+        'A list of layers that the user turns on and off and reorders, in groups if there are any. It knows nothing about the map: it tells the page what the user does, and the page does the rest (the lines under the list show what it heard). Each row has, at the end, a handle and two buttons. An item only moves inside its group, never into another one or out of its own: drag the handle with the pointer to put it before or after its siblings (a line shows where; a group moves with what it holds; Escape cancels). The two buttons, up and down, do the same one place at a time, and they are what the keyboard uses. The line under the list also shows the order of the layers, from the top, which is what a map needs to stack them. The buttons under the list are the page: it disables a layer (as if it had failed to load), turns another one on and off by itself, which dispatches nothing, and reads the list as it is now. A layer can have an icon, before its switch, that says what kind of layer it is: every layer of both lists has one.';
 
     html(): string {
         const { tagName: grouped } = TocGroupedExample;
@@ -24,7 +25,7 @@ class TocExample extends WebComponent {
         return `
             <div class="pair">
                 <div>
-                    <small>Groups, a layer that is off and a group that starts closed.</small>
+                    <small>Icons, groups, a layer that is off, a group closed.</small>
                     <${grouped}></${grouped}>
                 </div>
 

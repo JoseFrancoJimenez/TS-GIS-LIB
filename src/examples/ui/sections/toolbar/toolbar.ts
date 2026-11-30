@@ -17,6 +17,8 @@ class ToolbarExample extends WebComponent {
     static readonly rootClass: RootClasses = ['ui-example', 'toolbar-example'];
     static readonly title: string = 'Toolbar';
     static readonly sourcePath: string = 'src/ui/toolbar/toolbar.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toolbar/toolbar.ts';
     static readonly description: string =
         'A toolbar is only a bar of buttons: it holds no panel. On the left all of them are vertical, on the right all of them are horizontal. In both, the top left one shows what a page does with a toolbar: for each tool it makes a panel of its own, opens it with the button, and closes the others when one opens (the Toolbox below does that with a single panel). Tab enters a toolbar once; arrow keys, Home and End move inside it, and the top right one has a disabled button, which is skipped.';
 

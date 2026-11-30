@@ -1,6 +1,6 @@
-import { appConfig } from '../config/config';
+import { appConfig } from '../config';
 import { AppState } from '../state';
-import type { State } from '../state';
+import type { LayerParams, State } from '../state';
 import type { LayerLoadError, LibMap } from '@/components/mapping';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
@@ -19,42 +19,62 @@ import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
  * - A layer that the map cannot load is disabled, so that the user is not
  *   offered to turn it on or off; it is enabled when it loads.
  *
- * The layers have to be in the state (`initializeLayers()`) already.
+ * It is a `Toc` that the page connects to the map and to the state with
+ * `connect()`, once, as it makes it. The layers have to be in the state
+ * (`initializeLayers()`) already.
  */
-const createLayersToc = (map: LibMap, state: State = AppState): Toc => {
-    const toc = new Toc();
-    toc.items = appConfig.groups.map((group): TocItem => ({
-        id: group.id,
-        label: group.label,
-        children: group.layers.map((layer) => ({
-            id: layer.id,
-            label: layer.label,
-            visible: state.getLayer(layer.id).visible,
-        })),
-    }));
+class LayersToc extends Toc {
+    static readonly tagName: string = 'layers-toc';
 
-    toc.addEventListener('visiblechange', (event) => {
+    #state: State = AppState;
+
+    /** Shows the layers of the state and follows what the state and the map say. */
+    connect(map: LibMap, state: State = AppState): void {
+        this.#state = state;
+        this.items = this.#layerItems();
+
+        this.addEventListener('visiblechange', this.#onVisibleChange);
+        this.addEventListener('orderchange', this.#onOrderChange);
+        state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        map.on('layerLoadErrorsChanged', this.#onLayerLoadErrorsChanged);
+    }
+
+    /** The groups and the layers of the config, with each layer on as the state says. */
+    #layerItems(): TocItem[] {
+        return appConfig.groups.map((group): TocItem => ({
+            id: group.id,
+            label: group.label,
+            children: group.layers.map((layer) => ({
+                id: layer.id,
+                label: layer.label,
+                visible: this.#state.getLayer(layer.id).visible,
+            })),
+        }));
+    }
+
+    #onVisibleChange = (event: Event): void => {
         const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
             .detail;
-        state.updateLayerVisibility({ layerId: id, visible });
-    });
-    toc.addEventListener('orderchange', () =>
-        state.updateLayerOrder({ order: toc.order })
-    );
+        this.#state.updateLayerVisibility({ layerId: id, visible });
+    };
 
-    state.on('layerVisibilityChanged', ({ layerId, visible }) =>
-        toc.setVisible(layerId, visible)
-    );
+    #onOrderChange = (): void => {
+        this.#state.updateLayerOrder({ order: this.order });
+    };
 
-    map.on('layerLoadErrorsChanged', (payload) => {
+    #onLayerVisibilityChanged = ({ layerId, visible }: LayerParams): void => {
+        this.setVisible(layerId, visible);
+    };
+
+    #onLayerLoadErrorsChanged = (payload: object): void => {
         const { errors } = payload as { errors: LayerLoadError[] };
         const failed = new Set(errors.map((error) => error.layerId));
-        for (const id of state.getLayerOrder()) {
-            toc.setDisabled(id, failed.has(id));
+        for (const id of this.#state.getLayerOrder()) {
+            this.setDisabled(id, failed.has(id));
         }
-    });
+    };
+}
 
-    return toc;
-};
+customElements.define(LayersToc.tagName, LayersToc);
 
-export { createLayersToc };
+export { LayersToc };

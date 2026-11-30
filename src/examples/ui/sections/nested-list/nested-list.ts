@@ -17,6 +17,8 @@ class NestedListExample extends WebComponent {
     ];
     static readonly title: string = 'Nested list';
     static readonly sourcePath: string = 'src/ui/nestedList/nested-list.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/nested-list/nested-list.ts';
     static readonly description: string =
         'A list of items, some of which are groups that hold other items and open and close. The list knows nothing about what the items are: the page says what goes after each label. In the first one the page draws the kind of layer after each leaf and the number of items next to each group, and it starts with the first group expanded. Tab reaches the button of a group, Enter or Space press it. The list tells the page when the user opens or closes a group, but not when the page does it. The page can also reorder it, with move: the buttons under the list move Metro and Rivers, and put everything back. The second one has no groups: it is a plain list, and its leaves have no label, because the page draws the whole row.';
 

@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import { seeFiles } from '../../shared';
 import { FLIPPING_ITEMS } from './select.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -18,6 +19,8 @@ class SelectFlippingExample extends WebComponent<SelectFlippingExampleElements> 
         'ui-example',
         'select-flipping-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/select/flipping.ts';
 
     afterRender(): void {
         this.elems.select.items = FLIPPING_ITEMS;
@@ -27,6 +30,7 @@ class SelectFlippingExample extends WebComponent<SelectFlippingExampleElements> 
         const { tagName: select } = Select;
 
         return `
+            ${seeFiles(SelectFlippingExample.examplePath)}
             <div class="demo">
                 <!-- \`flip\` is off by default: the list is under the field,
                      whatever room there is. On (the \`flip\` attribute or

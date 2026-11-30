@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import { seeFiles } from '../../shared';
 import { findLayers } from './find-layers';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -19,6 +20,8 @@ class TypeaheadFlippingExample extends WebComponent<TypeaheadFlippingExampleElem
         'ui-example',
         'typeahead-flipping-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/typeahead/flipping.ts';
 
     afterRender(): void {
         this.elems.typeahead.source = findLayers;
@@ -28,6 +31,7 @@ class TypeaheadFlippingExample extends WebComponent<TypeaheadFlippingExampleElem
         const { tagName: typeahead } = Typeahead;
 
         return `
+            ${seeFiles(TypeaheadFlippingExample.examplePath)}
             <div class="demo">
                 <!-- \`flip\` is off by default: the list is under the field,
                      whatever room there is. On (the \`flip\` attribute or

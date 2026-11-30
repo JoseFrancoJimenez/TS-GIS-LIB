@@ -5,7 +5,7 @@ import type { Switch } from '@/ui/switch';
 import type { LibMap } from '@/components/mapping/map.types';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
-import { createLayersToc } from '../../examples/app/ui/layers-toc';
+import { LayersToc } from '../../examples/app/ui/layers-toc';
 import type { Toc } from '@/widgets/toc';
 
 /** A map that only keeps the handlers of its events, to call them. */
@@ -23,6 +23,13 @@ const fakeMap = (): {
     return { map, emit: (event, payload) => handlers.get(event)?.(payload) };
 };
 
+/** A toc connected to the map and the state, as the app makes it. */
+const connected = (map: LibMap, state: State): LayersToc => {
+    const toc = new LayersToc();
+    toc.connect(map, state);
+    return toc;
+};
+
 const create = (
     state: State = freshState()
 ): {
@@ -31,7 +38,7 @@ const create = (
     emit: (event: string, payload: object) => void;
 } => {
     const { map, emit } = fakeMap();
-    const toc = createLayersToc(map, state);
+    const toc = connected(map, state);
     document.body.append(toc);
     return { toc, state, emit };
 };
@@ -136,7 +143,7 @@ describe('the table of contents of the app', () => {
         it('throws when the layers are not in the state', () => {
             const { map } = fakeMap();
 
-            expect(() => createLayersToc(map, new State())).toThrow(
+            expect(() => connected(map, new State())).toThrow(
                 /not in the state/
             );
         });
@@ -343,7 +350,7 @@ describe('the table of contents of the app', () => {
 
         it('listens to the map for it', () => {
             const { map } = fakeMap();
-            createLayersToc(map, freshState());
+            connected(map, freshState());
 
             expect(map.on).toHaveBeenCalledWith(
                 'layerLoadErrorsChanged',

@@ -132,6 +132,36 @@ describe('Toc', () => {
             expect(li(toc, 'boundaries').textContent).toContain('Boundaries');
         });
 
+        it('draws the icon of a layer before its switch, hidden from assistive technology', () => {
+            const toc = create([
+                { id: 'roads', label: 'Roads', icon: 'fa-solid fa-road' },
+            ]);
+
+            const row = li(toc, 'roads').querySelector<HTMLElement>(
+                '.toc__row'
+            );
+            const icon = row?.firstElementChild as HTMLElement;
+
+            expect(icon.localName).toBe('i');
+            expect(icon.classList.contains('fa-road')).toBe(true);
+            expect(icon.classList.contains('toc__icon')).toBe(true);
+            expect(icon.getAttribute('aria-hidden')).toBe('true');
+            expect(icon.nextElementSibling).toBe(switchOf(toc, 'roads'));
+        });
+
+        it('draws no icon for a layer that has none, nor for a group', () => {
+            const toc = create([
+                { id: 'water', label: 'Water' },
+                {
+                    id: 'transport',
+                    label: 'Transport',
+                    children: [{ id: 'roads', label: 'Roads' }],
+                },
+            ]);
+
+            expect(toc.querySelector('.toc__icon')).toBeNull();
+        });
+
         it('shows a group as a button with its label, and no switch', () => {
             const toc = create();
 
@@ -343,6 +373,24 @@ describe('Toc', () => {
                     ],
                 },
                 { id: 'water', label: 'Water', visible: true, disabled: true },
+            ]);
+        });
+
+        it('keeps the icon of a layer, and says nothing of one that has none', () => {
+            const toc = create([
+                { id: 'roads', label: 'Roads', icon: 'fa-solid fa-road' },
+                { id: 'water', label: 'Water' },
+            ]);
+
+            expect(toc.items).toEqual([
+                {
+                    id: 'roads',
+                    label: 'Roads',
+                    visible: true,
+                    disabled: false,
+                    icon: 'fa-solid fa-road',
+                },
+                { id: 'water', label: 'Water', visible: true, disabled: false },
             ]);
         });
 

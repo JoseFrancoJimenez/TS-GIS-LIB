@@ -1,5 +1,6 @@
 import '../../shared/demo.css';
 import '../../shared/layout.css';
+import { seeFiles } from '../../shared';
 import { ITEMS, KINDS } from './nested-list.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -32,6 +33,8 @@ class NestedListGroupedExample extends WebComponent<NestedListGroupedExampleElem
         'ui-example',
         'nested-list-grouped-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/nested-list/grouped.ts';
 
     afterRender(): void {
         const { list, expandAll, collapseAll } = this.elems;
@@ -57,6 +60,7 @@ class NestedListGroupedExample extends WebComponent<NestedListGroupedExampleElem
         const { tagName: button } = Button;
 
         return `
+            ${seeFiles(NestedListGroupedExample.examplePath)}
             <div class="demo">
                 <${list} data-elem="list"></${list}>
 

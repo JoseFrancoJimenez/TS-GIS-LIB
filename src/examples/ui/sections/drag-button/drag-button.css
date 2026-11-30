@@ -1,4 +1,5 @@
-.drag-button-example {
+.drag-button-enabled-example,
+.drag-button-disabled-example {
     /* The container a card is dragged inside. */
     .drag-area {
         width: 16rem;

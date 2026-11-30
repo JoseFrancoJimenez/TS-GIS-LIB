@@ -1,6 +1,7 @@
 import '../../shared/layout.css';
 import '../../shared/map-demo.css';
 import './problems.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -24,6 +25,8 @@ class PillProblemsExample extends WebComponent<PillProblemsExampleElements> {
         'ui-example',
         'pill-problems-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/pill/problems.ts';
 
     /** The buttons add a problem, and clear them. */
     afterRender(): void {
@@ -38,6 +41,7 @@ class PillProblemsExample extends WebComponent<PillProblemsExampleElements> {
         const { tagName: pill } = Pill;
 
         return `
+            ${seeFiles(PillProblemsExample.examplePath)}
             <div class="map-demo">
                 <!-- A list of problems, with nothing to show yet: the page
                      hides the whole pill with \`hidden\`. In a map, a pill

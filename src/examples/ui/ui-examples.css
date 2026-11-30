@@ -12,13 +12,34 @@ section {
     margin-block: 2rem;
 }
 
-/* The path of the component a section shows, in the title. */
-h2 .source-path {
-    margin-left: 0.75rem;
+/* Where to see an example, under the title of a section or at the top of a
+   block: "see:", then a line for the file of the example and, in a section, one
+   for the file of the component it shows. It does not widen what it is in: it
+   takes the width of its container and breaks inside it (`width: 0` with
+   `min-width: 100%` keeps it out of the container's own width). */
+.source-path {
+    display: block;
+    width: 0;
+    min-width: 100%;
+    margin-block: 0.25rem;
     font:
         400 0.75rem ui-monospace,
         monospace;
     color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+/* A path breaks at the edge of its container, not before it, so blocks side by
+   side have as many lines as their paths are long, and no more. */
+.source-path > span {
+    display: block;
+    word-break: break-all;
+}
+
+/* Blocks side by side in a row are narrow, so a path takes one line or two:
+   it keeps two, and their boxes line up. */
+.row-start > .ui-example .source-path > span {
+    min-height: 2lh;
 }
 
 /* Each example is a web component. It is a block, as the container it takes

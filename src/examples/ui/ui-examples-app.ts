@@ -1,5 +1,6 @@
 import './ui-examples.css';
 import { SECTIONS } from './sections';
+import { seeFiles } from './shared';
 import { GISApplication } from '@/components';
 import '@/ui/buttons';
 import '@/ui/switch';
@@ -16,12 +17,15 @@ import '@/ui/switch';
 class UIExamplesApp extends GISApplication {
     static readonly tagName: string = 'ui-examples-app';
 
-    /** A block for each example: its title, what it says and its tag. */
+    /**
+     * A block for each example: its title, where to see it (the file of the
+     * example and the file of the component), what it says and its tag.
+     */
     html(): string {
         const sections = SECTIONS.map(
-            ({ tagName, title, sourcePath, description }) => `
+            ({ tagName, title, examplePath, sourcePath, description }) => `
                 <section>
-                    <h2>${title}${sourcePath ? ` <small class="source-path">see: ${sourcePath}</small>` : ''}</h2>
+                    <h2>${title}${seeFiles(examplePath, sourcePath)}</h2>
                     ${description ? `<p>${description}</p>` : ''}
                     <${tagName}></${tagName}>
                 </section>`

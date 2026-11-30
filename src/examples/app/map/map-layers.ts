@@ -1,6 +1,6 @@
 import type BaseLayer from 'ol/layer/Base.js';
 import { createLayer } from './layer-factory';
-import type { State } from '../state';
+import type { LayerOrderParams, LayerParams, State } from '../state';
 import type { LibMap } from '@/components/mapping';
 
 /**
@@ -30,11 +30,17 @@ const connectMapLayers = (map: LibMap, state: State): void => {
         );
     };
 
+    const onLayerOrderChanged = ({ order }: LayerOrderParams): void =>
+        stack(order);
+
+    const onLayerVisibilityChanged = ({
+        layerId,
+        visible,
+    }: LayerParams): void => layers.get(layerId)?.setVisible(visible);
+
     stack(state.getLayerOrder());
-    state.on('layerOrderChanged', ({ order }) => stack(order));
-    state.on('layerVisibilityChanged', ({ layerId, visible }) =>
-        layers.get(layerId)?.setVisible(visible)
-    );
+    state.on('layerOrderChanged', onLayerOrderChanged);
+    state.on('layerVisibilityChanged', onLayerVisibilityChanged);
 };
 
 export { connectMapLayers };

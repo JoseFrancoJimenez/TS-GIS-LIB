@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import { seeFiles } from '../../shared';
 import { PLACES } from './typeahead.constants';
 import type { Place } from './typeahead.types';
 import { WebComponent } from '@/components';
@@ -42,6 +43,8 @@ class TypeaheadPlacesExample extends WebComponent<TypeaheadPlacesExampleElements
         'ui-example',
         'typeahead-places-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/typeahead/places.ts';
 
     #requests = 0;
     #cancelled = 0;
@@ -63,6 +66,7 @@ class TypeaheadPlacesExample extends WebComponent<TypeaheadPlacesExampleElements
         const { tagName: typeahead } = Typeahead;
 
         return `
+            ${seeFiles(TypeaheadPlacesExample.examplePath)}
             <div class="demo">
                 <!-- Data that takes time: objects. \`itemLabel\` is what the
                      field shows for the item that was picked, and

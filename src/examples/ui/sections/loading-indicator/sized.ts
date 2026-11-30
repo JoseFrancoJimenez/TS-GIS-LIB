@@ -1,5 +1,6 @@
 import '../../shared/map-demo.css';
 import './sized.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
@@ -11,11 +12,14 @@ class LoadingIndicatorSizedExample extends WebComponent {
         'ui-example',
         'loading-indicator-sized-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/sized.ts';
 
     html(): string {
         const { tagName: indicator } = LoadingIndicator;
 
         return `
+            ${seeFiles(LoadingIndicatorSizedExample.examplePath)}
             <div class="map-demo">
                 <!-- Another label, another icon and a bigger card: \`label\`
                      is what it says and \`--loading-indicator-size\` how big

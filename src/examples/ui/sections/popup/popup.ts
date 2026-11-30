@@ -21,6 +21,8 @@ class PopupExample extends WebComponent<PopupExampleElements> {
     static readonly rootClass: RootClasses = ['ui-example', 'popup-example'];
     static readonly title: string = 'Popup';
     static readonly sourcePath: string = 'src/ui/popup/popup.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/popup/popup.ts';
     static readonly description: string =
         'Click the box to open the popup next to the pointer. Near an edge it goes to the other side of the pointer and stays inside the box. Drag it by the handle in its header, also inside the box; the next click puts it back next to the pointer.';
 
@@ -59,11 +61,6 @@ class PopupExample extends WebComponent<PopupExampleElements> {
     /** Opens the popup at the point that was clicked. */
     #onAreaClick = (event: MouseEvent): void => {
         const { popup, body } = this.elems;
-
-        // A click inside the popup is not a new point.
-        if (event.target instanceof Node && popup.contains(event.target)) {
-            return;
-        }
 
         body.textContent = `x: ${event.clientX}, y: ${event.clientY}`;
         popup.showAt(event.clientX, event.clientY);

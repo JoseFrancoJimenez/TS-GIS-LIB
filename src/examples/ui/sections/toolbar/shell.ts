@@ -1,5 +1,6 @@
 import '../../shared/shell.css';
 import './shell.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -38,6 +39,8 @@ class ToolbarShellExample extends WebComponent<ToolbarShellExampleElements> {
         'ui-example',
         'toolbar-shell-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/toolbar/shell.ts';
 
     /** The orientation of the toolbars: `vertical` (default) or `horizontal`. */
     get orientation(): ToolbarOrientation {
@@ -73,6 +76,7 @@ class ToolbarShellExample extends WebComponent<ToolbarShellExampleElements> {
         const horizontal = orientation === 'horizontal' ? ' horizontal' : '';
 
         return `
+            ${seeFiles(ToolbarShellExample.examplePath)}
             <${shell} class="shell${horizontal}" data-elem="shell">
                 <!-- Top left. Each one also opens a panel. -->
                 <${toolbar} slot="topLeft" label="Panels" orientation="${orientation}">

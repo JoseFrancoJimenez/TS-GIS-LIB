@@ -81,6 +81,56 @@ describe('Popup', () => {
         expect([...content.children]).toEqual([replacement]);
     });
 
+    describe('clicks', () => {
+        it('keeps a click inside the popup from reaching what it is in', () => {
+            const box = document.createElement('div');
+            const onBoxClick = vi.fn();
+            box.addEventListener('click', onBoxClick);
+            const popup = new Popup();
+            const inside = document.createElement('button');
+            popup.append(inside);
+            box.append(popup);
+            document.body.append(box);
+
+            inside.click();
+            popup.click();
+
+            expect(onBoxClick).not.toHaveBeenCalled();
+        });
+
+        it('still lets a click on the box itself through, and the popup hear its own', () => {
+            const box = document.createElement('div');
+            const onBoxClick = vi.fn();
+            box.addEventListener('click', onBoxClick);
+            const popup = new Popup();
+            const inside = document.createElement('button');
+            const onInsideClick = vi.fn();
+            inside.addEventListener('click', onInsideClick);
+            popup.append(inside);
+            box.append(popup);
+            document.body.append(box);
+
+            box.click();
+            inside.click();
+
+            expect(onBoxClick).toHaveBeenCalledTimes(1);
+            expect(onInsideClick).toHaveBeenCalledTimes(1);
+        });
+
+        it('lets the other events bubble', () => {
+            const box = document.createElement('div');
+            const onPointerDown = vi.fn();
+            box.addEventListener('pointerdown', onPointerDown);
+            const popup = new Popup();
+            box.append(popup);
+            document.body.append(box);
+
+            popup.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+            expect(onPointerDown).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('open state', () => {
         it('opens and closes the panel with the popup', () => {
             const popup = create();

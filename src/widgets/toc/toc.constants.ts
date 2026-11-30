@@ -4,6 +4,7 @@ const CSS_CLASSES = {
     root: 'toc-component',
     list: 'toc__list',
     row: 'toc__row',
+    icon: 'toc__icon',
     switch: 'toc__switch',
     controls: 'toc__controls',
     handle: 'toc__handle',

@@ -1,4 +1,5 @@
 import '../../shared/map-demo.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
@@ -10,11 +11,14 @@ class LoadingIndicatorIconStartExample extends WebComponent {
         'ui-example',
         'loading-indicator-icon-start-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/icon-start.ts';
 
     html(): string {
         const { tagName: indicator } = LoadingIndicator;
 
         return `
+            ${seeFiles(LoadingIndicatorIconStartExample.examplePath)}
             <div class="map-demo">
                 <!-- At the start of the label: side by side, and the card is
                      as big as what it holds, not a square. -->

@@ -28,6 +28,8 @@ class LoadingIndicatorExample extends WebComponent<LoadingIndicatorExampleElemen
     static readonly title: string = 'Loading indicator';
     static readonly sourcePath: string =
         'src/ui/loadingIndicator/loading-indicator.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/loading-indicator/loading-indicator.ts';
     static readonly description: string =
         'A card with an icon and a label that fades in while something loads. Each one has its own icon; the first three have it above or below the label, and the last two beside it. The switch sets `loading` on all of them. The indicator does not place itself: the page centers each one in its box, which stands in for the map. Drag the corner of a box to resize it.';
 

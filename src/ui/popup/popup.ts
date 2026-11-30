@@ -63,6 +63,10 @@ const fitInside = (
  *   it back where it says, forgetting where it was dragged to.
  * - Every change of state dispatches a bubbling `openchange` event from the
  *   popup, with `{ open }` as detail.
+ * - A click inside the popup stays in it: it does not bubble to what the popup
+ *   is in. A page that opens the popup from a click on that element (a box, a
+ *   map) does not take a click on the popup for a new point, and does not have
+ *   to check it. (Other events, such as `pointerdown`, do bubble.)
  *
  * CSS variables on the host: `--popup-min-width`, `--popup-max-width` and
  * `--popup-z-index`. The panel variables (`--panel-width`,
@@ -198,6 +202,7 @@ class Popup extends WebComponent<PopupElements> {
             PopupConstants.OPEN_CHANGE_EVENT,
             this.#onPanelOpenChange
         );
+        this.addEventListener('click', this.#onClick);
 
         this.#syncPanel();
         // Each child goes to the slot it asks for, as the base component does.
@@ -252,6 +257,11 @@ class Popup extends WebComponent<PopupElements> {
     #onPanelOpenChange = (event: Event): void => {
         event.stopPropagation();
         this.open = (event as CustomEvent<PopupOpenChangeDetail>).detail.open;
+    };
+
+    /** A click on the popup is not a click on what the popup is in. */
+    #onClick = (event: Event): void => {
+        event.stopPropagation();
     };
 }
 

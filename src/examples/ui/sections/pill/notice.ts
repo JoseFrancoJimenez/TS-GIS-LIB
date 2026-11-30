@@ -1,5 +1,6 @@
 import '../../shared/map-demo.css';
 import './notice.css';
+import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { Pill } from '@/ui/pill';
@@ -14,11 +15,14 @@ class PillNoticeExample extends WebComponent {
         'ui-example',
         'pill-notice-example',
     ];
+    static readonly examplePath: string =
+        'src/examples/ui/sections/pill/notice.ts';
 
     html(): string {
         const { tagName: pill } = Pill;
 
         return `
+            ${seeFiles(PillNoticeExample.examplePath)}
             <div class="map-demo map-demo-centered">
                 <!-- A notice. \`expanded\` is the state: without it the pill
                      starts collapsed. \`text\` is what the pill says; the two

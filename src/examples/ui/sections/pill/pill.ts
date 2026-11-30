@@ -14,6 +14,8 @@ class PillExample extends WebComponent {
     static readonly rootClass: RootClasses = ['ui-example', 'pill-example'];
     static readonly title: string = 'Pill';
     static readonly sourcePath: string = 'src/ui/pill/pill.ts';
+    static readonly examplePath: string =
+        'src/examples/ui/sections/pill/pill.ts';
     static readonly description: string =
         'A box that collapses into a small round button and expands back: the × collapses it, the pill expands it. The first one is a notice that starts expanded. The second starts hidden: the page shows it and reopens it when a problem is added, because that rule is the page’s, not the pill’s. The list has a maximum height: past it, it scrolls. Drag the corner of a box to resize it.';
 
