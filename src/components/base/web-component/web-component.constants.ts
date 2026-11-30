@@ -5,6 +5,8 @@ const WARNINGS = {
         const target = slot ? `slot "${slot}"` : 'default slot';
         return `<${tag}> has no ${target}: ${child} was removed.`;
     },
+    unknownProperty: (tag: string, name: string): string =>
+        `<${tag}> has no property "${name}": it was not set.`,
 } as const;
 
 /**

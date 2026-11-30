@@ -26,9 +26,7 @@ const createMapButton = (
     map: LibMap,
     { title, icon, run }: MapTool
 ): Button => {
-    const button = new Button();
-    button.title = title;
-    button.icon = icon;
+    const button = new Button().configure({ title, icon });
     button.addEventListener('click', () => run(map));
     return button;
 };

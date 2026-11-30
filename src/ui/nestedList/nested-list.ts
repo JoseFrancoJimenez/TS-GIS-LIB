@@ -282,10 +282,11 @@ class NestedList extends WebComponent<NestedListElements> {
      * draws). `aria-expanded` is set when the group is shown.
      */
     #buildDisclosure(group: NestedListGroup, childrenId: string): Button {
-        const button = new Button();
-        button.className = css.disclosure;
-        button.icon = css.twisty;
-        button.text = group.label;
+        const button = new Button().configure({
+            className: css.disclosure,
+            icon: css.twisty,
+            text: group.label,
+        });
         button.setAttribute('aria-controls', childrenId);
         button.addEventListener('click', () => this.#onToggle(group.id));
         return button;

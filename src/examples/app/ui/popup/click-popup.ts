@@ -15,16 +15,18 @@ interface ClickPopup {
  * scrolls.
  */
 const createClickPopup = (shell: MapUIShell): ClickPopup => {
-    const popup = new Popup();
-    popup.label = 'Clicked point';
-    // The map is smaller than the window: stay inside it, not the window.
-    popup.boundary = shell;
+    const popup = new Popup().configure({
+        label: 'Clicked point',
+        // The map is smaller than the window: stay inside it, not the window.
+        boundary: shell,
+    });
 
     // The handle in the header: it moves the popup that holds it.
-    const handle = new DragButton();
-    handle.icon = 'fa-solid fa-grip-vertical';
-    handle.title = 'Move';
-    handle.target = 'popup-component';
+    const handle = new DragButton().configure({
+        icon: 'fa-solid fa-grip-vertical',
+        title: 'Move',
+        target: 'popup-component',
+    });
     popup.addContent(handle, 'actions');
 
     const body = document.createElement('div');

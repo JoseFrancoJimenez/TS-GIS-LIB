@@ -128,6 +128,34 @@ class WebComponent<
     }
 
     /**
+     * Sets several properties at once, in the order of the object, and returns
+     * the component: `button.configure({ icon, title })` instead of a line for
+     * each. They are the same assignments as `button.icon = icon`, so they work
+     * before the component is in the page, a setter runs, and a property that
+     * cannot be set (a read-only one) throws. A value that is `undefined` is
+     * skipped, so an option that is not there leaves the property as it is;
+     * `null` is a value, and is set. The types do not let a name that is not a
+     * property through; one that gets through anyway (plain JavaScript) is not
+     * set, with a warning in development.
+     *
+     * Order matters when one property depends on another: set the `items` of a
+     * select before its `value`, the `itemLabel` of a typeahead before its
+     * `value`.
+     */
+    configure(props: ComponentProps<this>): this {
+        for (const [name, value] of Object.entries(props)) {
+            if (value === undefined) continue;
+
+            if (name in this) {
+                Object.assign(this, { [name]: value });
+            } else if (import.meta.env.DEV) {
+                console.warn(WARNINGS.unknownProperty(this.localName, name));
+            }
+        }
+        return this;
+    }
+
+    /**
      * Runs `task` now if the component has rendered, or right after its first
      * render (after `afterRender()`) otherwise. Tasks run in call order.
      */
@@ -258,5 +286,37 @@ class WebComponent<
 
 type ElemsRecord = Record<string, HTMLElement>;
 
+/** `Then` if `X` and `Y` are the same type (`readonly` makes them differ). */
+type IfEquals<X, Y, Then, Else> =
+    (<G>() => G extends X ? 1 : 2) extends <G>() => G extends Y ? 1 : 2
+        ? Then
+        : Else;
+
+/** The properties of `T` that can be set: not the read-only ones. */
+type Writable<T> = Pick<
+    T,
+    {
+        [P in keyof T]-?: IfEquals<
+            { [Q in P]: T[P] },
+            { -readonly [Q in P]: T[P] },
+            P,
+            never
+        >;
+    }[keyof T]
+>;
+
+/**
+ * What `configure()` takes: the properties of the component that can be set,
+ * all optional, and the `title`, `hidden`, `id` and `className` of any element.
+ * What `WebComponent` itself has (`render()`, `elems`...) is left out first:
+ * `configure` is one of those, and looking at it would make the type refer to
+ * itself. It is not told apart from a method, so a method of the component
+ * would be accepted as a key.
+ */
+type ComponentProps<T extends WebComponent> = Partial<
+    Writable<Omit<T, keyof WebComponent>>
+> &
+    Partial<Pick<HTMLElement, 'title' | 'hidden' | 'id' | 'className'>>;
+
 export { WebComponent };
-export type { ElemsRecord, RootClasses };
+export type { ElemsRecord, RootClasses, ComponentProps };

@@ -48,10 +48,10 @@ const li = (toc: Toc, id: string): HTMLElement =>
 const switchOf = (toc: Toc, id: string): Switch =>
     li(toc, id).querySelector('switch-component') as Switch;
 
-/** The up and down buttons of an item. */
+/** The up and down buttons of an item (not the one that expands a group). */
 const buttonsOf = (toc: Toc, id: string): { up: Button; down: Button } => {
     const [up, down] = li(toc, id).querySelectorAll<Button>(
-        ':scope > .nested-list__extras button-component, :scope > .nested-list__header button-component'
+        ':scope > .nested-list__extras .toc__controls button-component, :scope > .nested-list__header .toc__controls button-component'
     );
     return { up, down };
 };
@@ -85,7 +85,7 @@ describe('the table of contents of the app', () => {
             const { toc } = create();
 
             expect(
-                li(toc, 'overlays').querySelector('button')?.textContent
+                li(toc, 'overlays').querySelector('button')?.textContent?.trim()
             ).toBe('Overlays');
             expect(switchOf(toc, 'air-temperature').text).toBe(
                 'Air temperature (forecast)'

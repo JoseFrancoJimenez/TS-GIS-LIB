@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Button } from '@/ui/buttons';
+import { Popup } from '@/ui/popup/popup';
+import { Select } from '@/ui/select/select';
+import { Switch } from '@/ui/switch/switch';
+import { Typeahead } from '@/ui/typeahead/typeahead';
+import { Toc } from '@/widgets/toc/toc';
+
+afterEach(() => {
+    document.body.replaceChildren();
+});
+
+describe('WebComponent.configure', () => {
+    it('sets several properties and returns the component', () => {
+        const button = new Button();
+
+        const returned = button.configure({
+            icon: 'fa-solid fa-house',
+            title: 'Home',
+            text: 'Go home',
+        });
+
+        expect(returned).toBe(button);
+        expect(button.icon).toBe('fa-solid fa-house');
+        expect(button.title).toBe('Home');
+        expect(button.text).toBe('Go home');
+    });
+
+    it('sets what every element has: id, class name and hidden', () => {
+        const button = new Button().configure({
+            id: 'home',
+            className: 'tool',
+            hidden: true,
+        });
+
+        expect(button.id).toBe('home');
+        expect(button.className).toBe('tool');
+        expect(button.hidden).toBe(true);
+    });
+
+    it('makes the same assignments as the properties: the setters run', () => {
+        const toggle = new Switch().configure({ checked: true, text: 'Layer' });
+        document.body.append(toggle);
+
+        expect(toggle.hasAttribute('checked')).toBe(true);
+        expect(toggle.elems.control.checked).toBe(true);
+        expect(toggle.elems.control.closest('label')?.textContent).toContain(
+            'Layer'
+        );
+    });
+
+    it('can be chained, and can be called again', () => {
+        const button = new Button()
+            .configure({ title: 'One' })
+            .configure({ icon: 'fa-solid fa-house' })
+            .configure({ title: 'Two' });
+
+        expect(button.title).toBe('Two');
+        expect(button.icon).toBe('fa-solid fa-house');
+    });
+
+    it('skips a value that is undefined, and sets null', () => {
+        const popup = new Popup();
+        const map = document.createElement('div');
+        popup.configure({ boundary: map });
+
+        popup.configure({ boundary: undefined, label: undefined });
+        expect(popup.boundary).toBe(map);
+        expect(popup.hasAttribute('label')).toBe(false);
+
+        popup.configure({ boundary: null });
+        expect(popup.boundary).toBeNull();
+    });
+
+    it('does not set a name that is not a property, and warns in development', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const button = new Button();
+
+        // @ts-expect-error the types reject it; this is what plain JavaScript does.
+        button.configure({ colour: 'red', title: 'Home' });
+
+        expect('colour' in button).toBe(false);
+        expect(button.title).toBe('Home');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('colour');
+        warn.mockRestore();
+    });
+
+    it('does nothing for no properties', () => {
+        const button = new Button();
+        button.title = 'Kept';
+
+        expect(button.configure({})).toBe(button);
+        expect(button.title).toBe('Kept');
+    });
+
+    describe('order', () => {
+        const rivers = { id: 'rivers', name: 'Rivers' };
+        const lakes = { id: 'lakes', name: 'Lakes' };
+
+        it('sets them in the order of the object: items before value keeps the value', () => {
+            const select = new Select<typeof rivers>().configure({
+                items: [rivers, lakes],
+                value: lakes,
+            });
+
+            expect(select.value).toBe(lakes);
+        });
+
+        it('sets them in the order of the object: value before items drops it', () => {
+            const select = new Select<typeof rivers>().configure({
+                value: lakes,
+                items: [rivers, lakes],
+            });
+
+            expect(select.value).toBeUndefined();
+        });
+
+        it('sets the label of a typeahead before its value, so the field shows it', () => {
+            const typeahead = new Typeahead<typeof rivers>().configure({
+                itemLabel: (place) => place.name,
+                value: rivers,
+            });
+            document.body.append(typeahead);
+
+            expect(typeahead.elems.input.value).toBe('Rivers');
+        });
+    });
+
+    describe('what cannot be set', () => {
+        it('throws for a read-only property, as an assignment does', () => {
+            const toc = new Toc();
+
+            // @ts-expect-error `order` has no setter.
+            expect(() => toc.configure({ order: [] })).toThrow(TypeError);
+        });
+
+        it('throws for what WebComponent itself has', () => {
+            const button = new Button();
+
+            // @ts-expect-error `rendered` is not a property to configure.
+            expect(() => button.configure({ rendered: true })).toThrow(
+                TypeError
+            );
+        });
+    });
+});
+
+/**
+ * What the types accept and reject. It never runs: `tsc` checks it, and an
+ * `@ts-expect-error` that does not find an error is an error itself.
+ */
+const typeChecks = (
+    button: Button,
+    select: Select<string>,
+    typeahead: Typeahead<string>
+): void => {
+    button.configure({
+        icon: 'fa-solid fa-house',
+        title: 'Home',
+        hidden: true,
+    });
+    select.configure({ items: ['a', 'b'], value: 'a', flip: true });
+
+    // The item is a string: no annotation needed.
+    select.configure({ renderItem: (item) => item.toUpperCase() });
+    typeahead.configure({
+        source: async (query) => [query],
+        itemLabel: (item) => item.toUpperCase(),
+    });
+
+    // @ts-expect-error not a property of a button.
+    button.configure({ colour: 'red' });
+    // @ts-expect-error the icon is text.
+    button.configure({ icon: 3 });
+    // @ts-expect-error the value is one of the items, which are strings.
+    select.configure({ value: 3 });
+    // @ts-expect-error `elems` is of the base, and read-only.
+    button.configure({ elems: {} });
+};
+void typeChecks;

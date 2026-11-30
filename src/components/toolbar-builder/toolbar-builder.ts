@@ -32,10 +32,10 @@ const createToolbox = <W extends ToolbarWidgets>(
 const createPanelButton = <W extends ToolbarWidgets>(
     item: PanelItemConfig<W>
 ): ToggleButton => {
-    const button = new ToggleButton();
-    button.title = item.title;
-    button.icon = item.icon;
-    return button;
+    return new ToggleButton().configure({
+        title: item.title,
+        icon: item.icon,
+    });
 };
 
 /**

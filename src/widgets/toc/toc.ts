@@ -354,11 +354,12 @@ class Toc extends WebComponent<TocElements> {
         const row = document.createElement('div');
         row.className = css.row;
 
-        const toggle = new Switch();
-        toggle.className = css.switch;
-        toggle.text = record?.label ?? '';
-        toggle.checked = record?.visible ?? true;
-        toggle.disabled = record?.disabled ?? false;
+        const toggle = new Switch().configure({
+            className: css.switch,
+            text: record?.label ?? '',
+            checked: record?.visible ?? true,
+            disabled: record?.disabled ?? false,
+        });
         // Only the user flips it through its own `change`: setting `checked`
         // from the page does not dispatch one.
         toggle.addEventListener('change', () => this.#onToggle(id, toggle));
@@ -389,16 +390,18 @@ class Toc extends WebComponent<TocElements> {
             this.#startDrag(event, id)
         );
 
-        const up = new Button();
-        up.className = css.move;
-        up.icon = TocConstants.ICONS.up;
-        up.title = this.moveUpLabel;
+        const up = new Button().configure({
+            className: css.move,
+            icon: TocConstants.ICONS.up,
+            title: this.moveUpLabel,
+        });
         up.addEventListener('click', () => this.#moveBy(id, -1));
 
-        const down = new Button();
-        down.className = css.move;
-        down.icon = TocConstants.ICONS.down;
-        down.title = this.moveDownLabel;
+        const down = new Button().configure({
+            className: css.move,
+            icon: TocConstants.ICONS.down,
+            title: this.moveDownLabel,
+        });
         down.addEventListener('click', () => this.#moveBy(id, 1));
 
         this.#moves.set(id, { up, down });
