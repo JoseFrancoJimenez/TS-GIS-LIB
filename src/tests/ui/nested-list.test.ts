@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NestedList } from '@/ui/nestedList/nested-list';
+import type { Button } from '@/ui/buttons';
 import type {
     NestedListExpandChangeDetail,
     NestedListItem,
@@ -37,9 +38,9 @@ const row = (list: NestedList, id: string): HTMLLIElement => {
 };
 
 /** The button that expands and collapses a group. */
-const button = (list: NestedList, id: string): HTMLButtonElement => {
-    const found = row(list, id).querySelector<HTMLButtonElement>(
-        ':scope > .nested-list__header > button'
+const button = (list: NestedList, id: string): Button => {
+    const found = row(list, id).querySelector<Button>(
+        ':scope > .nested-list__header > .nested-list__disclosure'
     );
     if (!found) throw new Error(`No button for ${id}`);
     return found;
@@ -283,8 +284,8 @@ describe('NestedList', () => {
             expect(
                 row(list, 'transport').classList.contains('nested-list__group')
             ).toBe(true);
-            expect(toggle.type).toBe('button');
-            expect(toggle.textContent).toBe('Transport');
+            expect(toggle.elems.control.type).toBe('button');
+            expect(toggle.elems.label.textContent).toBe('Transport');
             expect(toggle.getAttribute('aria-expanded')).toBe('false');
             expect(childrenOf(list, 'transport').hidden).toBe(true);
         });
@@ -311,12 +312,13 @@ describe('NestedList', () => {
 
         it('hides the arrow from assistive technology', () => {
             const list = create();
+            const arrow = button(list, 'transport').querySelector(
+                '.nested-list__twisty'
+            );
 
-            expect(
-                button(list, 'transport')
-                    .querySelector('.nested-list__twisty')
-                    ?.getAttribute('aria-hidden')
-            ).toBe('true');
+            expect(arrow).toBeTruthy();
+            // The button hides its icon, and the arrow is its icon.
+            expect(arrow?.closest('[aria-hidden="true"]')).toBeTruthy();
         });
 
         it('holds its items in its own list, and the nested groups too', () => {
@@ -1028,11 +1030,11 @@ describe('NestedList', () => {
             const list = create();
             const toggle = button(list, 'transport');
             toggle.focus();
-            expect(document.activeElement).toBe(toggle);
+            expect(document.activeElement).toBe(toggle.elems.control);
 
             list.move('transport', { parentId: null, index: 1 });
 
-            expect(document.activeElement).toBe(toggle);
+            expect(document.activeElement).toBe(toggle.elems.control);
         });
 
         it('does not take the focus from what is not in the row', () => {
@@ -1042,7 +1044,7 @@ describe('NestedList', () => {
 
             list.move('water', { parentId: null, index: 0 });
 
-            expect(document.activeElement).toBe(other);
+            expect(document.activeElement).toBe(other.elems.control);
         });
 
         it('keeps the items it was given, and the groups it did not touch', () => {

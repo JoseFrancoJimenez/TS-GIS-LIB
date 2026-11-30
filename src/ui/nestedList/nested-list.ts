@@ -18,6 +18,7 @@ import {
 } from './nested-list.tree';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
+import { Button } from '@/ui/buttons';
 import { generateId } from '@/utils/core';
 
 const css = NestedListConstants.CSS_CLASSES;
@@ -25,7 +26,7 @@ const css = NestedListConstants.CSS_CLASSES;
 /** What the list keeps of a group it drew, to change it without drawing again. */
 interface GroupRow {
     header: HTMLElement;
-    button: HTMLButtonElement;
+    button: Button;
     children: HTMLElement;
 }
 
@@ -94,7 +95,7 @@ interface GroupRow {
  *   the other changes the page makes. `items` returns the new order: the items
  *   are the same objects, but the arrays and the groups on the way to a moved
  *   item are new.
- * - The button of a group is a `<button>` with `aria-expanded` and
+ * - The button of a group is a `Button` with `aria-expanded` and
  *   `aria-controls`, so Tab reaches it, Enter and Space press it. It is not a
  *   `tree`: there is no selection, and the arrow keys do not move through it.
  *
@@ -254,17 +255,7 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#nodes.set(group.id, item);
 
         const childrenId = generateId(NestedListConstants.CHILDREN_ID_PREFIX);
-
-        const twisty = document.createElement('span');
-        twisty.className = css.twisty;
-        twisty.setAttribute('aria-hidden', 'true');
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = css.disclosure;
-        button.setAttribute('aria-controls', childrenId);
-        button.append(twisty, this.#buildLabel(group.label));
-        button.addEventListener('click', () => this.#onToggle(group.id));
+        const button = this.#buildDisclosure(group, childrenId);
 
         const header = document.createElement('div');
         header.className = css.header;
@@ -283,6 +274,21 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#rows.set(group.id, { header, button, children });
         this.#reflect(group.id);
         return item;
+    }
+
+    /**
+     * The button of a group that expands it: its label, and the arrow as its
+     * icon (the `icon` is the class of an element, here one the stylesheet
+     * draws). `aria-expanded` is set when the group is shown.
+     */
+    #buildDisclosure(group: NestedListGroup, childrenId: string): Button {
+        const button = new Button();
+        button.className = css.disclosure;
+        button.icon = css.twisty;
+        button.text = group.label;
+        button.setAttribute('aria-controls', childrenId);
+        button.addEventListener('click', () => this.#onToggle(group.id));
+        return button;
     }
 
     #buildLabel(text: string): HTMLSpanElement {

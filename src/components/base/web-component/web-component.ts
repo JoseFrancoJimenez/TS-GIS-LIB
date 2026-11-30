@@ -33,15 +33,8 @@ type RootClasses = string | readonly string[];
  * every child the host has goes to the slot named by its `slot` attribute, or
  * to the default slot if it has none. A child whose slot does not exist is
  * removed from the DOM, with a warning in development. `addContent()` does the
- * same for content added later. Slots move nodes: they do not behave like the
- * slots of shadow DOM, so a child ends up inside the slot element, not as a
- * direct child of the host.
- *
- * Where the template goes is up to four protected members: `root` (where the
- * component renders; the host itself here), `childrenToPlace` (the host's
- * children the template replaces), `attach()` (puts the template in the root)
- * and `place()` (puts a node in a slot). A component that needs a shadow root
- * extends `ShadowWebComponent`, which overrides them.
+ * same for content added later. Slots move nodes, so a child ends up inside
+ * the slot element, not as a direct child of the host.
  *
  * A method that needs `elems` can wrap its work in `whenRendered()`, so it
  * also works when called before the component is connected.
@@ -78,24 +71,6 @@ class WebComponent<
     #rendered = false;
     #renderQueue: Array<() => void> = [];
     #abortController = new AbortController();
-
-    /**
-     * Where the component renders: the host itself. A subclass that renders
-     * somewhere else (a shadow root) returns that.
-     */
-    protected get root(): HTMLElement | ShadowRoot {
-        return this;
-    }
-
-    /**
-     * The host's own children that `place()` has to put in a slot once the
-     * template is in. Attaching the template replaces them, so `render()` takes
-     * them before it does. A subclass whose root is not the host leaves them
-     * where they are, and returns none.
-     */
-    protected get childrenToPlace(): Node[] {
-        return Array.from(this.childNodes);
-    }
 
     /**
      * Whether `render()` has built the DOM for this instance at least once.
@@ -149,7 +124,7 @@ class WebComponent<
      * and a warning is logged in development.
      */
     addContent(node: Node, slot = ''): void {
-        this.whenRendered(() => this.place(node, slot));
+        this.whenRendered(() => this.#place(node, slot));
     }
 
     /**
@@ -170,7 +145,8 @@ class WebComponent<
 
     /**
      * Parses `html` into a template, clones it, extracts the `data-elem` map
-     * from the detached clone, then attaches the clone (`attach()`).
+     * and the slots from the detached clone, then puts the clone in the host in
+     * place of its children, which go to the slots.
      *
      * Does nothing if the component already rendered.
      */
@@ -183,13 +159,11 @@ class WebComponent<
         const clone = template.content.cloneNode(true) as DocumentFragment;
 
         this.#elems = this.#extractElems(clone) as T;
-        const hostChildren = this.childrenToPlace;
-        this.attach(clone);
-        const { rootClass } = this.constructor as typeof WebComponent;
-        const rootClasses =
-            typeof rootClass === 'string' ? [rootClass] : rootClass;
-        this.classList.add(BASE_CLASS, ...rootClasses.filter(Boolean));
-        hostChildren.forEach((node) => this.place(node, this.#slotOf(node)));
+        this.#slots = this.#extractSlots(clone);
+        const hostChildren = Array.from(this.childNodes);
+        this.replaceChildren(clone);
+        this.#addRootClasses();
+        hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();
 
@@ -224,17 +198,19 @@ class WebComponent<
         return node instanceof Element ? (node.getAttribute('slot') ?? '') : '';
     }
 
-    /** Puts the rendered template in the `root`, replacing what it had. */
-    protected attach(fragment: DocumentFragment): void {
-        this.#slots = this.#extractSlots(fragment);
-        this.root.replaceChildren(fragment);
+    /** The classes of the host: the base one, and those of `rootClass`. */
+    #addRootClasses(): void {
+        const { rootClass } = this.constructor as typeof WebComponent;
+        const rootClasses =
+            typeof rootClass === 'string' ? [rootClass] : rootClass;
+        this.classList.add(BASE_CLASS, ...rootClasses.filter(Boolean));
     }
 
     /**
      * Appends `node` to the named slot. Without that slot the node is left out
      * of the DOM; blank text between elements is dropped without a warning.
      */
-    protected place(node: Node, slot: string): void {
+    #place(node: Node, slot: string): void {
         const target = this.#slots.get(slot);
         if (target) {
             target.append(node);
@@ -255,13 +231,10 @@ class WebComponent<
      */
     #extractElems(root: DocumentFragment): Record<string, HTMLElement> {
         const elems: Record<string, HTMLElement> = {};
-        const elements = root.querySelectorAll('[data-elem]');
 
-        elements.forEach((element) => {
-            const elemName = (element as HTMLElement).dataset.elem;
-            if (elemName) {
-                elems[elemName] = element as HTMLElement;
-            }
+        root.querySelectorAll<HTMLElement>('[data-elem]').forEach((element) => {
+            const name = element.dataset.elem;
+            if (name) elems[name] = element;
         });
 
         return elems;
@@ -271,14 +244,14 @@ class WebComponent<
      * Called when the component is inserted into the DOM.
      * Renders the HTML template.
      */
-    connectedCallback() {
+    connectedCallback(): void {
         this.render(this.html());
     }
 
     /**
      * Returns the HTML template for the component.
      */
-    html() {
+    html(): string {
         return '';
     }
 }

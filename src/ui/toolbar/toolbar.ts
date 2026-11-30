@@ -26,11 +26,7 @@ const css = ToolbarConstants.CSS_CLASSES;
  * - Children of the host are the items. `addContent()` appends one.
  * - The toolbar is a single tab stop. Arrow keys (along the orientation),
  *   Home and End move between the items. Each item contributes its first
- *   enabled control (button, link or form field), so give each item one. An
- *   item that is a component with a shadow root that delegates focus
- *   (`delegatesFocus`) is a control as a whole: the toolbar sets the tab stop
- *   on it and focuses it, and it counts as disabled when it has the `disabled`
- *   attribute.
+ *   enabled control (button, link or form field), so give each item one.
  *
  * An item knows nothing about the toolbar: whoever builds the toolbar listens
  * to the items and decides what they do.
@@ -125,19 +121,10 @@ class Toolbar extends WebComponent<ToolbarElements> {
     }
 
     /**
-     * The control of an item, or `null` when it has none that is enabled.
-     *
-     * A component whose shadow root delegates focus is a control as a whole:
-     * its host is what takes the tab stop and the focus, and the browser sends
-     * both to the button inside, which the toolbar could not reach anyway. It
-     * is disabled when its host says so. Any other item is, or holds, a native
-     * control.
+     * The control of an item, or `null` when it has none that is enabled: the
+     * item is, or holds, a native control.
      */
     #controlOf(item: HTMLElement): HTMLElement | null {
-        if (item.shadowRoot?.delegatesFocus) {
-            return item.hasAttribute('disabled') ? null : item;
-        }
-
         return item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
             ? item
             : item.querySelector<HTMLElement>(
@@ -179,45 +166,47 @@ class Toolbar extends WebComponent<ToolbarElements> {
             return;
         }
 
-        // The control the key was pressed in, even inside a shadow root: the
-        // `target` of the event is then the host.
-        const origin = event.composedPath()[0] as HTMLElement;
-        if (origin.matches?.(ToolbarConstants.ARROW_KEYS_OWNERS_SELECTOR)) {
+        // A text field keeps the arrows for its own cursor.
+        const target = event.target as HTMLElement;
+        if (target.matches?.(ToolbarConstants.ARROW_KEYS_OWNERS_SELECTOR)) {
             return;
         }
 
-        const target = event.target as HTMLElement;
         const controls = this.#controls();
         const index = controls.indexOf(target);
         if (index === -1) return;
 
-        const [previous, next] =
-            this.orientation === 'vertical'
-                ? ['ArrowUp', 'ArrowDown']
-                : ['ArrowLeft', 'ArrowRight'];
-        const count = controls.length;
-
-        let to: number;
-        switch (event.key) {
-            case next:
-                to = (index + 1) % count;
-                break;
-            case previous:
-                to = (index - 1 + count) % count;
-                break;
-            case 'Home':
-                to = 0;
-                break;
-            case 'End':
-                to = count - 1;
-                break;
-            default:
-                return;
-        }
+        const to = this.#indexAfterKey(event.key, index, controls.length);
+        if (to === null) return;
 
         event.preventDefault();
         controls[to].focus();
     };
+
+    /**
+     * The control the key goes to, from the one at `index` of `count`: the
+     * arrows of the orientation wrap around, Home and End go to the ends.
+     * `null` for a key the toolbar does not use.
+     */
+    #indexAfterKey(key: string, index: number, count: number): number | null {
+        const [previous, next] =
+            this.orientation === 'vertical'
+                ? ['ArrowUp', 'ArrowDown']
+                : ['ArrowLeft', 'ArrowRight'];
+
+        switch (key) {
+            case next:
+                return (index + 1) % count;
+            case previous:
+                return (index - 1 + count) % count;
+            case 'Home':
+                return 0;
+            case 'End':
+                return count - 1;
+            default:
+                return null;
+        }
+    }
 }
 
 /** Registers the toolbar as a custom element. */

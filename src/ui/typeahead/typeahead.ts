@@ -422,31 +422,41 @@ class Typeahead<T = unknown> extends WebComponent<TypeaheadElements> {
         const searchId = this.#searchId;
         const request = new AbortController();
         this.#request = request;
-        const run = async (): Promise<void> => {
-            try {
-                const items = await this.#source(query, request.signal);
-                // A search that was given up answers to nobody, and a request
-                // that was cancelled fails: neither is shown.
-                if (searchId !== this.#searchId) return;
-                this.#request = null;
-                this.#show(items.length > 0 ? 'ready' : 'empty', items);
-            } catch (error) {
-                if (searchId !== this.#searchId) return;
-                this.#request = null;
-                this.#show('error');
-                this.dispatchEvent(
-                    new CustomEvent<TypeaheadSearchErrorDetail>(
-                        TypeaheadConstants.SEARCH_ERROR_EVENT,
-                        { detail: { query, error }, bubbles: true }
-                    )
-                );
-            }
-        };
+        const run = (): void => void this.#search(query, searchId, request);
 
         if (this.debounce > 0) {
-            this.#timer = window.setTimeout(() => void run(), this.debounce);
+            this.#timer = window.setTimeout(run, this.debounce);
         } else {
-            void run();
+            run();
+        }
+    }
+
+    /**
+     * Asks the `source` for the items of `query` and shows the answer, unless
+     * the search (`searchId`) was given up meanwhile: a search that was given
+     * up answers to nobody, and a request that was cancelled fails, and neither
+     * is shown.
+     */
+    async #search(
+        query: string,
+        searchId: number,
+        request: AbortController
+    ): Promise<void> {
+        try {
+            const items = await this.#source(query, request.signal);
+            if (searchId !== this.#searchId) return;
+            this.#request = null;
+            this.#show(items.length > 0 ? 'ready' : 'empty', items);
+        } catch (error) {
+            if (searchId !== this.#searchId) return;
+            this.#request = null;
+            this.#show('error');
+            this.dispatchEvent(
+                new CustomEvent<TypeaheadSearchErrorDetail>(
+                    TypeaheadConstants.SEARCH_ERROR_EVENT,
+                    { detail: { query, error }, bubbles: true }
+                )
+            );
         }
     }
 

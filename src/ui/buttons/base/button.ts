@@ -10,7 +10,7 @@ const css = ButtonConstants.CSS_CLASSES;
 /**
  * Button component.
  *
- * Renders a real `<button>` in light DOM with an icon span and a label span.
+ * Renders a real `<button>` with an icon span and a label span.
  * The host's own children are replaced on render: set the label with `text`.
  *
  * Without `text`, the accessible name comes from `aria-label`, then `title`,
@@ -87,7 +87,7 @@ class Button<
         oldValue: string | null,
         newValue: string | null
     ): void {
-        if (!this.rendered || oldValue === newValue) return;
+        if (oldValue === newValue || !this.rendered) return;
 
         switch (name) {
             case 'text':

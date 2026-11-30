@@ -8,6 +8,24 @@ import { Panel } from '@/ui/panel/panel';
 const css = PopupConstants.CSS_CLASSES;
 
 /**
+ * Where a box of `size` starts along one axis (in viewport coordinates) when it
+ * opens at `point`: after the point, or before it when it would not fit after
+ * it, and always inside `[start, end]` with `padding` to spare. The minimum
+ * goes last: when the box does not fit at all, its start (the header and the
+ * close button of a popup) stays visible.
+ */
+const fitInside = (
+    point: number,
+    size: number,
+    [start, end]: [number, number],
+    padding: number
+): number => {
+    let position = point;
+    if (position + size + padding > end) position -= size + padding;
+    return Math.max(start + padding, Math.min(position, end - size - padding));
+};
+
+/**
  * Popup component: a panel that opens next to a point of the screen, such as
  * where the user clicked. It holds a `Panel` (header, close button, content)
  * and only adds the position: `showAt()` opens it and keeps it inside the
@@ -136,21 +154,18 @@ class Popup extends WebComponent<PopupElements> {
 
         const padding = PopupConstants.VIEWPORT_PADDING;
         const bounds = this.#bounds();
-
-        let left = x;
-        if (left + width + padding > bounds.right) left -= width + padding;
-        let top = y;
-        if (top + height + padding > bounds.bottom) top -= height + padding;
-
-        // The minimum goes last: when the popup does not fit at all, its
-        // top-left corner (the header and the close button) stays visible.
-        const maxLeft = bounds.right - width - padding;
-        const maxTop = bounds.bottom - height - padding;
-        const clientLeft = Math.max(
-            bounds.left + padding,
-            Math.min(left, maxLeft)
+        const clientLeft = fitInside(
+            x,
+            width,
+            [bounds.left, bounds.right],
+            padding
         );
-        const clientTop = Math.max(bounds.top + padding, Math.min(top, maxTop));
+        const clientTop = fitInside(
+            y,
+            height,
+            [bounds.top, bounds.bottom],
+            padding
+        );
 
         this.style.left = `${clientLeft - originLeft}px`;
         this.style.top = `${clientTop - originTop}px`;

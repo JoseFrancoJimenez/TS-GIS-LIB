@@ -125,7 +125,7 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
         oldValue: string | null,
         newValue: string | null
     ): void {
-        if (!this.rendered || oldValue === newValue) return;
+        if (oldValue === newValue || !this.rendered) return;
 
         switch (name) {
             case 'label':

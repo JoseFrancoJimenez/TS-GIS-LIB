@@ -1,5 +1,0 @@
-/* The one rule that cannot live in the shadow root: before the element is
-   defined it has no shadow root yet, so the page has to hide it. */
-shadow-button-component:not(:defined) {
-    visibility: hidden;
-}

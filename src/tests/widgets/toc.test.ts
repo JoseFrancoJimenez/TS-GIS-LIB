@@ -136,7 +136,7 @@ describe('Toc', () => {
             const toc = create();
 
             const button = li(toc, 'transport').querySelector('button');
-            expect(button?.textContent).toBe('Transport');
+            expect(button?.textContent?.trim()).toBe('Transport');
             expect(
                 li(toc, 'transport').querySelector(
                     ':scope > .nested-list__header switch-component'

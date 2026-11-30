@@ -406,9 +406,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
 
     /**
      * Draws the options again, one row per item (`#options` has them all, in
-     * the order of the items), and puts them in the list: a heading starts a
-     * group that holds it and the options after it. The text of an item is set
-     * as text and a node is added as it is: nothing is parsed as HTML.
+     * the order of the items), and puts them in the list.
      */
     #renderOptions(): void {
         if (!this.rendered) return;
@@ -421,33 +419,49 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
             (item, index) =>
                 this.#selectable[index] && this.#isItemDisabled(item)
         );
-        this.#options = this.#items.map((item, index) => {
-            const row = document.createElement('div');
-            row.id = `${this.#listId}-option-${index}`;
-            row.className = css.option;
-            if (!this.#selectable[index]) {
-                // The label of its group: not an option, only text.
-                row.setAttribute('role', 'presentation');
-                row.classList.add(css.heading);
-            } else {
-                row.setAttribute('role', 'option');
-                if (this.#disabled[index]) {
-                    row.setAttribute('aria-disabled', 'true');
-                }
-            }
-            row.append(this.#renderItem(item));
-            return row;
-        });
+        this.#options = this.#items.map((item, index) =>
+            this.#buildOption(item, index)
+        );
+        this.elems.list.replaceChildren(...this.#groupOptions());
 
+        this.#syncSelected();
+        this.#syncActive();
+        this.#sync();
+    }
+
+    /**
+     * The row of an item: an option, or a heading (only text). The text of an
+     * item is set as text and a node is added as it is: nothing is parsed as
+     * HTML.
+     */
+    #buildOption(item: T, index: number): HTMLElement {
+        const row = document.createElement('div');
+        row.id = `${this.#listId}-option-${index}`;
+        row.className = css.option;
+        if (!this.#selectable[index]) {
+            // The label of its group: not an option, only text.
+            row.setAttribute('role', 'presentation');
+            row.classList.add(css.heading);
+        } else {
+            row.setAttribute('role', 'option');
+            if (this.#disabled[index])
+                row.setAttribute('aria-disabled', 'true');
+        }
+        row.append(this.#renderItem(item));
+        return row;
+    }
+
+    /**
+     * What goes in the list: a heading starts a group that holds it and the
+     * options after it, and the options before the first heading are in none.
+     */
+    #groupOptions(): HTMLElement[] {
         const children: HTMLElement[] = [];
         let group: HTMLElement | null = null;
+
         for (const [index, row] of this.#options.entries()) {
             if (!this.#selectable[index]) {
-                group = document.createElement('div');
-                group.className = css.group;
-                group.setAttribute('role', 'group');
-                group.setAttribute('aria-labelledby', row.id);
-                group.append(row);
+                group = this.#buildGroup(row);
                 children.push(group);
             } else if (group) {
                 group.append(row);
@@ -455,11 +469,17 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
                 children.push(row);
             }
         }
-        this.elems.list.replaceChildren(...children);
+        return children;
+    }
 
-        this.#syncSelected();
-        this.#syncActive();
-        this.#sync();
+    /** A group named by its heading, which is its first row. */
+    #buildGroup(heading: HTMLElement): HTMLElement {
+        const group = document.createElement('div');
+        group.className = css.group;
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-labelledby', heading.id);
+        group.append(heading);
+        return group;
     }
 
     /** Marks the option of `value` as selected. */

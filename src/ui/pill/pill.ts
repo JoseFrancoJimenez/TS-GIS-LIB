@@ -199,7 +199,7 @@ class Pill extends WebComponent<PillElements> {
      */
     #keepFocus(expanded: boolean): void {
         const { content, collapse, pill } = this.elems;
-        const { activeElement } = this.getRootNode() as Document | ShadowRoot;
+        const { activeElement } = document;
 
         if (!expanded && content.contains(activeElement)) pill.focus();
         else if (expanded && pill.contains(activeElement)) collapse.focus();

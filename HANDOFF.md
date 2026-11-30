@@ -85,14 +85,13 @@ src/
   components/           base classes + mapping
     base/
       web-component/        WebComponent (render, slots, elems, abortSignal)
-      shadow-web-component/ ShadowWebComponent (same, in a shadow root)
       evented/              Evented<Events>: on / once / emit(protected)
       gis-application/      GISApplication (the page: map + shell)
       state/state.ts        EMPTY FILE (0 bytes), see section 8
     mapping/                LibMap, OpenLayers implementation, gis tools (turf)
     toolbar-builder/        builds toolbars + panels from a config (a composer)
   ui/                   generic components, one folder each (see section 5)
-    buttons/ (base, shadow, toggle)  dropdown  loadingIndicator  mapShell
+    buttons/ (base, toggle)  dropdown  loadingIndicator  mapShell
     nestedList  panel  pill  popup  select  switch  toolbar  toolbox  typeahead
   widgets/              components that know the map or a domain
     dragButton  homeButton  locationSearch  toc
@@ -122,7 +121,7 @@ foo/
   foo.<part>.ts      optional: pure logic split out (nested-list.tree.ts, toc.drop.ts)
 ```
 
-- The class `extends WebComponent<FooElements>` (or `ShadowWebComponent`),
+- The class `extends WebComponent<FooElements>`,
   declares `static readonly tagName` and `static readonly rootClass`, builds
   its DOM in `html()`/`render()` with `data-elem="name"` markers that appear in
   `this.elems`, wires listeners in `afterRender()`, and registers with
@@ -170,7 +169,7 @@ creates the toolbars and wires everything:
 Done (all with tests and an example section; design notes are in the memory
 files listed in section 9):
 
-`Button`, `ToggleButton`, `ShadowButton`, `Switch`, `Panel` (was `Overlay`),
+`Button`, `ToggleButton`, `Switch`, `Panel` (was `Overlay`),
 `Popup`, `Toolbar`, `Toolbox`, `MapUIShell`, `Pill`, `LoadingIndicator`,
 `Dropdown` (the old `select`), `Select` (new), `Typeahead`, `NestedList`
 (moves items with `move/locate/rowOf`), widgets `DragButton`, `HomeButton`,
@@ -268,8 +267,8 @@ the user was not sure about the design. Now they want it tried again, so:
 - `src/components/base/state/state.ts` is an empty file (0 bytes).
 - `src/index.ts` exports only `MapUIShell`, `Button` and `Switch`, while
   `src/ui/index.ts` has 13 namespaces. `src/widgets` has no barrel at all.
-- `src/ui/buttons` is the only UI folder with sub-folders (`base`, `shadow`,
-  `toggle`); the rest are flat. The namespace is `Button`, the folder `buttons`.
+- `src/ui/buttons` is the only UI folder with sub-folders (`base`, `toggle`);
+  the rest are flat. The namespace is `Button`, the folder `buttons`.
 - Mapping uses camelCase file names (`olLibMap.ts`, `baseLibMap.ts`,
   `gisTools.ts`) while the rest uses kebab-case; there is a `gisTools.ts` in
   two folders (`mapping/gisTools/` and `mapping/openLayers/`); there is no
@@ -295,7 +294,7 @@ because it explains choices that look odd (for example why `Dropdown` and
 `Select` are separate, or why the Toc only reorders inside a group).
 
 Useful ones for a refactor: `widgets-must-not-know-their-container`,
-`panel-component-design`, `webcomponent-shadow-dom`, `dropdown-component`,
+`panel-component-design`, `webcomponent-base-decisions`, `dropdown-component`,
 `select-component`, `typeahead-component`, `nested-list-component`,
 `toc-widget`, `app-example-layers`, `examples-must-be-explicit`,
 `configure-method` (task 5: reverted once, to be tried again), `ui-migration-notes`, and

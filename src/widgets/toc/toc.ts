@@ -497,14 +497,20 @@ class Toc extends WebComponent<TocElements> {
         event.preventDefault();
 
         const abort = new AbortController();
-        const { signal } = abort;
         const row = (event.currentTarget as HTMLElement).closest('li');
         this.#drag = { id, row, target: null, abort };
 
         this.classList.add(css.dragging);
         row?.classList.add(css.dragged);
+        this.#followPointer(abort.signal);
+    }
 
-        // On the document: the pointer leaves the handle as soon as it moves.
+    /**
+     * Follows the drag until `signal` is aborted: the pointer moving, letting
+     * go (the item is dropped) or being cancelled, and Escape (cancels). They
+     * are on the document, as the pointer leaves the handle as soon as it moves.
+     */
+    #followPointer(signal: AbortSignal): void {
         document.addEventListener('pointermove', this.#onDragMove, { signal });
         document.addEventListener(
             'pointerup',

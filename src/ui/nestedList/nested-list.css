@@ -40,10 +40,11 @@ nested-list-component:not(:defined) {
     }
 
     /* Next to a group, a leaf lines up with the label of the group, not with
-       its arrow: it has no arrow. (The arrow, 0.6em, and the gap, 0.5em.) A
-       list with only leaves has nothing to line up with, and is not moved. */
+       its arrow: it has no arrow. (The arrow, 0.6em, the gap, 0.5em, and the
+       1px border of the button.) A list with only leaves has nothing to line
+       up with, and is not moved. */
     .nested-list__children:has(> .nested-list__group) > .nested-list__leaf {
-        margin-inline-start: 1.1em;
+        margin-inline-start: calc(1.1em + 1px);
     }
 
     .nested-list__header {
@@ -52,37 +53,34 @@ nested-list-component:not(:defined) {
         gap: 0.5em;
     }
 
+    /* The button of a group is a `Button`, flat, with the look of a row. It is
+       as wide as its row, so all of it opens the group. */
     .nested-list__disclosure {
-        display: flex;
-        align-items: center;
-        gap: 0.5em;
-        padding: var(--nested-list-row-padding, 0.3em 0.4em);
-        border: none;
-        border-radius: var(--nested-list-row-radius, 4px);
-        background: none;
-        color: inherit;
-        font: inherit;
-        text-align: start;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
+        --button-component-padding: var(--nested-list-row-padding, 0.3em 0.4em);
+        --button-component-border-color: transparent;
+        --button-component-background: transparent;
+        --button-component-radius: var(--nested-list-row-radius, 4px);
+        --button-component-gap: 0.5em;
+        --button-component-hover-background: var(
+            --nested-list-hover-background,
+            color-mix(in srgb, currentcolor 8%, transparent)
+        );
+        --button-component-active-background: var(
+            --button-component-hover-background
+        );
 
-        &:hover {
-            background: var(
-                --nested-list-hover-background,
-                color-mix(in srgb, currentcolor 8%, transparent)
-            );
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--ui-focus-ring, #5b8af5);
-            outline-offset: 2px;
+        .button__element {
+            width: 100%;
+            justify-content: flex-start;
+            text-align: start;
         }
     }
 
     /* The arrow, drawn with borders so the list needs no icon font: it points
-       to the right, and down when the group is expanded. */
+       to the right, and down when the group is expanded. It is the icon of the
+       button, which centers it with the label. */
     .nested-list__twisty {
-        display: inline-block;
+        display: block;
         flex: none;
         box-sizing: border-box;
         width: 0.6em;
