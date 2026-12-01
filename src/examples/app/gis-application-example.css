@@ -29,6 +29,21 @@
     --toolbar-z-index: 100;
 }
 
+/* The notices are in the free area of the shell (`manual`), which has no
+   layout: they are placed in it, at the top right, after the right toolbars and
+   one under the other, so that they stay clear of the "Map info" panel, which
+   is on the left. */
+.example-map .map-notices {
+    position: absolute;
+    top: 0;
+    right: 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: 18rem;
+}
+
 /* The zoom control is in the free area of the shell (`manual`), which has no
    layout: it is placed in it, in the top-left corner. */
 .example-map .zoom-control-component {

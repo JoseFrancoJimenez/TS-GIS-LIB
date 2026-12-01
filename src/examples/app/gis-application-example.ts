@@ -9,6 +9,8 @@ import {
     connectSearch,
     createInfoText,
     createToolbarWidgets,
+    DataAccuracyNotice,
+    LayerLoadErrors,
     stackPanels,
     TOOLBARS,
 } from './ui';
@@ -27,6 +29,7 @@ interface ExampleWidgets extends AppWidgetsRecord {
     infoPanel: Panel;
     clickPopup: Popup;
     clickBody: HTMLElement;
+    loadErrors: LayerLoadErrors;
 }
 
 /**
@@ -34,9 +37,9 @@ interface ExampleWidgets extends AppWidgetsRecord {
  * toolbars made by the `ToolbarBuilder` from `ui/toolbars.constants.ts`: two on
  * the right (buttons that move the map, and buttons that show a search of
  * places, help, the clicks and the layers in a panel) and two in the bottom
- * corners, whose panels grow upwards. The map is small on purpose, to see how
- * the panels behave when there is little room. The "Map info" panel is placed
- * against the map and capped to its room. The map has the scale line of its
+ * corners, whose panels grow upwards. The map is full size: the page gives the
+ * application the whole window. The "Map info" panel is placed against the map
+ * and capped to its room, so a small window shows it narrower. The map has the scale line of its
  * engine, and a `ZoomControl` widget (the zoom buttons and a slider) that the
  * application puts in the free area of the shell.
  *
@@ -48,8 +51,9 @@ interface ExampleWidgets extends AppWidgetsRecord {
  *
  * It has a layout of its own: a title bar over the map, instead of the base
  * application's map alone. The template declares what is there from the start,
- * as tags: the `MapUIShell`, with the info panel and the click popup in it. The
- * template says `mapHost()` is the shell: the map uses that shell as it is,
+ * as tags: the `MapUIShell`, with the info panel, the click popup and two
+ * notices in it (the accuracy of the data, and the layers that did not load).
+ * The template says `mapHost()` is the shell: the map uses that shell as it is,
  * instead of creating one inside an element. The toolbars, which need the map,
  * are added in `initialize()`.
  */
@@ -81,6 +85,8 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         const { tagName: panel } = Panel;
         const { tagName: popup } = Popup;
         const { tagName: handle } = DragButton;
+        const { tagName: notice } = DataAccuracyNotice;
+        const { tagName: loadErrors } = LayerLoadErrors;
 
         return `
             <header class="example-header">
@@ -99,6 +105,14 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                     <${handle} slot="actions" icon="fa-solid fa-grip-vertical" title="Move" target="popup-component"></${handle}>
                     <div data-elem="clickBody" data-app-widget></div>
                 </${popup}>
+
+                <!-- Notices over the map, one under the other (\`.map-notices\`
+                     places them): the accuracy of the data, and the layers that
+                     did not load, which shows only when one does not. -->
+                <div class="map-notices">
+                    <${notice}></${notice}>
+                    <${loadErrors} data-elem="loadErrors" data-app-widget></${loadErrors}>
+                </div>
             </${shell}>
         `;
     }
@@ -112,6 +126,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         // shows what is in the state.
         AppState.initializeLayers(appConfig.layers);
         connectMapLayers(map, AppState);
+        this.widgets.loadErrors.connect(map, AppState);
 
         const widgets = createToolbarWidgets(map, this.#clicks);
         const toolbars = new ToolbarBuilder(map.shell, widgets).buildMany(

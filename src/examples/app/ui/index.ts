@@ -1,4 +1,6 @@
 export { ClickHistory } from './click-history';
+export { DataAccuracyNotice } from './data-accuracy-notice';
+export { LayerLoadErrors } from './layer-load-errors';
 export { LayersLegend } from './layers-legend';
 export { LayersToc } from './layers-toc';
 export { createSearch, connectSearch } from './location-search';
