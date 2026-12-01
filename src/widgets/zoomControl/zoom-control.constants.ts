@@ -21,6 +21,7 @@ const DEFAULTS = {
 
 /** Attributes that trigger `attributeChangedCallback`. */
 const OBSERVED_ATTRIBUTES = [
+    'slider',
     'label',
     'zoom-in-label',
     'zoom-out-label',

@@ -49,6 +49,11 @@ zoom-control-component:not(:defined) {
         writing-mode: vertical-lr;
     }
 
+    /* The class gives it a `display`, which would win over `hidden`. */
+    .zoom-control__slider[hidden] {
+        display: none;
+    }
+
     .zoom-control__slider:disabled {
         cursor: not-allowed;
     }

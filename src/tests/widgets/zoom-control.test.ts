@@ -94,6 +94,52 @@ describe('ZoomControl', () => {
         });
     });
 
+    describe('slider', () => {
+        it('is not shown unless the page asks for it', () => {
+            const zoom = create();
+
+            expect(zoom.slider).toBe(false);
+            expect(zoom.elems.slider.hidden).toBe(true);
+        });
+
+        it('is shown when the attribute is there', () => {
+            const zoom = create({ slider: '' });
+
+            expect(zoom.slider).toBe(true);
+            expect(zoom.elems.slider.hidden).toBe(false);
+        });
+
+        it('is shown and hidden as the property changes', () => {
+            const zoom = create();
+
+            zoom.slider = true;
+            expect(zoom.elems.slider.hidden).toBe(false);
+
+            zoom.slider = false;
+            expect(zoom.elems.slider.hidden).toBe(true);
+        });
+
+        it('is shown when it was asked for before the control was in the page', () => {
+            const zoom = new ZoomControl();
+            zoom.slider = true;
+
+            document.body.append(zoom);
+
+            expect(zoom.elems.slider.hidden).toBe(false);
+        });
+
+        it('leaves the buttons as they are, shown or not', () => {
+            const { map, zoomBy } = createMap();
+            const zoom = create({}, map);
+
+            press(zoom, 'zoomIn');
+            zoom.slider = true;
+            press(zoom, 'zoomOut');
+
+            expect(zoomBy.mock.calls).toEqual([[1], [-1]]);
+        });
+    });
+
     describe('with a map', () => {
         it('is on, with the range and the zoom of the map', () => {
             const { map } = createMap(4, { min: 2, max: 18 });

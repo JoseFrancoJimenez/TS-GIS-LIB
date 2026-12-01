@@ -10,27 +10,30 @@ const { DEFAULTS, ICONS } = ZoomControlConstants;
 const css = ZoomControlConstants.CSS_CLASSES;
 
 /**
- * Zoom control component: a button to zoom in, a vertical slider for the zoom
- * and a button to zoom out, one over the other, with the most zoomed out at the
- * bottom of the slider. It is a widget, not just an element: it acts on a map,
- * so the page gives it one with `map`. The buttons zoom the map by a level
- * (`zoomBy()`, with an animation) and the slider sets its zoom (`setZoom()`) as
- * it moves. It follows the map too: the slider moves when the zoom changes by
- * any other means (the wheel, a button that goes to a place). It never looks
- * for a map, or for the element that holds it. It does not position itself: add
- * it to a corner of the map shell, or place it with CSS.
+ * Zoom control component: a button to zoom in and a button to zoom out, one over
+ * the other, and between them, if the page asks for it, a vertical slider for the
+ * zoom, with the most zoomed out at the bottom. It is a widget, not just an
+ * element: it acts on a map, so the page gives it one with `map`. The buttons
+ * zoom the map by a level (`zoomBy()`, with an animation) and the slider sets
+ * its zoom (`setZoom()`) as it moves. It follows the map too: the slider moves
+ * when the zoom changes by any other means (the wheel, a button that goes to a
+ * place). It never looks for a map, or for the element that holds it. It does
+ * not position itself: add it to a corner of the map shell, or place it with
+ * CSS.
  *
  * It replaces the zoom buttons that the map draws itself: make the map without
  * them (`zoomControl: false` in its config).
  *
  * ```typescript
- * const zoom = new ZoomControl().configure({ map });
+ * const zoom = new ZoomControl().configure({ map, slider: true });
  * map.shell.addContent(zoom, 'topLeft');
  * ```
  *
  * - `map` property: the map it zooms (`getZoom()`, `setZoom()`, `zoomBy()`,
  *   `getZoomRange()` and the map's `viewchange` event). Without one everything
  *   is disabled. It listens while it is in the page, and stops when it leaves it.
+ * - `slider` attribute (or property): whether it has the slider. It does not by
+ *   default, as the zoom buttons it replaces.
  * - `label`, `zoom-in-label` and `zoom-out-label` attributes (or the `label`,
  *   `zoomInLabel` and `zoomOutLabel` properties): the names of the slider and of
  *   the two buttons, which show only an icon, for assistive technology. Defaults:
@@ -63,6 +66,15 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#update();
     }
 
+    /** Whether the control has the slider between the buttons. */
+    get slider(): boolean {
+        return this.hasAttribute('slider');
+    }
+
+    set slider(value: boolean) {
+        this.toggleAttribute('slider', value);
+    }
+
     /** The name of the slider: "Map zoom control" unless the page sets another. */
     get label(): string {
         return this.getAttribute('label') || DEFAULTS.label;
@@ -90,24 +102,27 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.setAttribute('zoom-out-label', value);
     }
 
-    /** Names the parts, puts the slider where the map is and wires the three. */
+    /** Shows the slider if asked, names the parts, puts them where the map is and wires them. */
     afterRender(): void {
         const { zoomIn, zoomOut, slider } = this.elems;
         zoomIn.addEventListener('click', this.#onZoomInClick);
         zoomOut.addEventListener('click', this.#onZoomOutClick);
         slider.addEventListener('input', this.#onSliderInput);
+        this.#syncSlider();
         this.#syncLabels();
         this.#update();
     }
 
-    /** Every attribute it observes is a name. */
+    /** `slider` shows or hides the slider; every other attribute it observes is a name. */
     attributeChangedCallback(
-        _name: string,
+        name: string,
         oldValue: string | null,
         newValue: string | null
     ): void {
         if (oldValue === newValue || !this.rendered) return;
-        this.#syncLabels();
+
+        if (name === 'slider') this.#syncSlider();
+        else this.#syncLabels();
     }
 
     /** It follows the map while it is in the page. */
@@ -122,7 +137,11 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#subscription = null;
     }
 
-    /** Zoom in, the slider (any value between the least and the most), zoom out. */
+    /**
+     * Zoom in, the slider (any value between the least and the most), zoom out.
+     * The slider is always there and hidden unless the page asks for it, so that
+     * asking for it later needs no new markup.
+     */
     html(): string {
         const { tagName: button } = Button;
 
@@ -137,6 +156,10 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
             />
             <${button} class="${css.button}" icon="${ICONS.zoomOut}" data-elem="zoomOut"></${button}>
         `;
+    }
+
+    #syncSlider(): void {
+        this.elems.slider.hidden = !this.slider;
     }
 
     #syncLabels(): void {

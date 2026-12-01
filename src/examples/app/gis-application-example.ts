@@ -125,7 +125,10 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         // A widget does not place itself: the application says where. The
         // zoom control goes in the free area of the shell (`manual`), which has
         // no layout: `gis-application-example.css` places it.
-        map.shell.addContent(new ZoomControl().configure({ map }), 'manual');
+        map.shell.addContent(
+            new ZoomControl().configure({ map, slider: true }),
+            'manual'
+        );
 
         // The panel opened last is in front, whichever corner it is in.
         stackPanels(
