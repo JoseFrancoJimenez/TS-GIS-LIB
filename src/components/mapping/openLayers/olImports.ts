@@ -45,13 +45,17 @@ export { default as ScaleLine } from 'ol/control/ScaleLine.js';
 export { default as ZoomSlider } from 'ol/control/ZoomSlider.js';
 
 // Utilities
-export { fromLonLat, toLonLat, transformExtent } from 'ol/proj';
+export {
+    fromLonLat,
+    getPointResolution,
+    toLonLat,
+    transformExtent,
+} from 'ol/proj';
 export { unByKey } from 'ol/Observable.js';
 export { getUid } from 'ol/util.js';
 
 // Types
 export type { default as BaseLayer } from 'ol/layer/Base.js';
-export type { default as Control } from 'ol/control/Control.js';
 export type { EventsKey } from 'ol/events.js';
 export type { Extent } from 'ol/extent.js';
 export type { StyleLike, StyleFunction } from 'ol/style/Style.js';

@@ -19,6 +19,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         'layerLoadErrorsChanged',
         'busy',
         'idle',
+        'viewchange',
     ]);
 
     protected olMap: OL.Map;
@@ -54,6 +55,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.layerStateTracker = new LayerStateTracker(this.olMap);
         this.setBaseMap(new OL.TileLayer({ source: new OL.OSM(), zIndex: 0 }));
         this.#forwardTrackerEvents();
+        this.#forwardViewChanges();
     }
 
     /** The view of the map: its projection, where it starts and how far it can go. */
@@ -105,6 +107,22 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             }
             this.emit('layer:loadsuccess', { layerId });
         });
+    }
+
+    /**
+     * The zoom and the centre of the view, as they change (a zoom that is
+     * animated changes at every frame), and the size of the map (the zoom it
+     * can reach depends on it), are the map's own `viewchange` event.
+     */
+    #forwardViewChanges(): void {
+        const onChange = (): void => {
+            this.emit('viewchange', {});
+        };
+
+        this.olMap
+            .getView()
+            .on(['change:resolution', 'change:center'], onChange);
+        this.olMap.on('change:size', onChange);
     }
 
     /** Returns a snapshot of the current layer-load errors. */
@@ -169,46 +187,6 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         } else if (!visible && isVisible) {
             this.olMap.removeControl(this.#attributionControl);
         }
-    }
-
-    /**
-     * Adds a scale line to the map: a bar that says how far across it is.
-     *
-     * @returns A subscription that takes the scale line off the map.
-     */
-    addScaleLine(options: MapTypes.ScaleLineOptions = {}): Subscription {
-        const { units = 'metric', minWidth, maxWidth } = options;
-
-        return this.#addControl(
-            new OL.ScaleLine({ units, minWidth, maxWidth })
-        );
-    }
-
-    /**
-     * Adds a slider for the zoom to the map. Its thumb is a button that the
-     * keyboard skips, since it cannot be moved with keys: the zoom buttons are
-     * what the keyboard uses. It has a name for assistive technology.
-     *
-     * @returns A subscription that takes the zoom slider off the map.
-     */
-    addZoomSlider(options: MapTypes.ZoomSliderOptions = {}): Subscription {
-        const { duration, label = MapDefaults.ZOOM_SLIDER_LABEL } = options;
-        const subscription = this.#addControl(new OL.ZoomSlider({ duration }));
-
-        // The thumb is in the map once the control is.
-        const thumb = this.olMap
-            .getViewport()
-            ?.querySelector<HTMLElement>('.ol-zoomslider-thumb');
-        thumb?.setAttribute('tabindex', '-1');
-        thumb?.setAttribute('aria-label', label);
-
-        return subscription;
-    }
-
-    #addControl(control: OL.Control): Subscription {
-        this.olMap.addControl(control);
-
-        return { remove: () => this.olMap.removeControl(control) };
     }
 
     /**
@@ -414,6 +392,55 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             zoom: zoom,
             duration: 1000,
         });
+    }
+
+    /** How zoomed in the map is now. */
+    getZoom(): number {
+        return this.olMap.getView().getZoom() ?? 0;
+    }
+
+    /** Sets the zoom at once, cutting short an animation that was going on. */
+    setZoom(zoom: number): void {
+        const view = this.olMap.getView();
+        view.cancelAnimations();
+        view.setZoom(zoom);
+    }
+
+    /**
+     * The least and the most the view can zoom. The view keeps the map inside
+     * its extent, which stops it zooming out sooner than the range it was made
+     * with, and by how much depends on the size of the map: this is the zoom
+     * that can really be reached.
+     */
+    getZoomRange(): MapTypes.ZoomRange {
+        const view = this.olMap.getView();
+        const reachable = (zoom: number): number =>
+            view.getConstrainedZoom(zoom) ?? zoom;
+
+        return {
+            min: reachable(view.getMinZoom()),
+            max: reachable(view.getMaxZoom()),
+        };
+    }
+
+    /**
+     * The metres of the ground that a pixel covers at the centre of the view:
+     * the resolution of the view, corrected for where it is on the globe (a
+     * pixel of a Web Mercator map covers less ground the further from the
+     * equator it is). `NaN` while the view has no resolution or centre yet.
+     */
+    getGroundResolution(): number {
+        const view = this.olMap.getView();
+        const resolution = view.getResolution();
+        const center = view.getCenter();
+        if (resolution === undefined || !center) return NaN;
+
+        return OL.getPointResolution(
+            view.getProjection(),
+            resolution,
+            center,
+            'm'
+        );
     }
 
     /**

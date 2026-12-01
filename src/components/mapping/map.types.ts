@@ -50,6 +50,8 @@ interface LibMapEvents {
     drawingStarted: { feature: unknown; source: unknown; event: unknown };
     /** Fired when a drawing interaction finishes. */
     drawingFinished: { feature: unknown; source: unknown; event: unknown };
+    /** Fired, as it happens, when what the map shows changes: its zoom, its centre or its size. */
+    viewchange: Record<string, never>;
     /** Fired when a drawing interaction is stopped. */
     drawingStopped: { feature: unknown; source: unknown; event: unknown };
 }
@@ -68,28 +70,10 @@ interface AddLayerOptions {
     track?: boolean;
 }
 
-/** What the scale line measures in. */
-type ScaleLineUnits = 'degrees' | 'imperial' | 'us' | 'nautical' | 'metric';
-
-/** Options for `LibMap.addScaleLine`. */
-interface ScaleLineOptions {
-    /** What the scale line measures in. Defaults to `'metric'`. */
-    units?: ScaleLineUnits;
-    /** The least width of the line, in pixels. */
-    minWidth?: number;
-    /** The most width of the line, in pixels. */
-    maxWidth?: number;
-}
-
-/** Options for `LibMap.addZoomSlider`. */
-interface ZoomSliderOptions {
-    /** How long the map takes to zoom when the slider is moved, in milliseconds. */
-    duration?: number;
-    /**
-     * The name of the slider for assistive technology. Defaults to
-     * `MapDefaults.ZOOM_SLIDER_LABEL`: an app that translates its texts says it.
-     */
-    label?: string;
+/** The least and the most the map can zoom. */
+interface ZoomRange {
+    min: number;
+    max: number;
 }
 
 /** Interface for the map library implementation. */
@@ -105,10 +89,6 @@ interface LibMap {
     readonly shell: MapUIShell;
     setBaseMap(layer: unknown): void;
     showAttribution(visible: boolean): void;
-    /** Adds a scale line to the map. Remove the subscription to take it off. */
-    addScaleLine(options?: ScaleLineOptions): Subscription;
-    /** Adds a zoom slider to the map. Remove the subscription to take it off. */
-    addZoomSlider(options?: ZoomSliderOptions): Subscription;
     addLayer(layer: unknown, id: string, options?: AddLayerOptions): void;
     removeLayer(id: string): void;
     getLayer(id: string): unknown;
@@ -122,6 +102,22 @@ interface LibMap {
     zoomToExtent(extent: MapExtent, options: unknown): void;
     zoomToHome(): void;
     zoomTo(longitude: number, latitude: number, zoom?: number): void;
+    /** How zoomed in the map is now. */
+    getZoom(): number;
+    /** Sets the zoom, at once and without animation: the slider calls it as it moves. */
+    setZoom(zoom: number): void;
+    /** The least and the most the map can really zoom, now (it depends on its size). */
+    getZoomRange(): ZoomRange;
+    /**
+     * How many metres of the ground a pixel of the map covers at its centre:
+     * what a scale line needs to say how far across a bar of pixels is.
+     */
+    getGroundResolution(): number;
+    /**
+     * `viewchange` is the map's own event for any change of what the map shows
+     * (the zoom, where its centre is, or its size), as it happens: a widget
+     * that follows the view listens to it.
+     */
     on(event: string, handler: (payload: object) => void): Subscription;
     once(event: string, handler: (payload: object) => void): Subscription;
     getProjection(): unknown;
@@ -137,7 +133,5 @@ export type {
     MapExtent,
     Subscription,
     AddLayerOptions,
-    ScaleLineOptions,
-    ScaleLineUnits,
-    ZoomSliderOptions,
+    ZoomRange,
 };

@@ -2,7 +2,7 @@ import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
 import { appConfig } from './config';
-import { connectMapLayers, SCALE_LINE, ZOOM_SLIDER } from './map';
+import { connectMapLayers } from './map';
 import { AppState } from './state';
 import {
     ClickHistory,
@@ -20,6 +20,8 @@ import { MapUIShell } from '@/ui/mapShell';
 import { Panel } from '@/ui/panel';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
+import { ScaleLine } from '@/widgets/scaleLine';
+import { ZoomSlider } from '@/widgets/zoomSlider';
 
 /** The elements of the template that the application works with. */
 interface ExampleWidgets extends AppWidgetsRecord {
@@ -36,7 +38,7 @@ interface ExampleWidgets extends AppWidgetsRecord {
  * corners, whose panels grow upwards. The map is small on purpose, to see how
  * the panels behave when there is little room. The "Map info" panel is placed
  * against the map and capped to its room. The map has a scale line and a
- * zoom slider (`map/map-controls.constants.ts`).
+ * zoom slider, widgets of the library that the application puts in its corners.
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
  * the groups and the order). They go to the `AppState`, which is what the
@@ -106,11 +108,6 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     override initialize(map: LibMap): void {
         super.initialize(map);
 
-        // The map's own controls: a scale line, and a slider for the zoom
-        // under the zoom buttons.
-        map.addScaleLine(SCALE_LINE);
-        map.addZoomSlider(ZOOM_SLIDER);
-
         // The layers of the config are in the state, and the map draws them
         // as the state says. This is before the table of contents, which
         // shows what is in the state.
@@ -122,6 +119,24 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
             TOOLBARS
         );
         connectSearch(widgets.search, map, toolbars.panels.toolbox);
+
+        // A widget does not place itself: the application says the corner.
+        // The scale line goes after the toolbar of its corner, so it is above
+        // it (the corner grows upwards), not over the attribution at the
+        // bottom of the map. The slider is under the zoom buttons (CSS).
+        map.shell.addContent(
+            new ScaleLine().configure({
+                map,
+                units: 'metric',
+                minWidth: 100,
+                maxWidth: 200,
+            }),
+            'bottomLeft'
+        );
+        map.shell.addContent(
+            new ZoomSlider().configure({ map, label: 'Map zoom control' }),
+            'topLeft'
+        );
 
         // The panel opened last is in front, whichever corner it is in.
         stackPanels(
