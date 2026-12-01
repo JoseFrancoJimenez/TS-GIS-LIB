@@ -129,38 +129,6 @@ describe('AppMap', () => {
         });
     });
 
-    describe('when the state has another order', () => {
-        it('draws them in it: the first one on top', () => {
-            const { map, state } = create();
-            const order = [...ids].reverse();
-
-            state.updateLayerOrder({ order });
-
-            order.forEach((id, index) => {
-                expect(map.getLayer(id).getZIndex()).toBe(order.length - index);
-            });
-        });
-
-        it('changes only the order: what is on stays as it is', () => {
-            const { map, state } = create();
-            const order = [
-                'railways',
-                ...ids.filter((id) => id !== 'railways'),
-            ];
-
-            state.updateLayerOrder({ order });
-
-            expect(map.getLayer('satellite').getVisible()).toBe(false);
-            state.updateLayerVisibility({
-                layerId: 'satellite',
-                visible: true,
-            });
-            expect(map.getLayer('satellite').getZIndex()).toBe(
-                order.length - order.indexOf('satellite')
-            );
-        });
-    });
-
     describe('when the state filters a layer', () => {
         const range = { lower: 2, upper: 5 };
 

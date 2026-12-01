@@ -163,6 +163,52 @@ describe('LayerLoadErrors', () => {
         });
     });
 
+    describe('taking the user to a layer', () => {
+        it('gives the focus to the button that tries that layer again, and not to another one', () => {
+            const { loadErrors, fail } = create();
+            fail(first.id, second.id);
+
+            loadErrors.showLayer(second.id);
+
+            const [firstRetry, secondRetry] = retryButtons(loadErrors);
+            expect(document.activeElement).toBe(secondRetry.elems.control);
+            expect(document.activeElement).not.toBe(firstRetry.elems.control);
+        });
+
+        it('opens the pill the user collapsed', () => {
+            const { loadErrors, fail } = create();
+            fail(first.id);
+            pillOf(loadErrors).expanded = false;
+
+            loadErrors.showLayer(first.id);
+
+            expect(pillOf(loadErrors).expanded).toBe(true);
+            expect(document.activeElement).toBe(
+                retryButtons(loadErrors)[0].elems.control
+            );
+        });
+
+        it('does nothing for a layer that did not fail: the pill stays as it was', () => {
+            const { loadErrors, fail } = create();
+            fail(first.id);
+            pillOf(loadErrors).expanded = false;
+
+            loadErrors.showLayer(second.id);
+
+            expect(pillOf(loadErrors).expanded).toBe(false);
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('does not try the layer again: it takes the user there, and the user decides', () => {
+            const { loadErrors, fail, retried } = create();
+            fail(first.id);
+
+            loadErrors.showLayer(first.id);
+
+            expect(retried).not.toHaveBeenCalled();
+        });
+    });
+
     describe('when the layers load', () => {
         it('takes the line of a layer that loads away', () => {
             const { loadErrors, fail } = create();

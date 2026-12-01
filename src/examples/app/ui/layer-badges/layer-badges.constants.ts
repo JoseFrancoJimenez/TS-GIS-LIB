@@ -17,6 +17,9 @@ const BADGES = {
         icon: 'fa-solid fa-triangle-exclamation',
         label: 'Could not load',
         tone: 'error',
+        // Pressing it takes the user to the line of the layer in the pill of the
+        // layers that did not load (`connectLayerTools()` of the application).
+        clickable: true,
     },
 } as const satisfies Record<string, Badge>;
 

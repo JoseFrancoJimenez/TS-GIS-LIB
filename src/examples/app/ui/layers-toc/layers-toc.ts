@@ -8,15 +8,13 @@ import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
 /**
  * The table of contents of the layers of the app: the groups and the layers of
- * the config, with each layer on or off as the state says. It knows neither the
+ * the config, with each layer on or off as the state says. The user cannot move
+ * them: they are in the order the map draws them in. It knows neither the
  * map nor the layers on it: what the user does goes to the state, and the map
  * (`AppMap`) does what the state says.
  *
  * - A layer turned on or off goes to the state, and a layer that the state
  *   turns on or off from somewhere else changes its switch.
- * - A layer moved, among the ones of its group, or a group among its siblings,
- *   goes to the state as the order the layers are in now, from the top, which
- *   is the order the map draws them in.
  * - A layer that the state says could not be loaded is disabled, so that the
  *   user is not offered to turn it on or off, and has a mark that says so; it is
  *   enabled when it loads.
@@ -41,7 +39,6 @@ class LayersToc extends Toc {
         this.items = this.#layerItems();
 
         this.addEventListener('visiblechange', this.#onVisibleChange);
-        this.addEventListener('orderchange', this.#onOrderChange);
         this.#subscriptions = [
             this.state.on(
                 'layerVisibilityChanged',
@@ -53,31 +50,20 @@ class LayersToc extends Toc {
     }
 
     /** It has no use for what the state says once it is out of the page. */
-    override disconnectedCallback(): void {
-        super.disconnectedCallback();
+    disconnectedCallback(): void {
         this.#subscriptions.forEach((subscription) => subscription.remove());
         this.#subscriptions = [];
     }
 
     /**
-     * The groups and the layers of the config, each layer as the state says it
-     * is now and in the order the state draws them in: a group goes where its
-     * first layer is, so that what the user moved stays moved.
+     * The groups and the layers of the config, in the order the layers are
+     * drawn in, each layer as the state says it is now.
      */
     #layerItems(): TocItem[] {
         const { state } = this;
-        const order = state.getLayerOrder();
-        const rank = (id: string): number => order.indexOf(id);
 
-        return appConfig.groups
-            .map((group) => ({
-                ...group,
-                layers: [...group.layers].sort(
-                    (a, b) => rank(a.id) - rank(b.id)
-                ),
-            }))
-            .sort((a, b) => rank(a.layers[0].id) - rank(b.layers[0].id))
-            .map((group): TocItem => ({
+        return appConfig.groups.map(
+            (group): TocItem => ({
                 id: group.id,
                 label: group.label,
                 children: group.layers.map((layer) => ({
@@ -87,17 +73,14 @@ class LayersToc extends Toc {
                     disabled: state.isLayerFailed(layer.id),
                     badges: layerBadges(state, layer.id),
                 })),
-            }));
+            })
+        );
     }
 
     #onVisibleChange = (event: Event): void => {
         const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
             .detail;
         this.state.updateLayerVisibility({ layerId: id, visible });
-    };
-
-    #onOrderChange = (): void => {
-        this.state.updateLayerOrder({ order: this.order });
     };
 
     #onLayerVisibilityChanged = ({ layerId, visible }: LayerParams): void => {

@@ -1,6 +1,6 @@
 import { followLayerBadges, layerBadges } from '../layer-badges';
 import { AppState } from '../../state';
-import type { LayerParams, LayerOrderParams, State } from '../../state';
+import type { LayerParams, State } from '../../state';
 import type { Subscription } from '@/components';
 import { Legend } from '@/widgets/legend';
 import type { LegendLayer } from '@/widgets/legend';
@@ -13,8 +13,7 @@ import type { LegendLayer } from '@/widgets/legend';
  *
  * - A layer that the state turns on or off, from the table of contents or from
  *   anywhere else, shows or hides its card.
- * - The order the state says the layers are drawn in is the order of the cards,
- *   from the top.
+ * - The cards are in the order the layers are drawn in, from the top.
  * - A layer with no `legend` in its config has no card.
  * - A layer that the state filters, or that could not be loaded, has a badge that
  *   says so, as in the table of contents.
@@ -42,7 +41,6 @@ class LayersLegend extends Legend {
                 'layerVisibilityChanged',
                 this.#onLayerVisibilityChanged
             ),
-            this.state.on('layerOrderChanged', this.#onLayerOrderChanged),
             followLayerBadges(this, this.state),
         ];
     }
@@ -82,9 +80,6 @@ class LayersLegend extends Legend {
         this.setVisible(layerId, visible);
     };
 
-    #onLayerOrderChanged = ({ order }: LayerOrderParams): void => {
-        this.order = order;
-    };
 }
 
 customElements.define(LayersLegend.tagName, LayersLegend);

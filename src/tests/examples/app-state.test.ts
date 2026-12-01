@@ -97,7 +97,6 @@ describe('the state of the app', () => {
 
             state.initializeLayers(given);
             state.updateLayerVisibility({ layerId: 'a', visible: true });
-            state.updateLayerOrder({ order: ['b', 'a'] });
 
             expect(given).toEqual(copy);
         });
@@ -446,85 +445,6 @@ describe('the state of the app', () => {
                 'Layer "nope" is not in the state.'
             );
             expect(heard).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('the order', () => {
-        it('is what getLayerOrder says afterwards, and the order of getLayers', () => {
-            const state = create();
-
-            state.updateLayerOrder({ order: ['c', 'a', 'b'] });
-
-            expect(state.getLayerOrder()).toEqual(['c', 'a', 'b']);
-            expect([...state.getLayers().keys()]).toEqual(['c', 'a', 'b']);
-        });
-
-        it('dispatches layerOrderChanged with the order', () => {
-            const state = create();
-            const heard = vi.fn();
-            state.on('layerOrderChanged', heard);
-
-            state.updateLayerOrder({ order: ['b', 'c', 'a'] });
-
-            expect(heard).toHaveBeenCalledTimes(1);
-            expect(heard).toHaveBeenCalledWith({ order: ['b', 'c', 'a'] });
-        });
-
-        it('dispatches a copy: changing it does not change the order', () => {
-            const state = create();
-            state.on('layerOrderChanged', ({ order }) => order.reverse());
-
-            state.updateLayerOrder({ order: ['b', 'c', 'a'] });
-
-            expect(state.getLayerOrder()).toEqual(['b', 'c', 'a']);
-        });
-
-        it('keeps its own copy of what it is given', () => {
-            const state = create();
-            const order = ['c', 'b', 'a'];
-
-            state.updateLayerOrder({ order });
-            order.reverse();
-
-            expect(state.getLayerOrder()).toEqual(['c', 'b', 'a']);
-        });
-
-        it('dispatches nothing for the order it already has', () => {
-            const state = create();
-            const heard = vi.fn();
-            state.on('layerOrderChanged', heard);
-
-            state.updateLayerOrder({ order: ['a', 'b', 'c'] });
-
-            expect(heard).not.toHaveBeenCalled();
-        });
-
-        it.each([
-            ['a layer is missing', ['a', 'b']],
-            ['there is a layer more', ['a', 'b', 'c', 'd']],
-            ['a layer is not one of them', ['a', 'b', 'x']],
-            ['a layer is twice', ['a', 'a', 'b']],
-            ['it is empty', []],
-        ])('throws when %s, and changes nothing', (_name, order) => {
-            const state = create();
-            const heard = vi.fn();
-            state.on('layerOrderChanged', heard);
-
-            expect(() => state.updateLayerOrder({ order })).toThrow(
-                /each of the layers once/
-            );
-
-            expect(state.getLayerOrder()).toEqual(['a', 'b', 'c']);
-            expect(heard).not.toHaveBeenCalled();
-        });
-
-        it('does not change which layers are on', () => {
-            const state = create();
-
-            state.updateLayerOrder({ order: ['c', 'b', 'a'] });
-
-            expect(state.getLayer('a').visible).toBe(true);
-            expect(state.getLayer('b').visible).toBe(false);
         });
     });
 

@@ -5,6 +5,5 @@ export type {
     TocItem,
     TocBadgeClickDetail,
     TocVisibleChangeDetail,
-    TocOrderChangeDetail,
     TocElements,
 } from './toc.types';

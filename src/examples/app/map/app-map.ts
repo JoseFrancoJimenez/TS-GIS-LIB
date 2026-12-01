@@ -3,7 +3,6 @@ import { createRangeFilter } from './range-filter';
 import { AppState } from '../state';
 import type {
     FilterParams,
-    LayerOrderParams,
     LayerParams,
     LayerRetryParams,
     State,
@@ -20,10 +19,9 @@ import type { LayerLoadError, MapConfig } from '@/components/mapping';
  * - It puts the layers of the state on the map when it is made (the state has to
  *   have them: `initializeLayers()`), above the base map of `OlLibMap`, which is
  *   under all of them, by their `zIndex`, from 1 for the one at the bottom.
- * - A layer that is turned on or off is shown or hidden, a new order is the order
- *   they are drawn in (the first one on top), a layer that is filtered shows
- *   only the points that the filter lets through, and a layer that is asked to
- *   be retried is loaded again.
+ * - A layer that is turned on or off is shown or hidden, a layer that is
+ *   filtered shows only the points that the filter lets through, and a layer
+ *   that is asked to be retried is loaded again.
  * - It tells the state what only it knows: the layers that it could not load
  *   (`layerLoadErrorsChanged`), so that the widgets know them from the state, as
  *   they know everything else.
@@ -43,7 +41,6 @@ class AppMap extends OlLibMap {
         }
         this.#stack(state.getLayerOrder());
 
-        state.on('layerOrderChanged', this.#onLayerOrderChanged);
         state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
         state.on('filterChanged', this.#onFilterChanged);
         state.on('layerRetryRequested', this.#onLayerRetryRequested);
@@ -56,10 +53,6 @@ class AppMap extends OlLibMap {
             this.getLayer(id).setZIndex(order.length - index)
         );
     }
-
-    #onLayerOrderChanged = ({ order }: LayerOrderParams): void => {
-        this.#stack(order);
-    };
 
     #onLayerVisibilityChanged = ({ layerId, visible }: LayerParams): void => {
         this.getLayer(layerId).setVisible(visible);

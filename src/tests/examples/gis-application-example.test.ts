@@ -34,9 +34,12 @@ const create = () => {
     const map = new UndrawnMap(CONFIG);
     app.initialize(map);
 
-    const { toc, legend, filter, search, home } = app.widgets;
+    const { toc, legend, filter, search, home, layerLoadErrors } = app.widgets;
     const showLayer = vi
         .spyOn(filter, 'showLayer')
+        .mockImplementation(() => {});
+    const showError = vi
+        .spyOn(layerLoadErrors, 'showLayer')
         .mockImplementation(() => {});
     const toolbox = (corner: string): Toolbox =>
         document.querySelector<Toolbox>(`.${corner}-toolbox`)!;
@@ -50,6 +53,7 @@ const create = () => {
         search,
         home,
         showLayer,
+        showError,
         layerTools: toolbox('top-right'),
         searchTools: toolbox('top-left'),
         legendTools: toolbox('bottom-right'),
@@ -178,23 +182,54 @@ describe('GISApplicationExample', () => {
         });
 
         it('does nothing for another badge', () => {
-            const { legend, layerTools, showLayer } = create();
+            const { legend, layerTools, showLayer, showError } = create();
 
-            pressBadge(legend, 'railways', 'failed');
+            pressBadge(legend, 'railways', 'other');
 
             expect(layerTools.active).toBeNull();
             expect(showLayer).not.toHaveBeenCalled();
+            expect(showError).not.toHaveBeenCalled();
         });
     });
 
-    it('does nothing for a badge of the table of contents that is not the funnel', () => {
-        const { toc, layerTools, showLayer } = create();
+    it('does nothing for a badge of the table of contents that is not one it knows', () => {
+        const { toc, layerTools, showLayer, showError } = create();
         layerTools.active = 'toc';
 
-        pressBadge(toc, 'railways', 'failed');
+        pressBadge(toc, 'railways', 'other');
 
         expect(layerTools.active).toBe('toc');
         expect(showLayer).not.toHaveBeenCalled();
+        expect(showError).not.toHaveBeenCalled();
+    });
+
+    describe('when the triangle of a layer that could not load is pressed', () => {
+        it('takes the user to the line of that layer in the pill of the errors', () => {
+            const { toc, showError } = create();
+
+            pressBadge(toc, 'railways', 'failed');
+
+            expect(showError).toHaveBeenCalledTimes(1);
+            expect(showError).toHaveBeenCalledWith('railways');
+        });
+
+        it('does the same from the legend', () => {
+            const { legend, showError } = create();
+
+            pressBadge(legend, 'railways', 'failed');
+
+            expect(showError).toHaveBeenCalledWith('railways');
+        });
+
+        it('leaves the tool that is open as it is, and does not open the filter', () => {
+            const { toc, layerTools, showLayer } = create();
+            layerTools.active = 'toc';
+
+            pressBadge(toc, 'railways', 'failed');
+
+            expect(layerTools.active).toBe('toc');
+            expect(showLayer).not.toHaveBeenCalled();
+        });
     });
 
     describe('when the filter asks for the table of contents', () => {

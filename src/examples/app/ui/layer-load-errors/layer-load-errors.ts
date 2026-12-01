@@ -27,6 +27,10 @@ import { generateId } from '@/utils/core';
  * library: it is a `Pill` of the library with the list, the texts and the rules
  * of this app.
  *
+ * - `showLayer(id)` takes the user to the line of a layer, as if they had gone
+ *   there: it opens the pill if it was collapsed and gives the focus to the
+ *   button that tries the layer again.
+ *
  * It follows the state while it is in the page. The state is the one of the app
  * (`AppState`) unless the page gives another, before the pill is in the page.
  */
@@ -56,6 +60,25 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     disconnectedCallback(): void {
         this.#subscriptions.forEach((subscription) => subscription.remove());
         this.#subscriptions = [];
+    }
+
+    /**
+     * Takes the user to the line of a layer that did not load: the pill opens
+     * if it was collapsed, and the button that tries that layer again has the
+     * focus. The page does it when the user asks about a layer (the mark that
+     * says it could not load). It does nothing for a layer that loads.
+     */
+    showLayer(layerId: string): void {
+        this.whenRendered(() => {
+            const { pill, list } = this.elems;
+            const line = [...list.children].find(
+                (item) => (item as HTMLElement).dataset.layerId === layerId
+            );
+            if (!line) return;
+
+            pill.expanded = true;
+            line.querySelector<Button>('.layer-load-errors__retry')?.focus();
+        });
     }
 
     html(): string {
@@ -110,6 +133,7 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
 
     #buildItem(layerId: string): HTMLLIElement {
         const item = document.createElement('li');
+        item.dataset.layerId = layerId;
 
         const message = document.createElement('span');
         message.className = 'layer-load-errors__message';

@@ -1,9 +1,6 @@
 /** A layer that is turned on or off. */
 type LayerParams = { layerId: string; visible: boolean };
 
-/** The ids of all the layers in the order they are drawn in, the first on top. */
-type LayerOrderParams = { order: string[] };
-
 /**
  * How a layer of points is filtered: the points whose number is between the two
  * values, both included, stay, and the others are hidden.
@@ -21,7 +18,6 @@ type LayerRetryParams = { layerId: string };
 
 type AppStateEvents = {
     layerVisibilityChanged: LayerParams;
-    layerOrderChanged: LayerOrderParams;
     filterChanged: FilterParams;
     layerFailedChanged: LayerFailedParams;
     layerRetryRequested: LayerRetryParams;
@@ -29,7 +25,6 @@ type AppStateEvents = {
 
 export type {
     LayerParams,
-    LayerOrderParams,
     LayerFilter,
     FilterParams,
     LayerFailedParams,

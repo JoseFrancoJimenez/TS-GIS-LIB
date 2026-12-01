@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Button } from '@/ui/buttons';
 import type { Switch } from '@/ui/switch';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
@@ -50,14 +49,6 @@ const li = (toc: Toc, id: string): HTMLElement =>
 
 const switchOf = (toc: Toc, id: string): Switch =>
     li(toc, id).querySelector('switch-component') as Switch;
-
-/** The up and down buttons of an item (not the one that expands a group). */
-const buttonsOf = (toc: Toc, id: string): { up: Button; down: Button } => {
-    const [up, down] = li(toc, id).querySelectorAll<Button>(
-        ':scope > .nested-list__extras .toc__controls button-component, :scope > .nested-list__header .toc__controls button-component'
-    );
-    return { up, down };
-};
 
 const rowsOf = (toc: Toc): string[] =>
     [...toc.querySelectorAll<HTMLElement>('li[data-id]')].map(
@@ -123,10 +114,20 @@ describe('the table of contents of the app', () => {
             expect(switchOf(toc, 'railways').checked).toBe(false);
         });
 
-        it('has the order of the state', () => {
+        it('has the layers in the order the state draws them in', () => {
             const { toc, state } = create();
 
-            expect(toc.order).toEqual(state.getLayerOrder());
+            const layers = state.getLayerOrder();
+            expect(rowsOf(toc).filter((id) => layers.includes(id))).toEqual(
+                layers
+            );
+        });
+
+        it('cannot move a layer or a group: it has no handle and no buttons to do it', () => {
+            const { toc } = create();
+
+            expect(toc.querySelector('.toc__handle')).toBeNull();
+            expect(toc.querySelector('.toc__move')).toBeNull();
         });
 
         it('opens the groups', () => {
@@ -175,86 +176,6 @@ describe('the table of contents of the app', () => {
                 layerId: 'satellite',
                 visible: true,
             });
-        });
-
-        it('moving a layer tells the state the order, from the top', () => {
-            const { toc, state } = create();
-
-            buttonsOf(toc, 'topographic').down.elems.control.click();
-
-            expect(state.getLayerOrder()).toEqual([
-                'earthquakes',
-                'fire-weather-stations',
-                'air-temperature',
-                'railways',
-                'satellite',
-                'topographic',
-                'night-lights',
-            ]);
-            expect(state.getLayerOrder()).toEqual(toc.order);
-        });
-
-        it('moving a layer inside its group does not take it out: the groups keep their layers', () => {
-            const { toc, state } = create();
-
-            buttonsOf(toc, 'air-temperature').down.elems.control.click();
-
-            expect(state.getLayerOrder().slice(0, 4)).toEqual([
-                'earthquakes',
-                'fire-weather-stations',
-                'railways',
-                'air-temperature',
-            ]);
-            expect(state.getLayerOrder().slice(4).sort()).toEqual([
-                'night-lights',
-                'satellite',
-                'topographic',
-            ]);
-        });
-
-        it('moving a group tells the state the order, with its layers', () => {
-            const { toc, state } = create();
-
-            buttonsOf(toc, 'overlays').down.elems.control.click();
-
-            expect(state.getLayerOrder()).toEqual([
-                'topographic',
-                'satellite',
-                'night-lights',
-                'earthquakes',
-                'fire-weather-stations',
-                'air-temperature',
-                'railways',
-            ]);
-        });
-
-        it('dispatches layerOrderChanged once for each move', () => {
-            const { toc, state } = create();
-            const heard = vi.fn();
-            state.on('layerOrderChanged', heard);
-
-            buttonsOf(toc, 'satellite').up.elems.control.click();
-
-            expect(heard).toHaveBeenCalledTimes(1);
-            expect(heard.mock.calls[0][0].order).toEqual([
-                'earthquakes',
-                'fire-weather-stations',
-                'air-temperature',
-                'railways',
-                'satellite',
-                'topographic',
-                'night-lights',
-            ]);
-        });
-
-        it('does not turn a layer on or off when it is moved', () => {
-            const { toc, state } = create();
-            const heard = vi.fn();
-            state.on('layerVisibilityChanged', heard);
-
-            buttonsOf(toc, 'satellite').up.elems.control.click();
-
-            expect(heard).not.toHaveBeenCalled();
         });
     });
 
@@ -405,13 +326,13 @@ describe('the table of contents of the app', () => {
             expect(badgesOf(toc, second.id)).toEqual([]);
         });
 
-        it('has a mark that is only an image: there is nothing to do with it', () => {
+        it('has a mark that can be pressed: a button that takes to the pill of the layers that did not load', () => {
             const { toc, fail } = create();
 
             fail(first.id);
 
             const badge = li(toc, first.id).querySelector('.badges__badge');
-            expect(badge?.localName).toBe('i');
+            expect(badge?.localName).toBe('button');
         });
 
         it('takes the mark off when the layer loads', () => {

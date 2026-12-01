@@ -114,7 +114,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                      did not load, which shows only when one does not. -->
                 <div class="map-notices">
                     <${notice}></${notice}>
-                    <${loadErrors}></${loadErrors}>
+                    <${loadErrors} data-elem="layerLoadErrors" data-app-widget></${loadErrors}>
                 </div>
             </${shell}>
 
@@ -179,14 +179,17 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     }
 
     /**
-     * Connects the table of contents, the legend and the filter, which do not
-     * know each other, nor the toolbox they are in: it is the application, the
-     * composer, that listens to them. The table of contents and the filter are
-     * two tools of the same toolbox.
+     * Connects the table of contents, the legend, the filter and the pill of the
+     * layers that did not load, which do not know each other, nor the toolbox
+     * they are in: it is the application, the composer, that listens to them.
+     * The table of contents and the filter are two tools of the same toolbox.
      *
      * - The funnel of a layer that is filtered (a badge of the toc and of the
      *   legend that can be pressed) opens the filter, with that layer picked, so
      *   that the user sees what it is filtered by and can change it or remove it.
+     * - The triangle of a layer that could not be loaded (the other badge that
+     *   can be pressed) takes the user to the line of that layer in the pill of
+     *   the layers that did not load, where it can be tried again.
      * - The button of the notice of the filter, which asks for a layer that is
      *   hidden to be turned on, opens the table of contents.
      */
@@ -211,10 +214,13 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         const { id, badgeId } = (
             event as CustomEvent<TocBadgeClickDetail | LegendBadgeClickDetail>
         ).detail;
-        if (badgeId !== BADGES.filtered.id) return;
 
-        this.widgets.filter.showLayer(id);
-        this.#toolbars.topRight.toolbox.active = FILTER_TOOL;
+        if (badgeId === BADGES.filtered.id) {
+            this.widgets.filter.showLayer(id);
+            this.#toolbars.topRight.toolbox.active = FILTER_TOOL;
+        } else if (badgeId === BADGES.failed.id) {
+            this.widgets.layerLoadErrors.showLayer(id);
+        }
     };
 
     #onTocRequest = (): void => {

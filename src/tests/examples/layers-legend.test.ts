@@ -97,17 +97,6 @@ describe('LayersLegend', () => {
         expect(shown(legend)).toEqual(withLegend.map((layer) => layer.id));
     });
 
-    it('follows the order the state says the layers are drawn in', () => {
-        const { legend, state } = create();
-        const reversed = [...state.getLayerOrder()].reverse();
-
-        state.updateLayerOrder({ order: reversed });
-
-        expect(legend.order).toEqual(
-            reversed.filter((id) => withLegend.some((layer) => layer.id === id))
-        );
-    });
-
     describe('the badges of a layer', () => {
         const [first, second] = withLegend;
 
@@ -181,7 +170,7 @@ describe('LayersLegend', () => {
             ]);
         });
 
-        it('has the badge of the filter as a button, and the one of the failure as an image', () => {
+        it('has the badge of the filter and the one of the failure as buttons', () => {
             const { legend, state } = create();
             state.updateFilter({
                 layerId: first.id,
@@ -191,7 +180,7 @@ describe('LayersLegend', () => {
 
             const [funnel, warning] = legend.querySelectorAll('.badges__badge');
             expect(funnel.localName).toBe('button');
-            expect(warning.localName).toBe('i');
+            expect(warning.localName).toBe('button');
         });
     });
 });

@@ -20,16 +20,8 @@ class TocFlatExample extends WebComponent<TocFlatExampleElements> {
     static readonly examplePath: string =
         'src/examples/ui/sections/toc/flat.ts';
 
-    /**
-     * The texts of the two buttons are properties, as they are in every
-     * component.
-     */
     afterRender(): void {
-        const { toc } = this.elems;
-
-        toc.moveUpLabel = 'Subir';
-        toc.moveDownLabel = 'Bajar';
-        toc.items = FLAT_LAYERS;
+        this.elems.toc.items = FLAT_LAYERS;
     }
 
     html(): string {

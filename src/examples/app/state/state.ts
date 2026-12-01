@@ -4,14 +4,14 @@ import type {
     FilterParams,
     LayerFailedParams,
     LayerFilter,
-    LayerOrderParams,
     LayerParams,
 } from './state.types';
 import { Evented } from '@/components';
 
 /**
- * What the widgets of the app share: the layers, which of them are on, the
- * order they are drawn in, how they are filtered and which of them could not be
+ * What the widgets of the app share: the layers, which of them are on (the
+ * order they are drawn in is the one they are given in, and it does not change),
+ * how they are filtered and which of them could not be
  * loaded. A widget changes it with `update...()` and hears the others' changes
  * with `on()`, so none of them knows the others: the table of contents does not
  * touch the map, and the map does not know the table of contents. It is the
@@ -34,13 +34,11 @@ import { Evented } from '@/components';
  * ```
  *
  * What it gives back is a copy: changing it does not change the state. Events
- * are only dispatched for what changes: setting a layer as it is, or the order
- * as it is, tells nobody. The exception is `retryLayer()`, which is a thing to
+ * are only dispatched for what changes: setting a layer as it is tells nobody. The exception is `retryLayer()`, which is a thing to
  * do, not something to read.
  */
 class State extends Evented<AppStateEvents> {
     #layers = new Map<string, LayerConfig>();
-    #order: string[] = [];
     /** How each filtered layer is filtered, in the order they were filtered. */
     #filters = new Map<string, LayerFilter>();
     #failed = new Set<string>();
@@ -57,7 +55,6 @@ class State extends Evented<AppStateEvents> {
                 { ...structuredClone(layer), visible: layer.visible ?? true },
             ])
         );
-        this.#order = layers.map((layer) => layer.id);
         this.#filters = new Map();
         this.#failed = new Set();
     }
@@ -70,13 +67,13 @@ class State extends Evented<AppStateEvents> {
     /** The config of every layer, by id, in the order they are drawn in. */
     getLayers(): Map<string, LayerConfig> {
         return new Map(
-            this.#order.map((id) => [id, structuredClone(this.#get(id))])
+            [...this.#layers].map(([id, layer]) => [id, structuredClone(layer)])
         );
     }
 
     /** The ids of all the layers in the order they are drawn in, the first on top. */
     getLayerOrder(): string[] {
-        return [...this.#order];
+        return [...this.#layers.keys()];
     }
 
     /** Turns a layer on or off. Throws if there is no such layer. */
@@ -86,28 +83,6 @@ class State extends Evented<AppStateEvents> {
 
         layer.visible = visible;
         this.emit('layerVisibilityChanged', { layerId, visible });
-    }
-
-    /**
-     * Sets the order the layers are drawn in. It has to have every layer once,
-     * and nothing else: it throws if it does not.
-     */
-    updateLayerOrder({ order }: LayerOrderParams): void {
-        const known = [...this.#layers.keys()];
-        const same =
-            order.length === known.length &&
-            new Set(order).size === order.length &&
-            order.every((id) => this.#layers.has(id));
-        if (!same) {
-            throw new Error(
-                `The order has to have each of the layers once: ${known.join(', ')}.`
-            );
-        }
-
-        if (order.every((id, index) => id === this.#order[index])) return;
-
-        this.#order = [...order];
-        this.emit('layerOrderChanged', { order: [...order] });
     }
 
     /** How a layer is filtered, or `undefined` if it is not. Throws if there is no such layer. */
@@ -165,7 +140,7 @@ class State extends Evented<AppStateEvents> {
 
     /** The layers that could not be loaded, in the order they are drawn in. */
     getFailedLayers(): string[] {
-        return this.#order.filter((id) => this.#failed.has(id));
+        return [...this.#layers.keys()].filter((id) => this.#failed.has(id));
     }
 
     /**
