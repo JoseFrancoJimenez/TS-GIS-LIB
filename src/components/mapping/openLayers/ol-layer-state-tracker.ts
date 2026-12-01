@@ -4,20 +4,19 @@ import {
     unByKey,
     VectorSource,
     type EventsKey,
-} from './olImports';
-import type { MultiEventTarget } from './olLayerStateTracker.types';
+} from './ol-imports';
+import {
+    CLEAR_EVENTS,
+    FULL_EXTENT,
+    LOAD_END_EVENTS,
+    LOAD_ERROR_EVENTS,
+    LOAD_START_EVENTS,
+    LOAD_TIMEOUT_MS,
+} from './ol-layer-state-tracker.constants';
+import type { MultiEventTarget } from './ol-layer-state-tracker.types';
 import { Evented } from '@/components';
 
-const START = ['tileloadstart', 'imageloadstart', 'featuresloadstart'];
-const END = ['tileloadend', 'imageloadend', 'featuresloadend'];
-const ERROR = ['tileloaderror', 'imageloaderror', 'featuresloaderror'];
-const CLEAR = ['clear'];
-
-const FULL_EXTENT = [-Infinity, -Infinity, Infinity, Infinity];
-const LOAD_TIMEOUT_MS = 60000;
-
-// Event type for layer events that can be tracked for busy/idle state
-// helper function to subscribe to multiple events on a target and return the OL event keys
+/** Listens to several events of a target at once, and gives the keys that stop it. */
 const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
     (target as MultiEventTarget).on(types, fn);
 
@@ -55,23 +54,32 @@ class LayerStateTracker extends Evented {
         source.set('loadTimeoutMs', timeout);
 
         this.#olLayerListeners.set(layer, [
-            ...onAny(source, START, () =>
+            ...onAny(source, LOAD_START_EVENTS, () =>
                 this.#onLoadStart(layer, source, timeout)
             ),
-            ...onAny(source, END, () => {
-                this.#finishTrackedLoad(layer);
-                this.#loadedLayers.add(layer);
-                this.emit('layerLoadSuccess', { layer });
-            }),
-            ...onAny(source, ERROR, () => {
-                this.#finishTrackedLoad(layer);
-                this.emit('layerLoadError', { layer });
-            }),
-            ...onAny(source, CLEAR, () => {
-                this.#clearTrackedLoads(layer);
-                this.invalidate(layer);
-            }),
+            ...onAny(source, LOAD_END_EVENTS, () => this.#onLoadEnd(layer)),
+            ...onAny(source, LOAD_ERROR_EVENTS, () => this.#onLoadError(layer)),
+            ...onAny(source, CLEAR_EVENTS, () => this.#onClear(layer)),
         ]);
+    }
+
+    /** A load of the layer ended: it is loaded, and it is told so. */
+    #onLoadEnd(layer: Layer): void {
+        this.#finishTrackedLoad(layer);
+        this.#loadedLayers.add(layer);
+        this.emit('layerLoadSuccess', { layer });
+    }
+
+    /** A load of the layer failed: it is told so. */
+    #onLoadError(layer: Layer): void {
+        this.#finishTrackedLoad(layer);
+        this.emit('layerLoadError', { layer });
+    }
+
+    /** The source of the layer was emptied: the loads it waited for are over, and it is not loaded. */
+    #onClear(layer: Layer): void {
+        this.#clearTrackedLoads(layer);
+        this.invalidate(layer);
     }
 
     /**
@@ -121,6 +129,13 @@ class LayerStateTracker extends Evented {
         if (trackedLoads) this.#finishTrackedLoad(layer, trackedLoads.count);
     }
 
+    /**
+     * Gives a load up if it takes `timeout` milliseconds. `onTimeout` undoes what
+     * depends on the load and says whether the timeout still applies (it does
+     * not if the load ended, or was replaced by another, in the meantime); if it
+     * does, the source is told to abort the load and, when `reportError` is
+     * set, the layer is reported as failed.
+     */
     #scheduleLoadTimeout(
         layer: Layer,
         source: NonNullable<ReturnType<Layer['getSource']>>,
@@ -178,7 +193,9 @@ class LayerStateTracker extends Evented {
             return;
         }
 
-        // Keep the busy state long enough for the loading indicator to become visible.
+        // Idle comes on the next turn of the event loop, not at once: a load that
+        // starts as the last one ends (the next tile, say) keeps the map busy
+        // instead of making it blink between busy and idle.
         if (this.#layersBusy) {
             this.#idleTimer = setTimeout(() => {
                 this.#layersBusy = false;
@@ -260,11 +277,11 @@ class LayerStateTracker extends Evented {
             };
 
             const keys = [
-                ...onAny(source, START, () => {
+                ...onAny(source, LOAD_START_EVENTS, () => {
                     started = true;
                 }),
-                ...onAny(source, END, () => done()),
-                ...onAny(source, ERROR, () =>
+                ...onAny(source, LOAD_END_EVENTS, () => done()),
+                ...onAny(source, LOAD_ERROR_EVENTS, () =>
                     done(new Error('Layer failed to load'))
                 ),
             ];

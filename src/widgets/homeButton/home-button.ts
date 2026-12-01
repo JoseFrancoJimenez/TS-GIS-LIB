@@ -1,5 +1,5 @@
 import * as HomeButtonConstants from './home-button.constants';
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import { Button } from '@/ui/buttons';
 
 const { DEFAULTS, WARNINGS } = HomeButtonConstants;

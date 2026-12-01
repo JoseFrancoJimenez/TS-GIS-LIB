@@ -1,5 +1,5 @@
 import type { Subscription } from '@/components';
-import type { MapUIShell } from '@/ui/mapShell/map-shell';
+import type { MapUIShell } from '@/ui/mapShell';
 
 /** Construction options for an LibMap instance. */
 interface MapConfig {
@@ -27,38 +27,33 @@ interface MapConfig {
 /** Initial home information for the map. */
 type HomeInfo = {
     center: [number, number];
-    zoom: number | undefined;
+    zoom: number;
 };
 
 /** Filter function for a layer renderer. */
 type LayerRendererFilter = {
     layerId: string;
-    filterFn?: (feature: object) => boolean;
+    /** Whether a feature is shown. To show them all again, reset the filter of the layer. */
+    filterFn: (feature: object) => boolean;
 };
 
 interface LibMapEvents {
     /** Fired after a layer is registered and added to the OL map. */
-    'layer:added': { layer: unknown };
+    layerAdded: { layer: unknown };
     /** Fired after a layer is removed from the OL map and its subscriptions cleaned up. */
-    'layer:removed': { layer: unknown };
+    layerRemoved: { layer: unknown };
     /** Fired when a tracked layer source reports a failed load. */
-    'layer:loaderror': { layerId: string; error: LayerLoadError };
+    layerLoadError: { layerId: string; error: LayerLoadError };
     /** Fired when a tracked layer load succeeds. */
-    'layer:loadsuccess': { layerId: string };
+    layerLoadSuccess: { layerId: string };
     /** Current load failures, maintained by the map implementation. */
     layerLoadErrorsChanged: { errors: LayerLoadError[] };
     /** Fired when the map becomes busy. */
     busy: { description: string; details: unknown };
     /** Fired when the map returns to idle. */
     idle: { description: string; details: unknown };
-    /** Fired when a drawing interaction starts. */
-    drawingStarted: { feature: unknown; source: unknown; event: unknown };
-    /** Fired when a drawing interaction finishes. */
-    drawingFinished: { feature: unknown; source: unknown; event: unknown };
     /** Fired, as it happens, when what the map shows changes: its zoom, its centre or its size. */
-    viewchange: Record<string, never>;
-    /** Fired when a drawing interaction is stopped. */
-    drawingStopped: { feature: unknown; source: unknown; event: unknown };
+    viewChanged: Record<string, never>;
 }
 
 /** Minimal display metadata for a failed map layer. */
@@ -86,6 +81,16 @@ interface ScaleLineOptions {
     minWidth?: number;
     /** The most width of the line, in pixels. */
     maxWidth?: number;
+}
+
+/** Options for `LibMap.zoomToExtent`. */
+interface ZoomToExtentOptions {
+    /** The most the map zooms in. */
+    maxZoom?: number;
+    /** The margin around the extent, in pixels: top, right, bottom, left. */
+    padding?: [number, number, number, number];
+    /** How long the view takes, in milliseconds. */
+    duration?: number;
 }
 
 /** The least and the most the map can zoom. */
@@ -119,13 +124,13 @@ interface LibMap {
      * when a layer loads the first time. Throws if there is no such layer.
      */
     retryLayer(id: string): void;
-    applyLayerRendererFilter(params: unknown): Promise<void>;
+    applyLayerRendererFilter(params: LayerRendererFilter): Promise<void>;
     resetLayerRendererFilter(layerId: string): void;
     hitTest(
         pixel: [number, number],
         targetLayers?: string[]
     ): Map<string, unknown[]>;
-    zoomToExtent(extent: MapExtent, options: unknown): void;
+    zoomToExtent(extent: MapExtent, options?: ZoomToExtentOptions): void;
     zoomToHome(): void;
     zoomTo(longitude: number, latitude: number, zoom?: number): void;
     /** How zoomed in the map is now. */
@@ -141,7 +146,7 @@ interface LibMap {
     /** The least and the most the map can really zoom, now (it depends on its size). */
     getZoomRange(): ZoomRange;
     /**
-     * `viewchange` is the map's own event for any change of what the map shows
+     * `viewChanged` is the map's own event for any change of what the map shows
      * (the zoom, where its centre is, or its size), as it happens: a widget
      * that follows the view listens to it.
      */
@@ -163,4 +168,5 @@ export type {
     ScaleLineOptions,
     ScaleLineUnits,
     ZoomRange,
+    ZoomToExtentOptions,
 };

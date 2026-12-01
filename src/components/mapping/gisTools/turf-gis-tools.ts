@@ -9,7 +9,7 @@ import type {
     GisTools,
     PolygonFeature,
     PolygonGeometry,
-} from './gisTools.types';
+} from './gis-tools.types';
 
 const isPolygonGeometry = (
     geometry: Geometry | null | undefined
@@ -31,8 +31,8 @@ const toPolygonFeature = (
     };
 };
 
+/** Turf-backed GisTools implementation used by the coverage circles analysis. */
 class TurfGisTools implements GisTools {
-    /** Turf-backed GisTools implementation used by the coverage circles analysis. */
     /** Uses Turf buffer to generate a circle-like polygon from a point feature. */
     bufferPoint(request: BufferPointRequest): PolygonFeature | null {
         const turfPoint = point(request.feature.geometry.coordinates, {

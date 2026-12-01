@@ -12,8 +12,8 @@ type BufferPointRequest = {
     unit: 'meters' | 'kilometers' | 'feet' | 'miles' | 'nauticalmiles';
 };
 
+/** GIS abstraction boundary used by coverage circles and other analysis code. */
 interface GisTools {
-    /** GIS abstraction boundary used by coverage circles and other analysis code. */
     /** Builds a buffered polygon from a lon/lat point using the configured distance unit. */
     bufferPoint(request: BufferPointRequest): PolygonFeature | null;
     /** Dissolves multiple polygon features into a merged surface when union succeeds. */

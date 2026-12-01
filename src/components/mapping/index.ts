@@ -1,12 +1,12 @@
-export { BaseLibMap } from './baseLibMap.ts';
-export { OlLibMap } from './openLayers/olLibMap.ts';
-export { DrawTools } from './openLayers/drawTools.ts';
+export { BaseLibMap } from './base-lib-map.ts';
+export { OlLibMap } from './openLayers/ol-lib-map.ts';
+export { DrawTools } from './openLayers/draw-tools.ts';
 export type {
     GeometryTypeName,
     DrawToolsOptions,
     DrawToolsEvents,
-} from './openLayers/drawTools.types.ts';
-export { getGisTools } from './gisTools/gisToolsProvider.ts';
+} from './openLayers/draw-tools.types.ts';
+export { getGisTools } from './gisTools/gis-tools-provider.ts';
 export type {
     BufferPointRequest,
     FeatureProperties,
@@ -14,7 +14,7 @@ export type {
     PointFeature,
     PolygonFeature,
     PolygonGeometry,
-} from './gisTools/gisTools.types.ts';
+} from './gisTools/gis-tools.types.ts';
 export * as MapDefaults from './map-defaults.ts';
 export type {
     AddLayerOptions,
@@ -28,6 +28,7 @@ export type {
     ScaleLineOptions,
     ScaleLineUnits,
     ZoomRange,
+    ZoomToExtentOptions,
 } from './map.types.ts';
 export type {
     BaseLayerConfig,
@@ -36,4 +37,4 @@ export type {
     LegendItem,
     VariableConfig,
     VectorLayerConfig,
-} from './layerConfig.types.ts';
+} from './layer-config.types.ts';

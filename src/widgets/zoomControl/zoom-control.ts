@@ -3,7 +3,7 @@ import * as ZoomControlConstants from './zoom-control.constants';
 import type { ZoomControlElements } from './zoom-control.types';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import { Button } from '@/ui/buttons';
 
 const { DEFAULTS, ICONS } = ZoomControlConstants;
@@ -30,7 +30,7 @@ const css = ZoomControlConstants.CSS_CLASSES;
  * ```
  *
  * - `map` property: the map it zooms (`getZoom()`, `setZoom()`, `zoomBy()`,
- *   `getZoomRange()` and the map's `viewchange` event). Without one everything
+ *   `getZoomRange()` and the map's `viewChanged` event). Without one everything
  *   is disabled. It listens while it is in the page, and stops when it leaves it.
  * - `slider` attribute (or property): whether it has the slider. It does not by
  *   default, as the zoom buttons it replaces.
@@ -174,7 +174,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#subscription?.remove();
         this.#subscription =
             this.isConnected && this.#map
-                ? this.#map.on('viewchange', this.#onViewChange)
+                ? this.#map.on('viewChanged', this.#onViewChange)
                 : null;
     }
 

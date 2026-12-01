@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import { ZoomControl } from '@/widgets/zoomControl/zoom-control';
 
 /**
@@ -210,12 +210,12 @@ describe('ZoomControl', () => {
             expect(zoomBy).not.toHaveBeenCalled();
         });
 
-        it('listens to the `viewchange` event of the map', () => {
+        it('listens to the `viewChanged` event of the map', () => {
             const { map } = createMap();
             create({}, map);
 
             expect(map.on).toHaveBeenCalledWith(
-                'viewchange',
+                'viewChanged',
                 expect.any(Function)
             );
         });

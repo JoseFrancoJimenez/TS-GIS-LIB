@@ -5,7 +5,7 @@ import { appConfig } from '../../examples/app/config/config';
 import { GISApplicationExample } from '../../examples/app/gis-application-example';
 import { AppMap } from '../../examples/app/map/app-map';
 import { AppState } from '../../examples/app/state';
-import type { MapConfig } from '@/components/mapping/map.types';
+import type { MapConfig } from '@/components/mapping';
 import type { Toolbox } from '@/ui/toolbox';
 
 beforeEach(() => {

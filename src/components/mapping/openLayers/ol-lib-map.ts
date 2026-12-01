@@ -1,27 +1,50 @@
 import 'ol/ol.css';
-import * as OL from './olImports';
-import { LayerStateTracker } from './olLayerStateTracker';
-import { DrawTools } from './drawTools';
-import type { DrawToolsOptions } from './drawTools.types';
-import { BaseLibMap } from '../baseLibMap';
+import * as OL from './ol-imports';
+import { LayerStateTracker } from './ol-layer-state-tracker';
+import {
+    BASE_MAP_ID,
+    DEFAULT_FIT_MAX_ZOOM,
+    DEFAULT_FIT_PADDING,
+    DEFAULT_ZOOM_TO_ZOOM,
+    GO_TO_DURATION_MS,
+    OWN_EVENTS,
+    ZOOM_BY_DURATION_MS,
+} from './ol-lib-map.constants';
+import { DrawTools } from './draw-tools';
+import type { DrawToolsOptions } from './draw-tools.types';
+import { BaseLibMap } from '../base-lib-map';
 import * as MapDefaults from '../map-defaults';
 import type * as MapTypes from '../map.types';
 import type { Subscription } from '@/components';
 
-/** Manages the OpenLayers map instance */
+/**
+ * The OpenLayers implementation of `LibMap`: the map that the widgets and the
+ * application talk to, so that none of them needs to know the engine.
+ *
+ * - **Layers** are put on the map with an id (`addLayer()`, `createVectorLayer()`),
+ *   found and removed by it, and sit above the base map (`setBaseMap()`). A layer
+ *   added with `track` is followed: the map says when it is `busy` (something is
+ *   loading) and `idle`, when a layer loaded (`layerLoadSuccess`) or failed
+ *   (`layerLoadError`), and it keeps the list of failures (`getLayerLoadErrors()`,
+ *   `layerLoadErrorsChanged`). `retryLayer()` asks a layer for its data again.
+ * - **Features** of a vector layer can be hidden by a filter
+ *   (`applyLayerRendererFilter()`) and found at a pixel (`hitTest()`).
+ * - **The view**: `zoomTo()`, `zoomToHome()`, `zoomToExtent()`, `zoomBy()` and
+ *   `setZoom()`, and the `viewChanged` event for whoever follows what the map shows.
+ * - **Events**: `on()` and `once()` take the events of the map (typed, in
+ *   `LibMapEvents`) and, for any other name, those of OpenLayers.
+ *
+ * It is not drawn until it is mounted (see `BaseLibMap`). A subclass, such as the
+ * map of an application, reaches OpenLayers through `olMap`, the layers by id
+ * through `layers` and what they load through `layerStateTracker`.
+ *
+ * ```typescript
+ * const map = new OlLibMap({ center: [-75.7, 45.4], zoom: 8 });
+ * map.mount('#map');
+ * map.on('viewChanged', () => console.log(map.getZoom()));
+ * ```
+ */
 class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
-    /** Event names handled by LibMap itself instead of being proxied to OL. */
-    static #EVENTS = new Set<string>([
-        'layer:added',
-        'layer:removed',
-        'layer:loaderror',
-        'layer:loadsuccess',
-        'layerLoadErrorsChanged',
-        'busy',
-        'idle',
-        'viewchange',
-    ]);
-
     protected olMap: OL.Map;
     protected layerStateTracker: LayerStateTracker;
     protected layers = new Map<string, OL.Layer>();
@@ -41,8 +64,14 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     constructor(config: MapTypes.MapConfig) {
         super();
 
+        const home: MapTypes.HomeInfo = {
+            center:
+                config.center ?? (MapDefaults.HOME_CENTER as [number, number]),
+            zoom: config.zoom ?? MapDefaults.HOME_ZOOM,
+        };
+
         this.olMap = new OL.Map({
-            view: this.#createView(config),
+            view: this.#createView(config, home),
             controls: OL.defaultControls({ zoom: config.zoomControl ?? true }),
         });
         this.#attributionControl = this.olMap
@@ -50,10 +79,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             .getArray()
             .find((control) => control instanceof OL.Attribution) as
             OL.Attribution | undefined;
-        this.#homeInfo = {
-            center: config.center!,
-            zoom: config.zoom ?? MapDefaults.HOME_ZOOM,
-        };
+        this.#homeInfo = home;
 
         this.layerStateTracker = new LayerStateTracker(this.olMap);
         this.setBaseMap(new OL.TileLayer({ source: new OL.OSM(), zIndex: 0 }));
@@ -61,12 +87,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.#forwardViewChanges();
     }
 
-    /** The view of the map: its projection, where it starts and how far it can go. */
-    #createView(config: MapTypes.MapConfig): OL.View {
-        const projection = config.projection ?? 'EPSG:3857';
-        const center = config.center
-            ? (OL.fromLonLat(config.center, projection) as [number, number])
-            : (MapDefaults.HOME_CENTER as [number, number]);
+    /** The view of the map: its projection, where it starts (home) and how far it can go. */
+    #createView(config: MapTypes.MapConfig, home: MapTypes.HomeInfo): OL.View {
+        const projection = config.projection ?? MapDefaults.PROJECTION;
         const extent = OL.transformExtent(
             config.extent ?? MapDefaults.CANADA_EXTENT,
             'EPSG:4326',
@@ -75,8 +98,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
 
         return new OL.View({
             projection,
-            center,
-            zoom: config.zoom,
+            center: OL.fromLonLat(home.center, projection),
+            zoom: home.zoom,
             extent,
             constrainOnlyCenter: config.constrainOnlyCenter,
             minZoom: config.minZoom,
@@ -86,47 +109,57 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
 
     /** What the layer tracker tells (busy, idle, a layer loaded or failed) is the map's own events. */
     #forwardTrackerEvents(): void {
-        this.layerStateTracker.on('busy', (e) => {
-            this.emit('busy', e);
-        });
-        this.layerStateTracker.on('idle', (e) => {
-            this.emit('idle', e);
-        });
-        this.layerStateTracker.on('layerLoadError', (e) => {
-            const { layer } = e as { layer: OL.Layer };
-            const layerId = layer.get('id');
-            if (typeof layerId !== 'string') return;
-
-            const error = this.#recordLayerLoadError(layerId);
-            this.emit('layer:loaderror', { layerId, error });
-        });
-        this.layerStateTracker.on('layerLoadSuccess', (e) => {
-            const layer = (e as { layer: OL.Layer }).layer;
-            const layerId = layer.get('id');
-            if (typeof layerId !== 'string') return;
-
-            if (this.#layerLoadErrors.delete(layerId)) {
-                this.#emitLayerLoadErrorsChanged();
-            }
-            this.emit('layer:loadsuccess', { layerId });
-        });
+        this.layerStateTracker.on('busy', this.#onBusy);
+        this.layerStateTracker.on('idle', this.#onIdle);
+        this.layerStateTracker.on('layerLoadError', this.#onLayerLoadError);
+        this.layerStateTracker.on('layerLoadSuccess', this.#onLayerLoadSuccess);
     }
+
+    #onBusy = (payload: object): void => {
+        this.emit('busy', payload);
+    };
+
+    #onIdle = (payload: object): void => {
+        this.emit('idle', payload);
+    };
+
+    /** A layer that has an id failed: it goes in the list, and the map says so. */
+    #onLayerLoadError = (payload: object): void => {
+        const { layer } = payload as { layer: OL.Layer };
+        const layerId = layer.get('id');
+        if (typeof layerId !== 'string') return;
+
+        const error = this.#recordLayerLoadError(layerId);
+        this.emit('layerLoadError', { layerId, error });
+    };
+
+    /** A layer that has an id loaded: its failure, if it had one, is over. */
+    #onLayerLoadSuccess = (payload: object): void => {
+        const { layer } = payload as { layer: OL.Layer };
+        const layerId = layer.get('id');
+        if (typeof layerId !== 'string') return;
+
+        if (this.#layerLoadErrors.delete(layerId)) {
+            this.#emitLayerLoadErrorsChanged();
+        }
+        this.emit('layerLoadSuccess', { layerId });
+    };
 
     /**
      * The zoom and the centre of the view, as they change (a zoom that is
      * animated changes at every frame), and the size of the map (the zoom it
-     * can reach depends on it), are the map's own `viewchange` event.
+     * can reach depends on it), are the map's own `viewChanged` event.
      */
     #forwardViewChanges(): void {
-        const onChange = (): void => {
-            this.emit('viewchange', {});
-        };
-
         this.olMap
             .getView()
-            .on(['change:resolution', 'change:center'], onChange);
-        this.olMap.on('change:size', onChange);
+            .on(['change:resolution', 'change:center'], this.#onViewChange);
+        this.olMap.on('change:size', this.#onViewChange);
     }
+
+    #onViewChange = (): void => {
+        this.emit('viewChanged', {});
+    };
 
     /** Returns a snapshot of the current layer-load errors. */
     getLayerLoadErrors(): MapTypes.LayerLoadError[] {
@@ -161,6 +194,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.olMap.setTarget(target ?? undefined);
     }
 
+    /** The element the map is drawn in. */
     getTarget(): HTMLElement {
         return this.olMap.getTarget() as HTMLElement;
     }
@@ -174,7 +208,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             this.olMap.removeLayer(this.#baseMap);
         }
 
-        layer.set('id', 'base-map');
+        layer.set('id', BASE_MAP_ID);
         this.#baseMap = layer;
         this.olMap.getLayers().insertAt(0, layer);
         this.layerStateTracker.track(layer);
@@ -227,7 +261,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         layer.set('id', id);
         this.layers.set(id, layer);
         this.olMap.getLayers().insertAt(index, layer);
-        this.emit('layer:added', { layer });
+        this.emit('layerAdded', { layer });
         if (track) {
             this.layerStateTracker.track(layer);
         }
@@ -241,7 +275,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.olMap.removeLayer(layer);
         this.layers.delete(id);
         this.layerStateTracker.untrack(layer);
-        this.emit('layer:removed', { layer });
+        if (this.#layerLoadErrors.delete(id)) {
+            this.#emitLayerLoadErrorsChanged();
+        }
+        this.emit('layerRemoved', { layer });
     }
 
     /**
@@ -293,10 +330,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     async applyLayerRendererFilter(
         params: MapTypes.LayerRendererFilter
     ): Promise<void> {
-        const layerId = params.layerId;
-        const filterFn = params.filterFn!;
+        const { layerId, filterFn } = params;
 
-        const layer = this.getLayer(layerId)! as OL.VectorLayer;
+        const layer = this.getLayer(layerId) as OL.VectorLayer;
 
         await this.layerStateTracker.loadLayer(layer);
 
@@ -322,10 +358,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * Resets the renderer filter for a layer, restoring all features to their default styles.
      */
     resetLayerRendererFilter(layerId: string): void {
-        const layer = this.getLayer(layerId)! as OL.VectorLayer;
+        const layer = this.getLayer(layerId) as OL.VectorLayer;
 
-        const filtered = this.filteredFeatures.get(layer)!;
-
+        const filtered = this.filteredFeatures.get(layer);
         if (!filtered) return;
 
         filtered.forEach((feature) => {
@@ -379,18 +414,14 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      */
     zoomToExtent(
         extent: MapTypes.MapExtent,
-        options: {
-            maxZoom?: number;
-            padding?: [number, number, number, number];
-            duration?: number;
-        } = {}
+        options: MapTypes.ZoomToExtentOptions = {}
     ): void {
         const view = this.olMap.getView();
         view.cancelAnimations();
         view.fit(extent, {
-            maxZoom: options.maxZoom ?? 14,
-            duration: options.duration ?? 1000,
-            padding: options.padding ?? [24, 24, 24, 24],
+            maxZoom: options.maxZoom ?? DEFAULT_FIT_MAX_ZOOM,
+            duration: options.duration ?? GO_TO_DURATION_MS,
+            padding: options.padding ?? DEFAULT_FIT_PADDING,
         });
     }
 
@@ -398,7 +429,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * Zooms to the initial home position and zoom level.
      **/
     zoomToHome(): void {
-        const home = this.#homeInfo!;
+        const home = this.#homeInfo;
 
         this.zoomTo(home.center[0], home.center[1], home.zoom);
     }
@@ -406,13 +437,17 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Zooms to specified coordinates
      */
-    zoomTo(longitude: number, latitude: number, zoom: number = 14): void {
+    zoomTo(
+        longitude: number,
+        latitude: number,
+        zoom: number = DEFAULT_ZOOM_TO_ZOOM
+    ): void {
         const view = this.olMap.getView();
         view.cancelAnimations();
         view.animate({
-            center: OL.fromLonLat([longitude, latitude]),
+            center: OL.fromLonLat([longitude, latitude], this.getProjection()),
             zoom: zoom,
-            duration: 1000,
+            duration: GO_TO_DURATION_MS,
         });
     }
 
@@ -440,7 +475,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         view.cancelAnimations();
         view.animate({
             zoom: view.getConstrainedZoom(zoom + delta) ?? zoom,
-            duration: 250,
+            duration: ZOOM_BY_DURATION_MS,
         });
     }
 
@@ -469,7 +504,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         handler: (payload: object) => void,
         once: boolean
     ): Subscription {
-        if (OlLibMap.#EVENTS.has(event)) {
+        if (OWN_EVENTS.has(event)) {
             return once
                 ? super.once(
                       event as keyof MapTypes.LibMapEvents & string,
@@ -492,7 +527,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
 
     /**
      * Subscribe to a LibMap event or any native OL map event through a single API.
-     * Own events (`layer:added`, `layer:removed`) are typed; all other strings are forwarded to OL.
+     * Own events (`layerAdded`, `layerRemoved`) are typed; all other strings are forwarded to OL.
      */
     override on<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,

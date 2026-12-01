@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import Attribution from 'ol/control/Attribution.js';
 import Zoom from 'ol/control/Zoom.js';
 import ScaleLine from 'ol/control/ScaleLine.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from './stub-resize-observer';
-import type { MapConfig } from '@/components/mapping/map.types';
-import { OlLibMap } from '@/components/mapping/openLayers/olLibMap';
+import type { MapConfig } from '@/components/mapping';
+import { OlLibMap } from '@/components/mapping';
 
 beforeEach(stubResizeObserver);
 
@@ -76,6 +77,36 @@ describe('OlLibMap controls', () => {
             const map = create({ zoomControl: false });
 
             expect(map.controls().length).toBeGreaterThan(0);
+        });
+    });
+
+    describe('showAttribution()', () => {
+        const attributionsOf = (map: ProbeMap): Attribution[] =>
+            map.controls().filter((control) => control instanceof Attribution);
+
+        it('is on at first', () => {
+            expect(attributionsOf(create())).toHaveLength(1);
+        });
+
+        it('takes the attribution off the map, and puts it back', () => {
+            const map = create();
+
+            map.showAttribution(false);
+            expect(attributionsOf(map)).toHaveLength(0);
+
+            map.showAttribution(true);
+            expect(attributionsOf(map)).toHaveLength(1);
+        });
+
+        it('does nothing if it is already as it is told', () => {
+            const map = create();
+
+            map.showAttribution(true);
+            expect(attributionsOf(map)).toHaveLength(1);
+
+            map.showAttribution(false);
+            map.showAttribution(false);
+            expect(attributionsOf(map)).toHaveLength(0);
         });
     });
 });

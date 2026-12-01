@@ -9,7 +9,7 @@ import { stubResizeObserver } from '../mapping/stub-resize-observer';
 import { appConfig } from '../../examples/app/config/config';
 import { AppMap } from '../../examples/app/map/app-map';
 import { AppState, State } from '../../examples/app/state';
-import type { MapConfig } from '@/components/mapping/map.types';
+import type { MapConfig } from '@/components/mapping';
 
 beforeEach(stubResizeObserver);
 

@@ -9,7 +9,7 @@ import type {
     Polygon as GeoJSONPolygon,
     MultiPolygon as GeoJSONMultiPolygon,
 } from 'geojson';
-import type { PointFeature } from '../gisTools/gisTools.types';
+import type { PointFeature } from '../gisTools/gis-tools.types';
 
 import {
     Feature,
@@ -17,38 +17,28 @@ import {
     GeometryCollection,
     Point,
     fromCircle,
-} from './olImports';
+} from './ol-imports';
 import type {
     Circle,
     Geometry,
     ProjectionLike,
     VectorSource,
-} from './olImports';
-import type { AreaGeometry } from './gisTools.types';
+} from './ol-imports';
+import {
+    CIRCLE_SIDES,
+    CONTAINABLE,
+    DATA_PROJECTION,
+    POLYGONAL_TYPES,
+} from './gis-tools.constants';
+import type { AreaGeometry } from './gis-tools.types';
 
-const DATA_PROJECTION = 'EPSG:4326';
-/** Number of sides used when approximating a Circle geometry as a polygon. */
-const CIRCLE_SIDES = 128;
 const geoJsonFormat = new GeoJSON();
 
-/**
- * Geometry types Turf's `union()` can actually merge — Circle is
- * approximated as one first.
- */
-const POLYGONAL_TYPES = new Set(['Polygon', 'MultiPolygon', 'Circle']);
-
-/**
- * Types booleanContains accepts as the contained geometry for both Polygon
- * and MultiPolygon containers. MultiLineString works only with a MultiPolygon
- * container, so it is excluded to keep behaviour consistent.
- */
-const CONTAINABLE = new Set([
-    'Point',
-    'MultiPoint',
-    'LineString',
-    'Polygon',
-    'MultiPolygon',
-]);
+/** What the GeoJSON format needs to go between the data (lon/lat) and the map. */
+const projections = (projection: ProjectionLike) => ({
+    featureProjection: projection,
+    dataProjection: DATA_PROJECTION,
+});
 
 /**
  * OL has no true "circle" geometry in GeoJSON terms, so approximate it as
@@ -64,10 +54,10 @@ const toGeoJson = (
     geometry: Geometry,
     projection: ProjectionLike
 ): GeoJSONGeometry =>
-    geoJsonFormat.writeGeometryObject(geometry, {
-        featureProjection: projection,
-        dataProjection: DATA_PROJECTION,
-    }) as GeoJSONGeometry;
+    geoJsonFormat.writeGeometryObject(
+        geometry,
+        projections(projection)
+    ) as GeoJSONGeometry;
 
 /** OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for feeding into Turf's `union()`. */
 const toGeoJsonPolygonalFeature = (
@@ -76,10 +66,7 @@ const toGeoJsonPolygonalFeature = (
 ): GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon> =>
     geoJsonFormat.writeFeatureObject(
         new Feature(toPolygonalGeometry(geometry)),
-        {
-            featureProjection: projection,
-            dataProjection: DATA_PROJECTION,
-        }
+        projections(projection)
     ) as GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon>;
 
 /**
@@ -216,25 +203,17 @@ const group = (
     return groups;
 };
 
-/** Convert a GeoJSON feature (as produced by `unionGeometries`) back into an OpenLayers geometry. */
-const toGeometry = (
-    feature: AreaGeometry,
-    projection: ProjectionLike
-): Geometry =>
-    geoJsonFormat.readGeometry(feature.geometry, {
-        featureProjection: projection,
-        dataProjection: DATA_PROJECTION,
-    })!;
-
 /** GeoJSON geometry (in `DATA_PROJECTION`) -> OL geometry in the map projection. */
 const geometryFromGeoJson = (
     geoJson: object,
     projection: ProjectionLike
-): Geometry =>
-    geoJsonFormat.readGeometry(geoJson, {
-        dataProjection: DATA_PROJECTION,
-        featureProjection: projection,
-    })!;
+): Geometry => geoJsonFormat.readGeometry(geoJson, projections(projection))!;
+
+/** Convert a GeoJSON feature (as produced by `unionGeometries`) back into an OpenLayers geometry. */
+const toGeometry = (
+    feature: AreaGeometry,
+    projection: ProjectionLike
+): Geometry => geometryFromGeoJson(feature.geometry, projection);
 
 /**
  * Reads a GeoJSON feature collection in EPSG:4326 as OpenLayers features in
@@ -244,10 +223,7 @@ const readGeoJsonFeatures = (
     collection: FeatureCollection,
     projection: ProjectionLike
 ): Array<Feature<Geometry>> =>
-    geoJsonFormat.readFeatures(collection, {
-        dataProjection: DATA_PROJECTION,
-        featureProjection: projection,
-    });
+    geoJsonFormat.readFeatures(collection, projections(projection));
 
 /**
  * Converts point features from an OpenLayers vector source to GeoJSON features
@@ -263,10 +239,10 @@ const toPointFeatures = (
         }
 
         return [
-            geoJsonFormat.writeFeatureObject(feature, {
-                dataProjection: DATA_PROJECTION,
-                featureProjection: projection,
-            }) as PointFeature,
+            geoJsonFormat.writeFeatureObject(
+                feature,
+                projections(projection)
+            ) as PointFeature,
         ];
     });
 

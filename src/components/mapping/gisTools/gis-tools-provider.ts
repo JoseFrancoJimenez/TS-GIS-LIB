@@ -1,4 +1,4 @@
-import type { GisTools } from './gisTools.types';
+import type { GisTools } from './gis-tools.types';
 
 let gisToolsInstance: GisTools | null = null;
 let pendingGisToolsPromise: Promise<GisTools> | null = null;
@@ -10,7 +10,7 @@ const getGisTools = async (): Promise<GisTools> => {
     }
 
     if (!pendingGisToolsPromise) {
-        pendingGisToolsPromise = import('./turfGisTools')
+        pendingGisToolsPromise = import('./turf-gis-tools')
             .then(({ TurfGisTools }) => {
                 gisToolsInstance = new TurfGisTools();
                 return gisToolsInstance;

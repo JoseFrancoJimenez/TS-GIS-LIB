@@ -1,5 +1,5 @@
 import { Evented } from '@/components';
-import { MapUIShell } from '@/ui';
+import { MapUIShell } from '@/ui/mapShell';
 
 /**
  * Base class for map library wrappers. It owns the `MapUIShell` integration so
@@ -9,7 +9,7 @@ import { MapUIShell } from '@/ui';
  * `setTarget`; `mount` takes care of locating or creating the shell.
  */
 abstract class BaseLibMap extends Evented {
-    #shell: MapUIShell.MapUIShell | null = null;
+    #shell: MapUIShell | null = null;
     #ownsShell = false;
 
     /**
@@ -31,18 +31,18 @@ abstract class BaseLibMap extends Evented {
         const host = this.#resolveTarget(target);
         if (!host.isConnected) {
             throw new Error(
-                host instanceof MapUIShell.MapUIShell
+                host instanceof MapUIShell
                     ? 'The MapUIShell renders when it is attached to the DOM: attach it before mount().'
                     : 'Map host must be attached to the DOM before mount().'
             );
         }
         this.unmount();
 
-        if (host instanceof MapUIShell.MapUIShell) {
+        if (host instanceof MapUIShell) {
             this.#shell = host;
             this.#ownsShell = false;
         } else {
-            this.#shell = new MapUIShell.MapUIShell();
+            this.#shell = new MapUIShell();
             this.#ownsShell = true;
             host.appendChild(this.#shell);
         }
@@ -70,7 +70,7 @@ abstract class BaseLibMap extends Evented {
      *
      * @throws Error if the map has not been mounted
      */
-    get shell(): MapUIShell.MapUIShell {
+    get shell(): MapUIShell {
         if (!this.#shell) {
             throw new Error('shell accessed before mount() was called.');
         }

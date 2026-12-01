@@ -1,22 +1,12 @@
-import * as OL from './olImports';
-import * as gisTools from './gisTools';
+import * as OL from './ol-imports';
+import { DEFAULT_SELECT_STYLE } from './draw-tools.constants';
+import * as gisTools from './gis-tools';
 import type {
     DrawToolsEvents,
     DrawToolsOptions,
     GeometryTypeName,
-} from './drawTools.types';
+} from './draw-tools.types';
 import { Evented } from '@/components';
-
-/** Default style applied to selected features, ready for `deleteSelected()`. */
-const defaultSelectStyle = new OL.Style({
-    stroke: new OL.Stroke({ color: '#dc2626', width: 2 }),
-    fill: new OL.Fill({ color: 'rgba(220, 38, 38, 0.3)' }),
-    image: new OL.CircleStyle({
-        radius: 7,
-        stroke: new OL.Stroke({ color: '#dc2626', width: 2 }),
-        fill: new OL.Fill({ color: 'rgba(220, 38, 38, 0.3)' }),
-    }),
-});
 
 /**
  * Draw-only tool that owns its own layer.
@@ -31,6 +21,8 @@ const defaultSelectStyle = new OL.Style({
  * - `drawend` ({ feature }) — a figure was finished, before it's added to the layer.
  * - `delete` ({ feature }) — a feature was removed via `deleteFeature()`/`deleteSelected()`.
  * - `select` ({ features }) — the set of selected features changed (see `startSelect()`).
+ *
+ * `destroy()` takes the tools off the map when they are no longer needed.
  */
 class DrawTools extends Evented<DrawToolsEvents> {
     #map: OL.Map;
@@ -46,7 +38,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
         super();
 
         this.#map = map;
-        this.#selectStyle = options.selectStyle ?? defaultSelectStyle;
+        this.#selectStyle = options.selectStyle ?? DEFAULT_SELECT_STYLE;
         this.#layer = new OL.VectorLayer({
             source: this.#source,
             style: options.style,
@@ -54,12 +46,8 @@ class DrawTools extends Evented<DrawToolsEvents> {
         });
         this.#map.addLayer(this.#layer);
 
-        this.#source.on('addfeature', () =>
-            this.emit('changed', { type: 'add' })
-        );
-        this.#source.on('removefeature', () =>
-            this.emit('changed', { type: 'remove' })
-        );
+        this.#source.on('addfeature', this.#onFeatureAdded);
+        this.#source.on('removefeature', this.#onFeatureRemoved);
     }
 
     /** Replace the style of this instance's layer. */
@@ -73,10 +61,12 @@ class DrawTools extends Evented<DrawToolsEvents> {
         for (const feature of this.#selected) feature.setStyle(style);
     }
 
+    /** The features on this instance's layer. */
     get features(): OL.Feature[] {
         return this.#source.getFeatures();
     }
 
+    /** True while a draw interaction is on the map: `start()` was called and `stop()` was not. */
     get isActive(): boolean {
         return !!this.#draw;
     }
@@ -107,24 +97,9 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.stopSelect();
 
         const draw = new OL.Draw({ source: this.#source, type });
-
-        draw.on('drawstart', (evt) => {
-            this.#sketch = evt.feature;
-            this.emit('changed', { type: 'drawstart' });
-            this.emit('drawstart', { feature: evt.feature });
-        });
-
-        draw.on('drawabort', () => {
-            this.#sketch = null;
-            this.emit('changed', { type: 'drawabort' });
-            this.emit('drawabort', {});
-        });
-
-        draw.on('drawend', (evt) => {
-            this.#sketch = null;
-            evt.feature.set('type', 'single');
-            this.emit('drawend', { feature: evt.feature });
-        });
+        draw.on('drawstart', this.#onDrawStart);
+        draw.on('drawabort', this.#onDrawAbort);
+        draw.on('drawend', this.#onDrawEnd);
 
         this.#draw = draw;
         this.#map.addInteraction(draw);
@@ -153,8 +128,10 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#draw?.abortDrawing();
     }
 
-    /** Remove a single feature from this instance's layer. */
+    /** Remove a single feature from this instance's layer. Does nothing for a feature that is not on it. */
     deleteFeature(feature: OL.Feature): void {
+        if (!this.#source.hasFeature(feature)) return;
+
         if (this.#selected.delete(feature)) {
             this.emit('changed', { type: 'select' });
             this.emit('select', { features: this.selected });
@@ -215,10 +192,49 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return merged;
     }
 
+    /** Remove every feature from this instance's layer, and clear the selection. */
     clear(): void {
         this.#clearSelection();
         this.#source.clear();
     }
+
+    /**
+     * Take the tools off the map: stop drawing and selecting, remove the layer
+     * and stop listening to its source. The tools are not to be used afterwards.
+     */
+    destroy(): void {
+        this.stop();
+        this.stopSelect();
+        this.#source.un('addfeature', this.#onFeatureAdded);
+        this.#source.un('removefeature', this.#onFeatureRemoved);
+        this.#map.removeLayer(this.#layer);
+    }
+
+    #onFeatureAdded = (): void => {
+        this.emit('changed', { type: 'add' });
+    };
+
+    #onFeatureRemoved = (): void => {
+        this.emit('changed', { type: 'remove' });
+    };
+
+    #onDrawStart = (event: OL.DrawEvent): void => {
+        this.#sketch = event.feature;
+        this.emit('changed', { type: 'drawstart' });
+        this.emit('drawstart', { feature: event.feature });
+    };
+
+    #onDrawAbort = (): void => {
+        this.#sketch = null;
+        this.emit('changed', { type: 'drawabort' });
+        this.emit('drawabort', {});
+    };
+
+    #onDrawEnd = (event: OL.DrawEvent): void => {
+        this.#sketch = null;
+        event.feature.set('type', 'single');
+        this.emit('drawend', { feature: event.feature });
+    };
 
     #onKeyDown = (event: KeyboardEvent): void => {
         if (event.key === 'Escape') this.cancel();

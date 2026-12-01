@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { BaseLibMap } from '@/components/mapping/baseLibMap';
+import { BaseLibMap } from '@/components/mapping';
 import { MapUIShell } from '@/ui/mapShell/map-shell';
 
 class FakeMap extends BaseLibMap {

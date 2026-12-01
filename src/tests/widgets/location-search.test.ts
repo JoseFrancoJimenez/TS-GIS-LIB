@@ -8,7 +8,7 @@ import {
     LocationSearch,
 } from '@/widgets/locationSearch';
 import type { GeoName, GeoNamesService } from '@/widgets/locationSearch';
-import type { LibMap } from '@/components/mapping/map.types';
+import type { LibMap } from '@/components/mapping';
 import { Typeahead } from '@/ui/typeahead';
 import type {
     TypeaheadSearchErrorDetail,

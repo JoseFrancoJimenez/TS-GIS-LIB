@@ -30,6 +30,7 @@ export { default as MultiPolygon } from 'ol/geom/MultiPolygon.js';
 export { default as GeometryCollection } from 'ol/geom/GeometryCollection.js';
 
 export { default as Draw } from 'ol/interaction/Draw';
+export type { DrawEvent } from 'ol/interaction/Draw.js';
 
 // Styles
 export { default as Style } from 'ol/style/Style.js';
