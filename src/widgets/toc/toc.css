@@ -18,6 +18,11 @@ toc-component:not(:defined) {
        --toc-gap                space between the parts of a row (default 0.5rem)
        --toc-indicator-color    the line that shows where a dragged item goes
                                 (default blue)
+       --toc-badge-color        a badge with no tone (default the colour of
+                                the text, a little dimmed)
+       --toc-info-color         a badge with the `info` tone (default blue)
+       --toc-warning-color      the `warning` tone (default amber)
+       --toc-error-color        the `error` tone (default red)
        The nested list's own variables (--nested-list-*) work here too.
     ── */
     --nested-list-indent: var(--toc-indent, 1.5em);
@@ -46,6 +51,40 @@ toc-component:not(:defined) {
     .toc__switch {
         flex: 1 1 auto;
         min-width: 0;
+    }
+
+    /* What the page says of a layer: its badges, after the switch. The box has
+       a `display`, which would win over `hidden`: it is hidden while it is empty,
+       so that it adds no gap. */
+    .toc__badges {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .toc__badges[hidden] {
+        display: none;
+    }
+
+    .toc__badge {
+        color: var(
+            --toc-badge-color,
+            color-mix(in srgb, currentcolor 70%, transparent)
+        );
+        font-size: 0.8em;
+    }
+
+    .toc__badge--info {
+        color: var(--toc-info-color, #2563eb);
+    }
+
+    .toc__badge--warning {
+        color: var(--toc-warning-color, #b45309);
+    }
+
+    .toc__badge--error {
+        color: var(--toc-error-color, #b91c1c);
     }
 
     /* A group: the button takes what the controls leave. The line has the

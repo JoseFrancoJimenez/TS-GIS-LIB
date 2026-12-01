@@ -3,6 +3,7 @@ import * as TocConstants from './toc.constants';
 import { findDropTarget } from './toc.drop';
 import type { DropRow, DropTarget } from './toc.drop';
 import type {
+    TocBadge,
     TocElements,
     TocGroup,
     TocItem,
@@ -26,6 +27,8 @@ interface ItemRecord {
     /** Layers only. */
     visible: boolean;
     disabled: boolean;
+    /** What the page says of it: its badges, in order. */
+    badges: TocBadge[];
     /** The classes of its icon, or `''` for a layer with none. */
     icon: string;
 }
@@ -110,15 +113,26 @@ const findGroup = (
  *   is the one at the top of the list. A group has `children`. A layer is on
  *   unless it says `visible: false`, and the user cannot change it if it says
  *   `disabled: true`. A layer can have an `icon` (the classes of a Font Awesome
- *   icon, drawn before its switch to say what kind of layer it is). A group is
+ *   icon, drawn before its switch to say what kind of layer it is) and `badges`
+ *   (marks that say something of it, drawn after its switch: see below). A group is
  *   open unless it says `expanded: false`, which only counts the first time the
  *   toc sees it: when the items are given again, the groups that were there stay
  *   as the user left them. The `id` of every item is unique among all of them.
  *   Read it, and it has the toc as it is now (the order, what is on, what is
- *   disabled and what is open), as new objects.
+ *   disabled, what its badges are and what is open), as new objects.
  * - `setVisible(id, visible)` and `setDisabled(id, disabled)`: the page changes
  *   a layer, for example when it is turned on somewhere else, or when it fails
  *   to load. They dispatch nothing, and ignore an id that is not a layer.
+ * - **Badges**: a layer can have any number of them, each an icon with a name
+ *   (`{ id, icon, label, tone? }`) that says something about the layer, such as
+ *   that it is filtered or that it failed to load. The toc does not know what
+ *   they mean: the page decides what to mark a layer with, and the words of the
+ *   `label` (the name of the icon for assistive technology, and its tooltip) are
+ *   its own. They are drawn after the switch, in the order they were added.
+ *   `setBadge(id, badge)` adds one, or replaces the one of the layer that has the
+ *   same `badge.id`, where it was; `removeBadge(id, badgeId)` takes it off. They
+ *   dispatch nothing, and ignore an id that is not a layer. A `tone` (`info`,
+ *   `warning` or `error`) gives the icon a colour.
  * - `visiblechange` event (bubbles): the user turned a layer on or off,
  *   `{ id, visible }` as detail. It is not dispatched when the page does it.
  * - `order` property (read only): the ids of the layers in the order the toc
@@ -168,6 +182,8 @@ class Toc extends WebComponent<TocElements> {
     /** The groups to open when there is a list: new, and open at the start. */
     #toOpen = new Set<string>();
     #switches = new Map<string, Switch>();
+    /** The box that holds the badges of each layer. */
+    #badgeBoxes = new Map<string, HTMLElement>();
     #moves = new Map<string, MoveButtons>();
     #drag: Drag | null = null;
 
@@ -244,6 +260,29 @@ class Toc extends WebComponent<TocElements> {
         if (toggle) toggle.disabled = disabled;
     }
 
+    /**
+     * Adds a badge to a layer, or replaces the one it has with the same `id`,
+     * in its place. Dispatches nothing.
+     */
+    setBadge(id: string, badge: TocBadge): void {
+        const record = this.#records.get(id);
+        if (!record || record.isGroup) return;
+
+        const index = record.badges.findIndex(({ id }) => id === badge.id);
+        if (index === -1) record.badges.push({ ...badge });
+        else record.badges[index] = { ...badge };
+        this.#showBadges(id);
+    }
+
+    /** Takes a badge off a layer. Dispatches nothing. */
+    removeBadge(id: string, badgeId: string): void {
+        const record = this.#records.get(id);
+        if (!record || record.isGroup) return;
+
+        record.badges = record.badges.filter(({ id }) => id !== badgeId);
+        this.#showBadges(id);
+    }
+
     /** Tells the list how to draw the rows, and draws the items there are. */
     afterRender(): void {
         const { list } = this.elems;
@@ -289,6 +328,9 @@ class Toc extends WebComponent<TocElements> {
                 isGroup: group,
                 visible: group ? true : (item.visible ?? true),
                 disabled: group ? false : (item.disabled ?? false),
+                badges: group
+                    ? []
+                    : (item.badges ?? []).map((badge) => ({ ...badge })),
                 icon: group ? '' : (item.icon ?? ''),
             });
             if (!group) continue;
@@ -309,6 +351,7 @@ class Toc extends WebComponent<TocElements> {
         if (!this.rendered) return;
 
         this.#switches.clear();
+        this.#badgeBoxes.clear();
         this.#moves.clear();
         const { list } = this.elems;
         list.items = this.#toListItems(this.#items);
@@ -345,6 +388,13 @@ class Toc extends WebComponent<TocElements> {
                     label,
                     visible: record?.visible ?? true,
                     disabled: record?.disabled ?? false,
+                    ...(record?.badges.length
+                        ? {
+                              badges: record.badges.map((badge) => ({
+                                  ...badge,
+                              })),
+                          }
+                        : {}),
                     ...(record?.icon ? { icon: record.icon } : {}),
                 } satisfies TocLayer;
             }
@@ -376,8 +426,40 @@ class Toc extends WebComponent<TocElements> {
         toggle.addEventListener('change', () => this.#onToggle(id, toggle));
         this.#switches.set(id, toggle);
 
-        row.append(toggle, this.#buildControls(id));
+        row.append(toggle, this.#buildBadges(id), this.#buildControls(id));
         return row;
+    }
+
+    /** The box of the badges of a layer, with the ones it has. */
+    #buildBadges(id: string): HTMLElement {
+        const box = document.createElement('span');
+        box.className = css.badges;
+
+        this.#badgeBoxes.set(id, box);
+        this.#showBadges(id);
+        return box;
+    }
+
+    /** Draws the badges of a layer again: the box is hidden while it has none. */
+    #showBadges(id: string): void {
+        const box = this.#badgeBoxes.get(id);
+        const badges = this.#records.get(id)?.badges ?? [];
+        if (!box) return;
+
+        box.replaceChildren(...badges.map((badge) => this.#buildBadge(badge)));
+        box.hidden = badges.length === 0;
+    }
+
+    /** A badge: an icon that says what it is for assistive technology. */
+    #buildBadge({ icon, label, tone }: TocBadge): HTMLElement {
+        const badge = document.createElement('i');
+        badge.className = [icon, css.badge, tone && `${css.badge}--${tone}`]
+            .filter(Boolean)
+            .join(' ');
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', label);
+        badge.title = label;
+        return badge;
     }
 
     /** The icon of a layer: decoration, so assistive technology skips it. */

@@ -5,6 +5,8 @@ const CSS_CLASSES = {
     list: 'toc__list',
     row: 'toc__row',
     icon: 'toc__icon',
+    badges: 'toc__badges',
+    badge: 'toc__badge',
     switch: 'toc__switch',
     controls: 'toc__controls',
     handle: 'toc__handle',

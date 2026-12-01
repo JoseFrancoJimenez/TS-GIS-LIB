@@ -1,6 +1,7 @@
+import { BADGES } from './layers-toc.constants';
 import { appConfig } from '../config';
 import { AppState } from '../state';
-import type { LayerParams, State } from '../state';
+import type { FilterParams, LayerParams, State } from '../state';
 import type { LayerLoadError, LibMap } from '@/components/mapping';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
@@ -36,6 +37,7 @@ class LayersToc extends Toc {
         this.addEventListener('visiblechange', this.#onVisibleChange);
         this.addEventListener('orderchange', this.#onOrderChange);
         state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        state.on('filterChanged', this.#onFilterChanged);
         map.on('layerLoadErrorsChanged', this.#onLayerLoadErrorsChanged);
     }
 
@@ -51,6 +53,12 @@ class LayersToc extends Toc {
             })),
         }));
     }
+
+    /** A layer that the state filters is marked, and one that it unfilters is not. */
+    #onFilterChanged = ({ layerId, reset }: FilterParams): void => {
+        if (reset) this.removeBadge(layerId, BADGES.filtered.id);
+        else this.setBadge(layerId, BADGES.filtered);
+    };
 
     #onVisibleChange = (event: Event): void => {
         const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
@@ -71,6 +79,8 @@ class LayersToc extends Toc {
         const failed = new Set(errors.map((error) => error.layerId));
         for (const id of this.#state.getLayerOrder()) {
             this.setDisabled(id, failed.has(id));
+            if (failed.has(id)) this.setBadge(id, BADGES.failed);
+            else this.removeBadge(id, BADGES.failed.id);
         }
     };
 }

@@ -2,7 +2,7 @@ import '../../shared/demo.css';
 import '../../shared/layout.css';
 import './toc.css';
 import { seeFiles } from '../../shared';
-import { LAYERS } from './toc.constants';
+import { BADGES, LAYERS } from './toc.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -66,8 +66,8 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
 
                 <!-- The page changes a layer. None of this dispatches an
                      event. Reading \`items\` gives the list as it is now:
-                     the order, what is on, what is disabled and what is
-                     open. -->
+                     the order, what is on, what is disabled, its badges and
+                     what is open. -->
                 <div class="row">
                     <${button} text="Roads fails to load" data-elem="fail"></${button}>
                     <${button} text="Turn Water on or off" data-elem="flip"></${button}>
@@ -97,7 +97,10 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
         const { toc, fail } = this.elems;
 
         this.#roadsFailed = !this.#roadsFailed;
+        // A layer that failed cannot be changed, and says why.
         toc.setDisabled('roads', this.#roadsFailed);
+        if (this.#roadsFailed) toc.setBadge('roads', BADGES.failed);
+        else toc.removeBadge('roads', BADGES.failed.id);
         fail.text = this.#roadsFailed ? 'Roads loads' : 'Roads fails to load';
     };
 

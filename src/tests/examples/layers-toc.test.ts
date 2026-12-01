@@ -286,6 +286,101 @@ describe('the table of contents of the app', () => {
         });
     });
 
+    describe('a layer that is filtered', () => {
+        const [first, second] = appConfig.layers;
+
+        /** The titles of the badges of a layer. */
+        const badgesOf = (toc: Toc, id: string): string[] =>
+            [...li(toc, id).querySelectorAll<HTMLElement>('.toc__badge')].map(
+                (badge) => badge.title
+            );
+
+        it('has no layer marked at the start', () => {
+            const { toc } = create();
+
+            expect(toc.querySelectorAll('.toc__badge')).toHaveLength(0);
+        });
+
+        it('is marked when the state filters it, and only that one', () => {
+            const { toc, state } = create();
+
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+
+            expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
+            expect(badgesOf(toc, second.id)).toEqual([]);
+        });
+
+        it('is marked once when the state filters it again', () => {
+            const { toc, state } = create();
+
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            state.updateFilter({ layerId: first.id, filterFn: () => false });
+
+            expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
+        });
+
+        it('is not marked when the state takes the filter off', () => {
+            const { toc, state } = create();
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+
+            state.updateFilter({ layerId: first.id, reset: true });
+
+            expect(badgesOf(toc, first.id)).toEqual([]);
+        });
+
+        it('has a mark for each layer that is filtered', () => {
+            const { toc, state } = create();
+
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            state.updateFilter({ layerId: second.id, filterFn: () => true });
+            state.updateFilter({ layerId: first.id, reset: true });
+
+            expect(badgesOf(toc, first.id)).toEqual([]);
+            expect(badgesOf(toc, second.id)).toEqual(['Filtered']);
+        });
+    });
+
+    describe('the marks of a layer that cannot be loaded', () => {
+        const [first, second] = appConfig.layers;
+
+        const badgesOf = (toc: Toc, id: string): string[] =>
+            [...li(toc, id).querySelectorAll<HTMLElement>('.toc__badge')].map(
+                (badge) => badge.title
+            );
+
+        it('says it could not load, and only for the layers that fail', () => {
+            const { toc, emit } = create();
+
+            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+
+            expect(badgesOf(toc, first.id)).toEqual(['Could not load']);
+            expect(badgesOf(toc, second.id)).toEqual([]);
+        });
+
+        it('takes the mark off when the layer loads', () => {
+            const { toc, emit } = create();
+            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+
+            emit('layerLoadErrorsChanged', { errors: [] });
+
+            expect(badgesOf(toc, first.id)).toEqual([]);
+        });
+
+        it('keeps the mark of the filter of a layer that fails and loads', () => {
+            const { toc, state, emit } = create();
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+
+            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+            expect(badgesOf(toc, first.id)).toEqual([
+                'Filtered',
+                'Could not load',
+            ]);
+
+            emit('layerLoadErrorsChanged', { errors: [] });
+            expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
+        });
+    });
+
     describe('a layer that cannot be loaded', () => {
         it('is disabled, and only that one', () => {
             const { toc, emit } = create();

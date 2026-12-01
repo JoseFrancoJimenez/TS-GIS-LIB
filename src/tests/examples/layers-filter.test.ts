@@ -6,8 +6,9 @@ import type {
     VectorLayerConfig,
 } from '../../examples/app/config/config.types';
 import { AppState, State } from '../../examples/app/state';
-import type { FilterParams } from '../../examples/app/state';
+import type { FilterParams, LayerParams } from '../../examples/app/state';
 import { LayersFilter } from '../../examples/app/ui/layers-filter';
+import type { Button } from '@/ui/buttons';
 
 const tiles = (id: string): TileLayerConfig => ({
     type: 'tile',
@@ -18,7 +19,8 @@ const tiles = (id: string): TileLayerConfig => ({
 
 const points = (
     id: string,
-    variable: Partial<VectorLayerConfig['variable']> = {}
+    variable: Partial<VectorLayerConfig['variable']> = {},
+    extra: Partial<VectorLayerConfig> = {}
 ): VectorLayerConfig => ({
     type: 'vector',
     id,
@@ -33,6 +35,7 @@ const points = (
         colors: ['#000000', '#ffffff'],
         ...variable,
     },
+    ...extra,
 });
 
 const stations = points('stations', {
@@ -49,31 +52,38 @@ const quakes = points('quakes', {
     step: 0.1,
 });
 
+/** A layer that the table of contents has off at the start: there is nothing to filter. */
+const buried = points(
+    'buried',
+    { id: 'depth', unit: 'm', min: 0, max: 10 },
+    { visible: false }
+);
+
 const createState = (layers: LayerConfig[]): State => {
     const state = new State();
     state.initializeLayers(layers);
     return state;
 };
 
-/** A filter on a state, with what the state is told: the `filterChanged` events. */
+/** A filter on a state, with what the state is told: the filters and the layers turned on or off. */
 const create = (layers: LayerConfig[] = [tiles('base'), stations, quakes]) => {
     const state = createState(layers);
     const told: FilterParams[] = [];
+    const shown: LayerParams[] = [];
     state.on('filterChanged', (params) => told.push(params));
+    state.on('layerVisibilityChanged', (params) => shown.push(params));
 
     const filter = new LayersFilter();
     filter.connect(state);
     document.body.append(filter);
 
-    return { filter, state, told };
+    return { filter, state, told, shown };
 };
 
 /** The features of the map, as the filter sees them: it only reads a number. */
 const feature = (properties: Record<string, unknown>): object => ({
     get: (name: string) => properties[name],
 });
-
-const click = (button: HTMLElement): void => button.click();
 
 /** The user picks a layer in the select. */
 const pick = (filter: LayersFilter, layer: VectorLayerConfig): void => {
@@ -85,12 +95,34 @@ const pick = (filter: LayersFilter, layer: VectorLayerConfig): void => {
     );
 };
 
+/** The user sets the slider and presses Apply. */
+const applyRange = (
+    filter: LayersFilter,
+    lower: number,
+    upper: number
+): void => {
+    filter.elems.slider.lowerValue = lower;
+    filter.elems.slider.upperValue = upper;
+    filter.elems.apply.click();
+};
+
+/** The lines of the list of the layers that are filtered. */
+const activeLines = (filter: LayersFilter): string[] =>
+    [...filter.elems.list.querySelectorAll('.layers-filter__active-text')].map(
+        (line) => line.textContent ?? ''
+    );
+
+/** The buttons that remove a filter, one for each line of the list. */
+const removeButtons = (filter: LayersFilter): Button[] => [
+    ...filter.elems.list.querySelectorAll<Button>('.button-component'),
+];
+
 afterEach(() => {
     document.body.replaceChildren();
 });
 
 describe('LayersFilter', () => {
-    describe('what it offers', () => {
+    describe('at the start', () => {
         it('lists the layers of points of the state, and not the other layers', () => {
             const { filter } = create();
 
@@ -100,29 +132,37 @@ describe('LayersFilter', () => {
             ]);
         });
 
-        it('starts with the first of them: the select shows it and the slider has its range', () => {
+        it('has no layer picked: the field says so', () => {
             const { filter } = create();
-            const { select, slider } = filter.elems;
+            const { select } = filter.elems;
 
-            expect(select.value?.id).toBe('stations');
-            expect([slider.min, slider.max, slider.step]).toEqual([-40, 40, 1]);
-            expect([slider.lowerValue, slider.upperValue]).toEqual([-40, 40]);
-        });
-
-        it('names the numbers of the slider with what the layer is measured in', () => {
-            const { filter } = create();
-            const { slider } = filter.elems;
-
-            expect(slider.lowerLabel).toBe('Minimum value (°C)');
-            expect(slider.upperLabel).toBe('Maximum value (°C)');
-        });
-
-        it('puts the colours of the layer on the track of the slider', () => {
-            const { filter } = create();
-
-            expect(filter.elems.slider.gradient).toBe(
-                'linear-gradient(90deg, #000000 0%, #ffffff 100%)'
+            expect(select.value).toBeUndefined();
+            expect(select.getAttribute('placeholder')).toBe('Choose a layer');
+            expect(select.getAttribute('label')).toBe(
+                'Choose a layer to filter'
             );
+        });
+
+        it('has no slider, no buttons, no notice and no list of filters', () => {
+            const { filter } = create();
+            const { controls, notice, active } = filter.elems;
+
+            expect(controls.hidden).toBe(true);
+            expect(notice.hidden).toBe(true);
+            expect(active.hidden).toBe(true);
+        });
+
+        it('tells the state nothing', () => {
+            const { told, shown } = create();
+
+            expect(told).toEqual([]);
+            expect(shown).toEqual([]);
+        });
+
+        it('has the controls on', () => {
+            const { filter } = create();
+
+            expect(filter.elems.controls.disabled).toBe(false);
         });
 
         it('names its layers by their label', () => {
@@ -141,32 +181,194 @@ describe('LayersFilter', () => {
             expect(filter.elems.select.items.map(({ id }) => id)).toEqual([
                 'stations',
             ]);
-            expect(filter.elems.slider.max).toBe(40);
         });
 
-        it('has the buttons off when there is no layer of points', () => {
+        it('has nothing to pick when there is no layer of points', () => {
             const { filter } = create([tiles('base')]);
-            const { select, apply, reset } = filter.elems;
 
-            expect(select.items).toEqual([]);
-            expect(select.value).toBeUndefined();
-            expect(apply.disabled).toBe(true);
-            expect(reset.disabled).toBe(true);
+            expect(filter.elems.select.items).toEqual([]);
+            expect(filter.elems.controls.hidden).toBe(true);
         });
 
-        it('has the buttons on when there is one', () => {
+        it('uses the state of the app when it is not given another', () => {
+            AppState.initializeLayers([quakes]);
+            const filter = new LayersFilter();
+            filter.connect();
+            document.body.append(filter);
+
+            expect(filter.elems.select.items.map(({ id }) => id)).toEqual([
+                'quakes',
+            ]);
+            AppState.initializeLayers([]);
+        });
+    });
+
+    describe('when the user picks a layer', () => {
+        it('shows the slider and the buttons', () => {
             const { filter } = create();
 
-            expect(filter.elems.apply.disabled).toBe(false);
-            expect(filter.elems.reset.disabled).toBe(false);
+            pick(filter, stations);
+
+            expect(filter.elems.controls.hidden).toBe(false);
+            expect(filter.elems.select.value?.id).toBe('stations');
+        });
+
+        it('sets the slider to the whole range of the number of the layer, with its step', () => {
+            const { filter } = create();
+
+            pick(filter, quakes);
+
+            const { slider } = filter.elems;
+            expect([slider.min, slider.max, slider.step]).toEqual([1, 7, 0.1]);
+            expect([slider.lowerValue, slider.upperValue]).toEqual([1, 7]);
+        });
+
+        it('names the numbers of the slider with what the layer is measured in', () => {
+            const { filter } = create();
+
+            pick(filter, stations);
+
+            expect(filter.elems.slider.lowerLabel).toBe('Minimum value (°C)');
+            expect(filter.elems.slider.upperLabel).toBe('Maximum value (°C)');
+        });
+
+        it('puts the colours of the layer on the track of the slider', () => {
+            const { filter } = create();
+
+            pick(filter, stations);
+
+            expect(filter.elems.slider.gradient).toBe(
+                'linear-gradient(90deg, #000000 0%, #ffffff 100%)'
+            );
+        });
+
+        it('does not turn the layer on or off: the table of contents is what does', () => {
+            const { filter, state, shown } = create([stations, buried]);
+
+            pick(filter, buried);
+            pick(filter, stations);
+
+            expect(shown).toEqual([]);
+            expect(state.getLayer('buried').visible).toBe(false);
+            expect(state.getLayer('stations').visible).toBe(true);
+        });
+
+        it('does not filter anything: that is what Apply is for', () => {
+            const { filter, told } = create();
+
+            pick(filter, stations);
+
+            expect(told).toEqual([]);
+        });
+    });
+
+    describe('a layer that is hidden', () => {
+        it('can be picked, and the notice asks for it to be turned on in the table of contents', () => {
+            const { filter } = create([stations, buried]);
+
+            pick(filter, buried);
+
+            const { notice, select } = filter.elems;
+            expect(select.value?.id).toBe('buried');
+            expect(notice.hidden).toBe(false);
+            expect(notice.textContent).toContain('table of contents');
+        });
+
+        it('has the slider and the buttons off', () => {
+            const { filter } = create([stations, buried]);
+
+            pick(filter, buried);
+
+            expect(filter.elems.controls.hidden).toBe(false);
+            expect(filter.elems.controls.disabled).toBe(true);
+            expect(filter.elems.apply.elems.control.matches(':disabled')).toBe(
+                true
+            );
+            expect(
+                filter.elems.slider.elems.lowerRange.matches(':disabled')
+            ).toBe(true);
+        });
+
+        it('has them on again when the layer is turned on', () => {
+            const { filter, state } = create([stations, buried]);
+            pick(filter, buried);
+
+            state.updateLayerVisibility({ layerId: 'buried', visible: true });
+
+            expect(filter.elems.controls.disabled).toBe(false);
+            expect(filter.elems.notice.hidden).toBe(true);
+        });
+
+        it('has them off again when the layer is turned off', () => {
+            const { filter, state } = create();
+            pick(filter, stations);
+
+            state.updateLayerVisibility({
+                layerId: 'stations',
+                visible: false,
+            });
+
+            expect(filter.elems.controls.disabled).toBe(true);
+            expect(filter.elems.notice.hidden).toBe(false);
+        });
+
+        it('ignores the other layers that are turned on or off', () => {
+            const { filter, state } = create([stations, quakes, buried]);
+            pick(filter, buried);
+
+            state.updateLayerVisibility({ layerId: 'quakes', visible: false });
+            state.updateLayerVisibility({ layerId: 'stations', visible: true });
+
+            expect(filter.elems.controls.disabled).toBe(true);
+            expect(filter.elems.notice.hidden).toBe(false);
+        });
+
+        it('has the controls on when the user picks a layer that is visible instead', () => {
+            const { filter } = create([stations, buried]);
+            pick(filter, buried);
+
+            pick(filter, stations);
+
+            expect(filter.elems.controls.disabled).toBe(false);
+            expect(filter.elems.notice.hidden).toBe(true);
+        });
+
+        it('keeps the filters that were applied, which can be removed from the list', () => {
+            const { filter, state, told } = create([stations]);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            state.updateLayerVisibility({
+                layerId: 'stations',
+                visible: false,
+            });
+
+            expect(activeLines(filter)).toEqual(['STATIONS: 0 to 30 °C']);
+            removeButtons(filter)[0].click();
+            expect(told.at(-1)).toEqual({ layerId: 'stations', reset: true });
+            expect(activeLines(filter)).toEqual([]);
+        });
+
+        it('does not follow the table of contents before it is in the page', () => {
+            const state = createState([stations]);
+            const filter = new LayersFilter();
+            filter.connect(state);
+
+            expect(() =>
+                state.updateLayerVisibility({
+                    layerId: 'stations',
+                    visible: false,
+                })
+            ).not.toThrow();
         });
     });
 
     describe('Apply', () => {
         it('tells the state to filter the layer by the number of its points', () => {
             const { filter, told } = create();
+            pick(filter, stations);
 
-            click(filter.elems.apply);
+            filter.elems.apply.click();
 
             expect(told).toHaveLength(1);
             expect(told[0].layerId).toBe('stations');
@@ -176,10 +378,9 @@ describe('LayersFilter', () => {
 
         it('keeps the points with a number inside the range of the slider, limits included', () => {
             const { filter, told } = create();
-            filter.elems.slider.lowerValue = -10;
-            filter.elems.slider.upperValue = 5;
+            pick(filter, stations);
 
-            click(filter.elems.apply);
+            applyRange(filter, -10, 5);
             const keep = told[0].filterFn!;
 
             expect(keep(feature({ temp: -10 }))).toBe(true);
@@ -191,8 +392,9 @@ describe('LayersFilter', () => {
 
         it('hides the points that have no number, or one that is not', () => {
             const { filter, told } = create();
+            pick(filter, stations);
 
-            click(filter.elems.apply);
+            filter.elems.apply.click();
             const keep = told[0].filterFn!;
 
             expect(keep(feature({}))).toBe(false);
@@ -202,8 +404,9 @@ describe('LayersFilter', () => {
 
         it('reads the number the layer is drawn by, not another', () => {
             const { filter, told } = create();
+            pick(filter, stations);
 
-            click(filter.elems.apply);
+            filter.elems.apply.click();
 
             expect(told[0].filterFn!(feature({ mag: 3 }))).toBe(false);
             expect(told[0].filterFn!(feature({ temp: 3 }))).toBe(true);
@@ -211,124 +414,257 @@ describe('LayersFilter', () => {
 
         it('keeps the range it had when it was pressed, not the one the slider has later', () => {
             const { filter, told } = create();
-            filter.elems.slider.lowerValue = 0;
-            click(filter.elems.apply);
+            pick(filter, stations);
+            applyRange(filter, 0, 40);
 
             filter.elems.slider.lowerValue = 30;
 
             expect(told[0].filterFn!(feature({ temp: 10 }))).toBe(true);
         });
-    });
 
-    describe('Reset', () => {
-        it('puts the slider at the whole range', () => {
-            const { filter } = create();
-            filter.elems.slider.lowerValue = -5;
-            filter.elems.slider.upperValue = 12;
-
-            click(filter.elems.reset);
-
-            const { slider } = filter.elems;
-            expect([slider.lowerValue, slider.upperValue]).toEqual([-40, 40]);
-        });
-
-        it('tells the state to show all the points of the layer again', () => {
+        it('does nothing without a layer picked', () => {
             const { filter, told } = create();
 
-            click(filter.elems.reset);
-
-            expect(told).toEqual([{ layerId: 'stations', reset: true }]);
-        });
-
-        it('does nothing without a layer', () => {
-            const { filter, told } = create([tiles('base')]);
-
-            filter.elems.reset.disabled = false;
-            click(filter.elems.reset);
+            filter.elems.apply.click();
 
             expect(told).toEqual([]);
         });
     });
 
+    describe('the layers that are filtered', () => {
+        it('are listed with the range, after Apply', () => {
+            const { filter } = create();
+            pick(filter, stations);
+
+            applyRange(filter, -10, 5);
+
+            expect(filter.elems.active.hidden).toBe(false);
+            expect(activeLines(filter)).toEqual(['STATIONS: -10 to 5 °C']);
+        });
+
+        it('have one line each, in the order they were filtered', () => {
+            const { filter } = create();
+            pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            expect(activeLines(filter)).toEqual([
+                'QUAKES: 3 to 7 M',
+                'STATIONS: 0 to 30 °C',
+            ]);
+        });
+
+        it('have the same line when the layer is filtered again, with the new range', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            applyRange(filter, 10, 20);
+
+            expect(activeLines(filter)).toEqual(['STATIONS: 10 to 20 °C']);
+        });
+
+        it('are not listed before a layer is filtered', () => {
+            const { filter } = create();
+            pick(filter, stations);
+
+            expect(filter.elems.active.hidden).toBe(true);
+            expect(activeLines(filter)).toEqual([]);
+        });
+    });
+
     describe('when the user picks another layer', () => {
-        it('shows all the points of the layer that was picked, and filters the new one', () => {
+        it('leaves the filter of the one that was picked as it is', () => {
             const { filter, told } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
 
             pick(filter, quakes);
 
-            expect(told).toHaveLength(2);
-            expect(told[0]).toEqual({ layerId: 'stations', reset: true });
-            expect(told[1].layerId).toBe('quakes');
-            expect(told[1].filterFn).toBeTypeOf('function');
+            expect(told).toHaveLength(1);
+            expect(told[0].layerId).toBe('stations');
+            expect(told.some(({ reset }) => reset)).toBe(false);
+            expect(activeLines(filter)).toEqual(['STATIONS: 0 to 30 °C']);
         });
 
-        it('sets the slider to the range, the step and the texts of the new layer', () => {
+        it('sets the slider to the whole range of the new layer', () => {
             const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
 
             pick(filter, quakes);
 
             const { slider } = filter.elems;
-            expect([slider.min, slider.max, slider.step]).toEqual([1, 7, 0.1]);
             expect([slider.lowerValue, slider.upperValue]).toEqual([1, 7]);
             expect(slider.lowerLabel).toBe('Minimum value (M)');
         });
 
-        it('filters the new layer by the whole range: it keeps all the points that have a number', () => {
-            const { filter, told } = create();
-            filter.elems.slider.lowerValue = 0;
-
+        it('shows again the range a layer is filtered by when the user comes back to it', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
             pick(filter, quakes);
-            const keep = told[1].filterFn!;
 
-            expect(keep(feature({ mag: 1 }))).toBe(true);
-            expect(keep(feature({ mag: 7 }))).toBe(true);
-            expect(keep(feature({ mag: null }))).toBe(false);
+            pick(filter, stations);
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([0, 30]);
+        });
+
+        it('does not keep what was on the slider and was not applied', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            filter.elems.slider.lowerValue = 10;
+            pick(filter, quakes);
+
+            pick(filter, stations);
+
+            expect(filter.elems.slider.lowerValue).toBe(-40);
         });
 
         it('applies to the new layer from then on', () => {
             const { filter, told } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
             pick(filter, quakes);
 
-            click(filter.elems.apply);
+            filter.elems.apply.click();
 
             expect(told.at(-1)?.layerId).toBe('quakes');
         });
+    });
 
-        it('resets the new layer when Reset is pressed after that', () => {
+    describe('Reset', () => {
+        it('removes the filter of the layer that is picked', () => {
+            const { filter, told } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            filter.elems.reset.click();
+
+            expect(told.at(-1)).toEqual({ layerId: 'stations', reset: true });
+            expect(activeLines(filter)).toEqual([]);
+            expect(filter.elems.active.hidden).toBe(true);
+        });
+
+        it('puts the slider at the whole range', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            filter.elems.reset.click();
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([-40, 40]);
+        });
+
+        it('leaves the filters of the other layers', () => {
             const { filter, told } = create();
             pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
 
-            click(filter.elems.reset);
+            filter.elems.reset.click();
 
-            expect(told.at(-1)).toEqual({ layerId: 'quakes', reset: true });
+            expect(told.at(-1)).toEqual({ layerId: 'stations', reset: true });
+            expect(activeLines(filter)).toEqual(['QUAKES: 3 to 7 M']);
+        });
+
+        it('does nothing without a layer picked', () => {
+            const { filter, told } = create();
+
+            filter.elems.reset.click();
+
+            expect(told).toEqual([]);
         });
     });
 
-    it('does not tell the state anything until the user does something', () => {
-        const { told } = create();
+    describe('the button of a filter in the list', () => {
+        it('has a button for each line, named for its layer', () => {
+            const { filter } = create();
+            pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
 
-        expect(told).toEqual([]);
+            const buttons = removeButtons(filter);
+
+            expect(buttons).toHaveLength(2);
+            expect(buttons[0].title).toBe('Remove the filter of QUAKES');
+            expect(buttons[1].title).toBe('Remove the filter of STATIONS');
+        });
+
+        it('removes the filter of that layer, and only that one', () => {
+            const { filter, told } = create();
+            pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            removeButtons(filter)[0].click();
+
+            expect(told.at(-1)).toEqual({ layerId: 'quakes', reset: true });
+            expect(activeLines(filter)).toEqual(['STATIONS: 0 to 30 °C']);
+        });
+
+        it('leaves the slider alone when the layer is not the one that is picked', () => {
+            const { filter } = create();
+            pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            removeButtons(filter)[0].click();
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([0, 30]);
+        });
+
+        it('puts the slider at the whole range when the layer is the one that is picked', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            removeButtons(filter)[0].click();
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([-40, 40]);
+        });
+
+        it('hides the list when the last filter goes', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+
+            removeButtons(filter)[0].click();
+
+            expect(filter.elems.active.hidden).toBe(true);
+        });
+
+        it('brings the whole range back to a layer that is picked again after its filter was removed', () => {
+            const { filter } = create();
+            pick(filter, quakes);
+            applyRange(filter, 3, 7);
+            pick(filter, stations);
+            removeButtons(filter)[0].click();
+
+            pick(filter, quakes);
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([1, 7]);
+        });
     });
 
     it('names its parts for assistive technology', () => {
         const { filter } = create();
 
-        expect(filter.elems.select.getAttribute('label')).toBe(
-            'Choose a layer to filter'
-        );
         expect(filter.querySelector('summary')?.textContent).toBe('Details');
-        expect(filter.querySelectorAll('details li')).toHaveLength(4);
-    });
-
-    it('uses the state of the app when it is not given another', () => {
-        AppState.initializeLayers([quakes]);
-        const filter = new LayersFilter();
-        filter.connect();
-        document.body.append(filter);
-
-        expect(filter.elems.select.items.map(({ id }) => id)).toEqual([
-            'quakes',
-        ]);
-        AppState.initializeLayers([]);
+        expect(filter.querySelectorAll('details li')).toHaveLength(5);
+        expect(filter.elems.notice.getAttribute('role')).toBe('status');
+        expect(filter.elems.active.querySelector('h3')?.textContent).toBe(
+            'Active filters'
+        );
     });
 });

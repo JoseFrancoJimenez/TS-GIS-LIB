@@ -1,13 +1,44 @@
-import type { TocItem } from '@/widgets/toc';
+import type { TocBadge, TocItem } from '@/widgets/toc';
+
+/**
+ * The marks the page puts on layers: an icon, its own words for it, and a tone
+ * that gives it a colour. The toc does not know what any of them means.
+ */
+const BADGES = {
+    filtered: {
+        id: 'filtered',
+        icon: 'fa-solid fa-filter',
+        label: 'Filtered',
+        tone: 'info',
+    },
+    outdated: {
+        id: 'outdated',
+        icon: 'fa-solid fa-clock',
+        label: 'Data is out of date',
+        tone: 'warning',
+    },
+    failed: {
+        id: 'failed',
+        icon: 'fa-solid fa-triangle-exclamation',
+        label: 'Could not load',
+        tone: 'error',
+    },
+} as const satisfies Record<string, TocBadge>;
 
 /**
  * The layers and the groups, from the top. A group has `children`. A layer is
  * on unless it says `visible: false`; a group is open unless it says
  * `expanded: false`; the `id` is unique among all. The `icon` of a layer says
- * what kind of layer it is.
+ * what kind of layer it is, and its `badges`, any number of them, what the page
+ * says of it.
  */
 const LAYERS: TocItem[] = [
-    { id: 'boundaries', label: 'Boundaries', icon: 'fa-solid fa-border-all' },
+    {
+        id: 'boundaries',
+        label: 'Boundaries',
+        icon: 'fa-solid fa-border-all',
+        badges: [BADGES.filtered, BADGES.outdated],
+    },
     {
         id: 'transport',
         label: 'Transport',
@@ -62,4 +93,4 @@ const FLAT_LAYERS: TocItem[] = [
     },
 ];
 
-export { LAYERS, FLAT_LAYERS };
+export { BADGES, LAYERS, FLAT_LAYERS };
