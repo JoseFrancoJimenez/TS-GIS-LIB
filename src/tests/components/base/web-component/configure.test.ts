@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '@/ui/buttons';
+import { Dropdown } from '@/ui/dropdown/dropdown';
 import { Popup } from '@/ui/popup/popup';
 import { Select } from '@/ui/select/select';
 import { Switch } from '@/ui/switch/switch';
 import { Typeahead } from '@/ui/typeahead/typeahead';
-import { Toc } from '@/widgets/toc/toc';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -130,10 +130,12 @@ describe('WebComponent.configure', () => {
 
     describe('what cannot be set', () => {
         it('throws for a read-only property, as an assignment does', () => {
-            const toc = new Toc();
+            const dropdown = new Dropdown();
 
-            // @ts-expect-error `order` has no setter.
-            expect(() => toc.configure({ order: [] })).toThrow(TypeError);
+            // @ts-expect-error `listId` has no setter.
+            expect(() => dropdown.configure({ listId: 'list' })).toThrow(
+                TypeError
+            );
         });
 
         it('throws for what WebComponent itself has', () => {
