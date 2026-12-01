@@ -1,5 +1,5 @@
 import './layers-filter.css';
-import { ICONS, TEXTS } from './layers-filter.constants';
+import { ICONS, TEXTS, TOC_REQUEST_EVENT } from './layers-filter.constants';
 import { AppState } from '../state';
 import type { LayerParams, State } from '../state';
 import type { LayerConfig, VectorLayerConfig } from '../config';
@@ -14,6 +14,7 @@ import { buildGradient } from '@/utils/core';
 interface LayersFilterElements extends ElemsRecord {
     select: Select<VectorLayerConfig>;
     notice: HTMLElement;
+    openToc: Button;
     /** The slider and the buttons: what is off when the layer is hidden. */
     controls: HTMLFieldSetElement;
     slider: Slider;
@@ -57,6 +58,12 @@ const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
  * - Reset removes the filter of the layer that is picked and puts the slider at
  *   the whole range.
  *
+ * - `showLayer(id)` picks a layer, as if the user had: the page does it to show
+ *   the filter of a layer.
+ * - `tocrequest` event (bubbles): the user pressed the button of the notice, which
+ *   asks to see the table of contents. The filter does not know where the table
+ *   of contents is: the page opens it.
+ *
  * It is a `WebComponent` that the page connects to the state with `connect()`,
  * once, as it makes it. The layers have to be in the state
  * (`initializeLayers()`) already. It is only for this app, so it is not in the
@@ -86,14 +93,23 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         });
     }
 
+    /** Picks a layer, as the user does, to show its filter. It ignores a layer that is not one of points. */
+    showLayer(layerId: string): void {
+        this.whenRendered(() => {
+            const layer = this.#layers.find(({ id }) => id === layerId);
+            if (layer) this.#pick(layer);
+        });
+    }
+
     /** Names the layers by their label and wires the select and the buttons. */
     afterRender(): void {
-        const { select, apply, reset } = this.elems;
+        const { select, apply, reset, openToc } = this.elems;
 
         select.itemLabel = (layer) => layer.label;
         select.addEventListener('valuechange', this.#onLayerChange);
         apply.addEventListener('click', this.#onApplyClick);
         reset.addEventListener('click', this.#onResetClick);
+        openToc.addEventListener('click', this.#onOpenTocClick);
         this.#pick(null);
         this.#showActive();
     }
@@ -106,7 +122,10 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         return `
             <${select} class="layers-filter__select" label="${TEXTS.layerLabel}" placeholder="${TEXTS.layerPlaceholder}" data-elem="select"></${select}>
 
-            <p class="layers-filter__notice" role="status" data-elem="notice">${TEXTS.hiddenNotice}</p>
+            <div class="layers-filter__notice" data-elem="notice">
+                <p role="status">${TEXTS.hiddenNotice}</p>
+                <${button} class="layers-filter__open-toc" icon="${ICONS.toc}" title="${TEXTS.openToc}" data-elem="openToc"></${button}>
+            </div>
 
             <fieldset class="layers-filter__controls" data-elem="controls">
                 <${slider} data-elem="slider"></${slider}>
@@ -257,6 +276,13 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
 
     #onApplyClick = (): void => {
         this.#apply();
+    };
+
+    /** The user asked, in the notice, to see the table of contents. */
+    #onOpenTocClick = (): void => {
+        this.dispatchEvent(
+            new CustomEvent(TOC_REQUEST_EVENT, { bubbles: true })
+        );
     };
 
     #onResetClick = (): void => {

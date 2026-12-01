@@ -8,6 +8,8 @@ const BADGES = {
         icon: 'fa-solid fa-filter',
         label: 'Filtered',
         tone: 'info',
+        // Pressing it opens the filter of the layer (`connectLayerTools()`).
+        clickable: true,
     },
     /** The map could not load the layer: its switch is off too. */
     failed: {

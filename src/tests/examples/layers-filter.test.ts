@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
     LayerConfig,
     TileLayerConfig,
@@ -363,6 +363,90 @@ describe('LayersFilter', () => {
         });
     });
 
+    describe('the button of the notice', () => {
+        it('has a name, and asks the page to see the table of contents', () => {
+            const { filter } = create([stations, buried]);
+            pick(filter, buried);
+            const heard = vi.fn();
+            document.body.addEventListener('tocrequest', heard);
+
+            expect(filter.elems.openToc.title).toBe(
+                'Open the table of contents'
+            );
+            filter.elems.openToc.click();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+        });
+
+        it('is in the notice, which is hidden with it', () => {
+            const { filter } = create([stations, buried]);
+
+            expect(filter.elems.notice.contains(filter.elems.openToc)).toBe(
+                true
+            );
+            expect(filter.elems.notice.hidden).toBe(true);
+        });
+
+        it('does not change the layer, nor tell the state anything', () => {
+            const { filter, told, shown } = create([stations, buried]);
+            pick(filter, buried);
+
+            filter.elems.openToc.click();
+
+            expect(filter.elems.select.value?.id).toBe('buried');
+            expect(told).toEqual([]);
+            expect(shown).toEqual([]);
+        });
+    });
+
+    describe('showLayer', () => {
+        it('picks the layer, as the user does, and tells the state nothing', () => {
+            const { filter, told, shown } = create();
+
+            filter.showLayer('quakes');
+
+            const { select, slider } = filter.elems;
+            expect(select.value?.id).toBe('quakes');
+            expect([slider.min, slider.max]).toEqual([1, 7]);
+            expect(filter.elems.controls.hidden).toBe(false);
+            expect(told).toEqual([]);
+            expect(shown).toEqual([]);
+        });
+
+        it('shows the range the layer is filtered by', () => {
+            const { filter } = create();
+            pick(filter, stations);
+            applyRange(filter, 0, 30);
+            pick(filter, quakes);
+
+            filter.showLayer('stations');
+
+            const { slider } = filter.elems;
+            expect([slider.lowerValue, slider.upperValue]).toEqual([0, 30]);
+        });
+
+        it('ignores a layer that is not one of points, or that is not there', () => {
+            const { filter } = create();
+
+            filter.showLayer('base');
+            filter.showLayer('nothing');
+
+            expect(filter.elems.select.value).toBeUndefined();
+            expect(filter.elems.controls.hidden).toBe(true);
+        });
+
+        it('works before the filter is in the page', () => {
+            const state = createState([stations, quakes]);
+            const filter = new LayersFilter();
+            filter.connect(state);
+            filter.showLayer('quakes');
+
+            document.body.append(filter);
+
+            expect(filter.elems.select.value?.id).toBe('quakes');
+        });
+    });
+
     describe('Apply', () => {
         it('tells the state to filter the layer by the number of its points', () => {
             const { filter, told } = create();
@@ -662,7 +746,9 @@ describe('LayersFilter', () => {
 
         expect(filter.querySelector('summary')?.textContent).toBe('Details');
         expect(filter.querySelectorAll('details li')).toHaveLength(5);
-        expect(filter.elems.notice.getAttribute('role')).toBe('status');
+        expect(
+            filter.elems.notice.querySelector('p')?.getAttribute('role')
+        ).toBe('status');
         expect(filter.elems.active.querySelector('h3')?.textContent).toBe(
             'Active filters'
         );

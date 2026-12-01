@@ -7,6 +7,7 @@ const CSS_CLASSES = {
     icon: 'toc__icon',
     badges: 'toc__badges',
     badge: 'toc__badge',
+    badgeButton: 'toc__badge-button',
     switch: 'toc__switch',
     controls: 'toc__controls',
     handle: 'toc__handle',
@@ -16,6 +17,8 @@ const CSS_CLASSES = {
     dragging: 'is-dragging',
     /** On the row of the item that is being dragged. */
     dragged: 'is-dragged',
+    /** On the row of the item that the user moved last. */
+    moved: 'is-moved',
 } as const;
 
 /** Icons of the handle and the two buttons (Font Awesome, as in the panel). */
@@ -34,6 +37,9 @@ const DEFAULTS = {
 /** Attributes that trigger `attributeChangedCallback`. */
 const OBSERVED_ATTRIBUTES = ['move-up-label', 'move-down-label'] as const;
 
+/** Name of the event dispatched when the user presses a badge that is clickable. */
+const BADGE_CLICK_EVENT = 'badgeclick';
+
 /** Name of the event dispatched when the user turns a layer on or off. */
 const VISIBLE_CHANGE_EVENT = 'visiblechange';
 
@@ -46,6 +52,7 @@ export {
     ICONS,
     DEFAULTS,
     OBSERVED_ATTRIBUTES,
+    BADGE_CLICK_EVENT,
     VISIBLE_CHANGE_EVENT,
     ORDER_CHANGE_EVENT,
 };

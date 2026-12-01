@@ -4,6 +4,8 @@ const TEXTS = {
     layerLabel: 'Choose a layer to filter',
     /** What the field says while no layer is picked. */
     layerPlaceholder: 'Choose a layer',
+    /** The hint of the button of the notice, which opens the table of contents. */
+    openToc: 'Open the table of contents',
     /** What the filter says of a layer that is hidden: there is nothing to filter. */
     hiddenNotice:
         'This layer is hidden. Turn it on in the table of contents to filter it.',
@@ -36,6 +38,10 @@ const ICONS = {
     apply: 'fa-solid fa-check',
     reset: 'fa-solid fa-rotate',
     remove: 'fa-solid fa-xmark',
+    toc: 'fa-solid fa-layer-group',
 } as const;
 
-export { TEXTS, ICONS };
+/** Name of the event dispatched when the user asks, in the notice, to see the table of contents. */
+const TOC_REQUEST_EVENT = 'tocrequest';
+
+export { TEXTS, ICONS, TOC_REQUEST_EVENT };

@@ -809,6 +809,107 @@ describe('Toc', () => {
             expect(badgesOf(toc, 'roads')[0].title).toBe('Filtered');
         });
 
+        it('draws a badge that is clickable as a button, named for assistive technology', () => {
+            const toc = create([
+                {
+                    id: 'roads',
+                    label: 'Roads',
+                    badges: [{ ...filtered, clickable: true }],
+                },
+            ]);
+
+            const [badge] = badgesOf(toc, 'roads');
+            expect(badge.localName).toBe('button');
+            expect(badge.getAttribute('type')).toBe('button');
+            expect(badge.getAttribute('aria-label')).toBe('Filtered');
+            expect(badge.title).toBe('Filtered');
+            expect(badge.getAttribute('role')).toBeNull();
+            expect(badge.classList.contains('toc__badge--info')).toBe(true);
+        });
+
+        it('draws the icon of a button badge as decoration, hidden from assistive technology', () => {
+            const toc = create([
+                {
+                    id: 'roads',
+                    label: 'Roads',
+                    badges: [{ ...filtered, clickable: true }],
+                },
+            ]);
+
+            const [badge] = badgesOf(toc, 'roads');
+            const icon = badge.querySelector('i')!;
+            expect(icon.classList.contains('fa-filter')).toBe(true);
+            expect(icon.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('draws a badge that is not clickable as an image, not a button', () => {
+            const toc = create([
+                { id: 'roads', label: 'Roads', badges: [filtered] },
+            ]);
+
+            const [badge] = badgesOf(toc, 'roads');
+            expect(badge.localName).toBe('i');
+            expect(badge.getAttribute('role')).toBe('img');
+        });
+
+        it('dispatches badgeclick with the layer and the badge when a badge is pressed', () => {
+            const toc = create([
+                {
+                    id: 'roads',
+                    label: 'Roads',
+                    badges: [failed, { ...filtered, clickable: true }],
+                },
+            ]);
+            const heard = vi.fn();
+            document.body.addEventListener('badgeclick', heard);
+
+            badgesOf(toc, 'roads')[1].click();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            const { detail } = heard.mock.calls[0][0] as CustomEvent;
+            expect(detail).toEqual({ id: 'roads', badgeId: 'filtered' });
+        });
+
+        it('dispatches nothing when a badge that is not clickable is pressed', () => {
+            const toc = create([
+                { id: 'roads', label: 'Roads', badges: [failed] },
+            ]);
+            const heard = vi.fn();
+            toc.addEventListener('badgeclick', heard);
+
+            badgesOf(toc, 'roads')[0].click();
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('does not turn the layer on or off when its badge is pressed', () => {
+            const toc = create([
+                {
+                    id: 'roads',
+                    label: 'Roads',
+                    badges: [{ ...filtered, clickable: true }],
+                },
+            ]);
+            const heard = vi.fn();
+            toc.addEventListener('visiblechange', heard);
+
+            badgesOf(toc, 'roads')[0].click();
+
+            expect(heard).not.toHaveBeenCalled();
+            expect(switchOf(toc, 'roads').checked).toBe(true);
+        });
+
+        it('adds a clickable badge with setBadge, and keeps `clickable` in the items', () => {
+            const toc = create();
+
+            toc.setBadge('roads', { ...filtered, clickable: true });
+
+            expect(badgesOf(toc, 'roads')[0].localName).toBe('button');
+            const [, transport] = toc.items as TocGroup[];
+            const [roads] = transport.children as TocLayer[];
+            expect(roads.badges?.[0].clickable).toBe(true);
+        });
+
         it('keeps the badges when the items are given again', () => {
             const toc = create();
             toc.setBadge('roads', filtered);
@@ -817,6 +918,192 @@ describe('Toc', () => {
 
             expect(badgesOf(toc, 'roads')).toHaveLength(1);
             expect(badgesOf(toc, 'boundaries')).toHaveLength(0);
+        });
+    });
+
+    describe('the item that was moved', () => {
+        /** The ids of the rows that are marked. */
+        const marked = (toc: Toc): string[] =>
+            [...toc.querySelectorAll<HTMLElement>('li.is-moved')].map(
+                (row) => row.dataset.id as string
+            );
+
+        it('is marked when the user moves it with the buttons', () => {
+            const toc = create();
+
+            press(downOf(toc, 'boundaries'));
+
+            expect(marked(toc)).toEqual(['boundaries']);
+        });
+
+        it('is marked where it went: the mark goes with the row', () => {
+            const toc = create();
+
+            press(downOf(toc, 'boundaries'));
+
+            expect(rowsOf(toc)).toEqual([
+                'transport',
+                'roads',
+                'rail',
+                'boundaries',
+                'water',
+            ]);
+            expect(li(toc, 'boundaries').classList.contains('is-moved')).toBe(
+                true
+            );
+        });
+
+        it('is the only one marked: moving another one takes the mark off the first', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            press(upOf(toc, 'water'));
+
+            expect(marked(toc)).toEqual(['water']);
+        });
+
+        it('is the group, and not the items it holds, when a group is moved', () => {
+            const toc = create();
+
+            press(downOf(toc, 'transport'));
+
+            expect(marked(toc)).toEqual(['transport']);
+        });
+
+        it('is not marked when it cannot move', () => {
+            const toc = create();
+
+            press(upOf(toc, 'boundaries'));
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('is not marked when the page changes the toc', () => {
+            const toc = create();
+
+            toc.setVisible('roads', false);
+            toc.setDisabled('water', true);
+            toc.setBadge('roads', {
+                id: 'filtered',
+                icon: 'fa-solid fa-filter',
+                label: 'Filtered',
+            });
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('is not marked when the user only turns a layer on or off', () => {
+            const toc = create();
+
+            switchOf(toc, 'roads').elems.control.click();
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('loses the mark when the user presses anywhere else', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            document.body.dispatchEvent(
+                new Event('pointerdown', { bubbles: true })
+            );
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('loses the mark when the user presses something of the toc that does not move an item', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            switchOf(toc, 'roads').elems.control.dispatchEvent(
+                new Event('pointerdown', { bubbles: true })
+            );
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('loses the mark even if what is pressed stops the event', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+            const other = document.body.appendChild(
+                document.createElement('div')
+            );
+            other.addEventListener('pointerdown', (event) =>
+                event.stopPropagation()
+            );
+
+            other.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('keeps the mark when the user presses a button that moves an item', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            upOf(toc, 'water').elems.control.dispatchEvent(
+                new Event('pointerdown', { bubbles: true })
+            );
+
+            expect(marked(toc)).toEqual(['boundaries']);
+        });
+
+        it('keeps the mark when the user presses the handle of an item', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            handleOf(toc, 'water').dispatchEvent(
+                new Event('pointerdown', { bubbles: true })
+            );
+
+            expect(marked(toc)).toEqual(['boundaries']);
+        });
+
+        it('marks the next item that is moved after the mark ended', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+            document.body.dispatchEvent(
+                new Event('pointerdown', { bubbles: true })
+            );
+
+            press(upOf(toc, 'water'));
+
+            expect(marked(toc)).toEqual(['water']);
+        });
+
+        it('stops listening, and has no mark, when the toc leaves the page', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            toc.remove();
+
+            expect(marked(toc)).toEqual([]);
+            expect(() =>
+                document.body.dispatchEvent(
+                    new Event('pointerdown', { bubbles: true })
+                )
+            ).not.toThrow();
+        });
+
+        it('loses the mark when the page gives the toc its items again', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            toc.items = toc.items;
+
+            expect(marked(toc)).toEqual([]);
+        });
+
+        it('does not change what the toc gives back, nor the order', () => {
+            const toc = create();
+            press(downOf(toc, 'boundaries'));
+
+            expect(toc.order).toEqual(['roads', 'rail', 'boundaries', 'water']);
+            expect(toc.items.map((item) => item.id)).toEqual([
+                'transport',
+                'boundaries',
+                'water',
+            ]);
         });
     });
 
@@ -1186,6 +1473,23 @@ describe('Toc', () => {
                 'roads',
                 'rail',
             ]);
+        });
+
+        it('marks the item that was dropped', () => {
+            const toc = create();
+
+            drag(toc, 'water', [135, 60, 5]);
+
+            expect(li(toc, 'water').classList.contains('is-moved')).toBe(true);
+            expect(toc.querySelectorAll('li.is-moved')).toHaveLength(1);
+        });
+
+        it('marks nothing when the item is dropped where it was', () => {
+            const toc = create();
+
+            drag(toc, 'water', [135, 135, 135]);
+
+            expect(toc.querySelectorAll('li.is-moved')).toHaveLength(0);
         });
 
         it('moves a layer inside its group', () => {

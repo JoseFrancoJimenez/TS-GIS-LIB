@@ -1,3 +1,4 @@
+import { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
 import { SEARCH_TOOL } from './location-search.constants';
 import type { ToolbarWidgets } from './toolbars';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
@@ -36,14 +37,14 @@ const TOOLBARS = {
         classNames: ['top-right-toolbox'],
         items: [
             {
-                id: 'toc',
+                id: TOC_TOOL,
                 type: 'panel',
                 widget: 'toc',
                 title: 'Table of contents',
                 icon: 'fa-solid fa-layer-group',
             },
             {
-                id: 'filter',
+                id: FILTER_TOOL,
                 type: 'panel',
                 widget: 'filter',
                 title: 'Filter layers',

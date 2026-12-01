@@ -1,5 +1,7 @@
 export { DataAccuracyNotice } from './data-accuracy-notice';
 export { LayerLoadErrors } from './layer-load-errors';
+export { connectLayerTools } from './layer-tools';
+export { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
 export { LayersFilter } from './layers-filter';
 export { LayersLegend } from './layers-legend';
 export { LayersToc } from './layers-toc';

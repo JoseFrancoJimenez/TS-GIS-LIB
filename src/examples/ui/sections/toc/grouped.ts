@@ -8,6 +8,7 @@ import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Toc } from '@/widgets/toc';
 import type {
+    TocBadgeClickDetail,
     TocOrderChangeDetail,
     TocVisibleChangeDetail,
 } from '@/widgets/toc';
@@ -16,6 +17,7 @@ interface TocGroupedExampleElements extends ElemsRecord {
     toc: Toc;
     visible: HTMLElement;
     order: HTMLElement;
+    badge: HTMLElement;
     fail: Button;
     flip: Button;
     read: Button;
@@ -44,6 +46,7 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
 
         toc.addEventListener('visiblechange', this.#onVisibleChange);
         toc.addEventListener('orderchange', this.#onOrderChange);
+        toc.addEventListener('badgeclick', this.#onBadgeClick);
         fail.addEventListener('click', this.#onFailClick);
         flip.addEventListener('click', this.#onFlipClick);
         read.addEventListener('click', this.#onReadClick);
@@ -63,6 +66,7 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
                      Here it only says so. -->
                 <small data-elem="visible">Turn a layer on or off.</small>
                 <small data-elem="order">Move a layer or a group.</small>
+                <small data-elem="badge">Press the funnel of Boundaries.</small>
 
                 <!-- The page changes a layer. None of this dispatches an
                      event. Reading \`items\` gives the list as it is now:
@@ -91,6 +95,13 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
         const detail = (event as CustomEvent<TocOrderChangeDetail>).detail;
         const place = detail.parentId ?? 'the top';
         order.textContent = `orderchange: ${detail.id} is at ${detail.index} in ${place}. The layers, from the top (toc.order): ${toc.order.join(', ')}`;
+    };
+
+    /** A badge that is clickable was pressed: the toc says which, and the page decides what it means. */
+    #onBadgeClick = (event: Event): void => {
+        const { id, badgeId } = (event as CustomEvent<TocBadgeClickDetail>)
+            .detail;
+        this.elems.badge.textContent = `badgeclick: the badge ${badgeId} of ${id}`;
     };
 
     #onFailClick = (): void => {

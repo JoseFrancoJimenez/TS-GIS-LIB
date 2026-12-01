@@ -5,6 +5,7 @@ import { appConfig } from './config';
 import { connectMapLayers } from './map';
 import { AppState } from './state';
 import {
+    connectLayerTools,
     connectSearch,
     createToolbarWidgets,
     DataAccuracyNotice,
@@ -123,6 +124,11 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
             TOOLBARS
         );
         connectSearch(widgets.search, map, toolbars.topLeft.toolbox);
+        connectLayerTools(
+            widgets.toc,
+            widgets.filter,
+            toolbars.topRight.toolbox
+        );
 
         // The scale line is the one of the map engine, not a widget of ours.
         map.addScaleLine({ units: 'metric', minWidth: 100, maxWidth: 200 });

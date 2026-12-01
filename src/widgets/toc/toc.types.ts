@@ -21,6 +21,12 @@ interface TocBadge {
     label: string;
     /** Its colour. Without one, the colour of the text, a little dimmed. */
     tone?: TocTone;
+    /**
+     * Whether the user can press it: it is a button, and the toc dispatches
+     * `badgeclick` when it is pressed. What that does is up to the page. A badge
+     * that is not clickable is only an image.
+     */
+    clickable?: boolean;
 }
 
 /** A layer: what the toc turns on and off. */
@@ -62,6 +68,9 @@ interface TocGroup {
 
 type TocItem = TocLayer | TocGroup;
 
+/** Payload of the `badgeclick` event: the layer, and the badge that was pressed. */
+type TocBadgeClickDetail = { id: string; badgeId: string };
+
 /** Payload of the `visiblechange` event. */
 type TocVisibleChangeDetail = { id: string; visible: boolean };
 
@@ -92,6 +101,7 @@ export type {
     TocLayer,
     TocGroup,
     TocItem,
+    TocBadgeClickDetail,
     TocVisibleChangeDetail,
     TocOrderChangeDetail,
     TocElements,

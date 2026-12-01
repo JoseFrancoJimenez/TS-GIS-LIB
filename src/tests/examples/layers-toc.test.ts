@@ -310,6 +310,15 @@ describe('the table of contents of the app', () => {
             expect(badgesOf(toc, second.id)).toEqual([]);
         });
 
+        it('has a mark that can be pressed: a button that opens its filter', () => {
+            const { toc, state } = create();
+
+            state.updateFilter({ layerId: first.id, filterFn: () => true });
+
+            const badge = li(toc, first.id).querySelector('.toc__badge');
+            expect(badge?.localName).toBe('button');
+        });
+
         it('is marked once when the state filters it again', () => {
             const { toc, state } = create();
 
@@ -355,6 +364,15 @@ describe('the table of contents of the app', () => {
 
             expect(badgesOf(toc, first.id)).toEqual(['Could not load']);
             expect(badgesOf(toc, second.id)).toEqual([]);
+        });
+
+        it('has a mark that is only an image: there is nothing to do with it', () => {
+            const { toc, emit } = create();
+
+            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+
+            const badge = li(toc, first.id).querySelector('.toc__badge');
+            expect(badge?.localName).toBe('i');
         });
 
         it('takes the mark off when the layer loads', () => {

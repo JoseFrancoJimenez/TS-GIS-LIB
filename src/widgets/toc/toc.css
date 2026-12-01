@@ -18,6 +18,9 @@ toc-component:not(:defined) {
        --toc-gap                space between the parts of a row (default 0.5rem)
        --toc-indicator-color    the line that shows where a dragged item goes
                                 (default blue)
+       --toc-moved-background   the item that the user moved last, so that it is
+                                easy to see where it went (default a light
+                                blue): `transparent` leaves it unmarked
        --toc-badge-color        a badge with no tone (default the colour of
                                 the text, a little dimmed)
        --toc-info-color         a badge with the `info` tone (default blue)
@@ -75,6 +78,30 @@ toc-component:not(:defined) {
         font-size: 0.8em;
     }
 
+    /* A badge that can be pressed is a button with the look of the others: the
+       icon, in its colour, which gets a background when the pointer is on it. */
+    .toc__badge-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.2em 0.3em;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        font: inherit;
+        font-size: 0.8em;
+        cursor: pointer;
+
+        &:hover {
+            background: color-mix(in srgb, currentcolor 12%, transparent);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--ui-focus-ring, #5b8af5);
+            outline-offset: 1px;
+        }
+    }
+
     .toc__badge--info {
         color: var(--toc-info-color, #2563eb);
     }
@@ -85,6 +112,17 @@ toc-component:not(:defined) {
 
     .toc__badge--error {
         color: var(--toc-error-color, #b91c1c);
+    }
+
+    /* The item that the user moved last: a layer is marked by its row, and a
+       group by its line (what is in the group is not marked). */
+    .nested-list__leaf.is-moved,
+    .nested-list__group.is-moved > .nested-list__header {
+        background: var(
+            --toc-moved-background,
+            color-mix(in srgb, #2563eb 14%, transparent)
+        );
+        border-radius: var(--nested-list-row-radius, 4px);
     }
 
     /* A group: the button takes what the controls leave. The line has the

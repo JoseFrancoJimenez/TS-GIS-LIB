@@ -10,6 +10,8 @@ const BADGES = {
         icon: 'fa-solid fa-filter',
         label: 'Filtered',
         tone: 'info',
+        // A button: the toc tells the page when it is pressed.
+        clickable: true,
     },
     outdated: {
         id: 'outdated',

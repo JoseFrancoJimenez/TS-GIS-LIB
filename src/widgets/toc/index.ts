@@ -5,6 +5,7 @@ export type {
     TocLayer,
     TocGroup,
     TocItem,
+    TocBadgeClickDetail,
     TocVisibleChangeDetail,
     TocOrderChangeDetail,
     TocElements,

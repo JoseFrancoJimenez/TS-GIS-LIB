@@ -4,6 +4,7 @@ import { findDropTarget } from './toc.drop';
 import type { DropRow, DropTarget } from './toc.drop';
 import type {
     TocBadge,
+    TocBadgeClickDetail,
     TocElements,
     TocGroup,
     TocItem,
@@ -132,7 +133,13 @@ const findGroup = (
  *   `setBadge(id, badge)` adds one, or replaces the one of the layer that has the
  *   same `badge.id`, where it was; `removeBadge(id, badgeId)` takes it off. They
  *   dispatch nothing, and ignore an id that is not a layer. A `tone` (`info`,
- *   `warning` or `error`) gives the icon a colour.
+ *   `warning` or `error`) gives the icon a colour. A badge with `clickable: true`
+ *   is a button, with the label as its name, which the user can press (and reach
+ *   with the keyboard); the others are only images.
+ * - `badgeclick` event (bubbles): the user pressed a badge that is clickable,
+ *   `{ id, badgeId }` as detail: the layer and the badge. The toc does nothing
+ *   else: what pressing it means (open the filter of the layer, try it again) is
+ *   up to the page.
  * - `visiblechange` event (bubbles): the user turned a layer on or off,
  *   `{ id, visible }` as detail. It is not dispatched when the page does it.
  * - `order` property (read only): the ids of the layers in the order the toc
@@ -146,6 +153,12 @@ const findGroup = (
  *   dispatched when the page gives the toc its items. The toc itself does not
  *   draw the layers: what the order means (which one is on top of the map) is
  *   up to the page.
+ * - The item that the user moved last, with the handle or with the buttons, is
+ *   marked as if it was selected (the class `is-moved` on its row), so that it is
+ *   easy to see where it went. It stays marked until the user presses anywhere
+ *   that is not a button or a handle that moves an item of the toc (pressing one
+ *   of those marks the item that is moved next), or the page gives the toc its
+ *   items again. What the page does with the toc does not mark anything.
  * - An item moves only inside its group: it can be put before or after the
  *   others of its group, and never in another group, nor out of its own (the
  *   groups themselves move among their siblings, with what they hold). Each
@@ -163,9 +176,10 @@ const findGroup = (
  *   moved. The toc needs Font Awesome, as the panel's close button does.
  *
  * CSS variables on the host: `--toc-indent` (of a group's items), `--toc-gap`
- * (inside a row) and `--toc-indicator-color` (of the line that shows where a
- * dragged item goes). The nested list's own variables (`--nested-list-*`) work
- * too.
+ * (inside a row), `--toc-indicator-color` (of the line that shows where a
+ * dragged item goes) and `--toc-moved-background` (of the item that was moved
+ * last: set it to `transparent` to not mark it). The nested list's own
+ * variables (`--nested-list-*`) work too.
  */
 class Toc extends WebComponent<TocElements> {
     static readonly tagName: string = TocConstants.tagName;
@@ -181,6 +195,8 @@ class Toc extends WebComponent<TocElements> {
     #seenGroups = new Set<string>();
     /** The groups to open when there is a list: new, and open at the start. */
     #toOpen = new Set<string>();
+    /** Listens for the press that ends the mark of the item that was moved: only while there is a mark. */
+    #unmarkMoved: AbortController | null = null;
     #switches = new Map<string, Switch>();
     /** The box that holds the badges of each layer. */
     #badgeBoxes = new Map<string, HTMLElement>();
@@ -306,6 +322,7 @@ class Toc extends WebComponent<TocElements> {
     /** A drag in progress is of no use to an element that left the page. */
     disconnectedCallback(): void {
         this.#endDrag(false);
+        this.#clearMoved();
     }
 
     /**
@@ -350,6 +367,7 @@ class Toc extends WebComponent<TocElements> {
     #draw(): void {
         if (!this.rendered) return;
 
+        this.#clearMoved();
         this.#switches.clear();
         this.#badgeBoxes.clear();
         this.#moves.clear();
@@ -446,20 +464,52 @@ class Toc extends WebComponent<TocElements> {
         const badges = this.#records.get(id)?.badges ?? [];
         if (!box) return;
 
-        box.replaceChildren(...badges.map((badge) => this.#buildBadge(badge)));
+        box.replaceChildren(
+            ...badges.map((badge) => this.#buildBadge(id, badge))
+        );
         box.hidden = badges.length === 0;
     }
 
     /** A badge: an icon that says what it is for assistive technology. */
-    #buildBadge({ icon, label, tone }: TocBadge): HTMLElement {
-        const badge = document.createElement('i');
-        badge.className = [icon, css.badge, tone && `${css.badge}--${tone}`]
+    #buildBadge(
+        layerId: string,
+        { id, icon, label, tone, clickable }: TocBadge
+    ): HTMLElement {
+        const classes = [css.badge, tone && `${css.badge}--${tone}`];
+
+        if (!clickable) {
+            const image = document.createElement('i');
+            image.className = [icon, ...classes].filter(Boolean).join(' ');
+            image.setAttribute('role', 'img');
+            image.setAttribute('aria-label', label);
+            image.title = label;
+            return image;
+        }
+
+        // A button: the icon is decoration, and the button has the name.
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = [css.badgeButton, ...classes]
             .filter(Boolean)
             .join(' ');
-        badge.setAttribute('role', 'img');
-        badge.setAttribute('aria-label', label);
-        badge.title = label;
-        return badge;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.addEventListener('click', () => this.#onBadgeClick(layerId, id));
+
+        const glyph = document.createElement('i');
+        glyph.className = icon;
+        glyph.setAttribute('aria-hidden', 'true');
+        button.append(glyph);
+        return button;
+    }
+
+    #onBadgeClick(id: string, badgeId: string): void {
+        this.dispatchEvent(
+            new CustomEvent<TocBadgeClickDetail>(
+                TocConstants.BADGE_CLICK_EVENT,
+                { detail: { id, badgeId }, bubbles: true }
+            )
+        );
     }
 
     /** The icon of a layer: decoration, so assistive technology skips it. */
@@ -562,6 +612,7 @@ class Toc extends WebComponent<TocElements> {
         // The item may be the first or the last now, and the button that was
         // pressed (which had the focus) cannot be used any more.
         if (pressed?.disabled) other?.focus();
+        this.#markMoved(id);
         this.#dispatchOrderChange(id);
     }
 
@@ -723,8 +774,51 @@ class Toc extends WebComponent<TocElements> {
         if (!list.move(id, to)) return;
 
         this.#syncMoves();
+        this.#markMoved(id);
         this.#dispatchOrderChange(id);
     }
+
+    /**
+     * The user moved an item: its row is the one that is marked, and no other,
+     * until the user presses somewhere else.
+     */
+    #markMoved(id: string): void {
+        for (const row of this.querySelectorAll<HTMLElement>('li[data-id]')) {
+            row.classList.toggle(css.moved, row.dataset.id === id);
+        }
+
+        this.#unmarkMoved?.abort();
+        this.#unmarkMoved = new AbortController();
+        // The press is on the document, and seen before whatever is pressed
+        // can stop it, since the mark ends wherever the user presses.
+        document.addEventListener('pointerdown', this.#onPressAway, {
+            capture: true,
+            signal: this.#unmarkMoved.signal,
+        });
+    }
+
+    /** No row is marked, and the toc stops listening for the press that ends the mark. */
+    #clearMoved(): void {
+        this.#unmarkMoved?.abort();
+        this.#unmarkMoved = null;
+        for (const row of this.querySelectorAll<HTMLElement>(
+            `li.${css.moved}`
+        )) {
+            row.classList.remove(css.moved);
+        }
+    }
+
+    /** A press ends the mark, unless it is on what moves an item of this toc. */
+    #onPressAway = (event: PointerEvent): void => {
+        const { target } = event;
+        const mover =
+            target instanceof Element
+                ? target.closest(`.${css.move}, .${css.handle}`)
+                : null;
+
+        if (mover && this.contains(mover)) return;
+        this.#clearMoved();
+    };
 }
 
 /** Registers the toc as a custom element. */
