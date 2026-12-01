@@ -17,6 +17,7 @@ describe('the index of the library', () => {
                 'Toolbox',
                 'Dropdown',
                 'Select',
+                'Slider',
                 'Typeahead',
                 'NestedList',
                 'Combobox',
@@ -56,6 +57,7 @@ describe('the index of the library', () => {
         expect(Lib.Legend.Legend).toBeTypeOf('function');
         expect(Lib.ZoomControl.ZoomControl).toBeTypeOf('function');
         expect(Lib.Select.Select).toBeTypeOf('function');
+        expect(Lib.Slider.Slider).toBeTypeOf('function');
         expect(Lib.Combobox.Combobox).toBeTypeOf('function');
         expect(Lib.ToolbarBuilder.ToolbarBuilder).toBeTypeOf('function');
         expect(Lib.Mapping.OlLibMap).toBeTypeOf('function');

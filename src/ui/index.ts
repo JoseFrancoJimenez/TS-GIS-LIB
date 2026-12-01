@@ -9,6 +9,7 @@ export * as Popup from './popup/index.ts';
 export * as Toolbox from './toolbox/index.ts';
 export * as Dropdown from './dropdown/index.ts';
 export * as Select from './select/index.ts';
+export * as Slider from './slider/index.ts';
 export * as Typeahead from './typeahead/index.ts';
 export * as NestedList from './nestedList/index.ts';
 export * as Combobox from './combobox/index.ts';

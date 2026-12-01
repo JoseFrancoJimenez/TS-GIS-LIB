@@ -1,0 +1,237 @@
+slider-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes it wins whatever
+   the order of the stylesheets. */
+:where(.slider-component) {
+    display: block;
+    width: 100%;
+}
+
+.slider-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the slider:
+       --slider-track-color    the track under the gradient (default light grey)
+       --slider-track-height   how thick the track is (default 0.25rem)
+       --slider-thumb-size     the size of the thumbs (default 0.75rem)
+       --slider-gradient       what the track shows (default blue to red); the
+                               `gradient` attribute sets it
+       The reset button is styled with the --button-component-* variables.
+    ── */
+    --slider-track-height: 0.25rem;
+    --slider-track-color: #cbd5e1;
+    --slider-thumb-size: 0.75rem;
+    --slider-rail-inset: calc(var(--slider-thumb-size) / 2);
+    --slider-gradient-inset-extra: 1px;
+
+    /* The rail is a container, so a thumb knows how wide it is (see below). */
+    .slider__rail {
+        position: relative;
+        height: 1.75rem;
+        margin-bottom: 1rem;
+        cursor: pointer;
+        container-type: inline-size;
+    }
+
+    .slider__track {
+        position: absolute;
+        top: 50%;
+        left: var(--slider-rail-inset);
+        right: var(--slider-rail-inset);
+        height: var(--slider-track-height);
+        background: var(--slider-track-color);
+        transform: translateY(-50%);
+        border-radius: 999px;
+        z-index: 1;
+    }
+
+    .slider__gradient {
+        position: absolute;
+        top: 50%;
+        left: calc(
+            var(--slider-rail-inset) + var(--slider-gradient-inset-extra)
+        );
+        right: calc(
+            var(--slider-rail-inset) + var(--slider-gradient-inset-extra)
+        );
+        height: var(--slider-track-height);
+        transform: translateY(-50%);
+        border-radius: 999px;
+        z-index: 2;
+        background: var(
+            --slider-gradient,
+            linear-gradient(90deg, #1f6bff 0%, #ffd84d 50%, #d7263d 100%)
+        );
+    }
+
+    /* The two ranges are over the track and do not catch the pointer but with
+       their thumbs, so a click anywhere else reaches the rail.
+
+       Two thumbs that overlap are moved apart, each half of what they overlap
+       by, so that their borders touch instead of stacking. `--slider-lower-ratio`
+       and `--slider-upper-ratio` (0 to 1) say where the thumbs are, and `cqw`
+       is the width of the rail. */
+    .slider__range {
+        --slider-thumb-overlap: max(
+            0px,
+            calc(
+                var(--slider-thumb-size) -
+                    (
+                        var(--slider-upper-ratio, 1) -
+                            var(--slider-lower-ratio, 0)
+                    ) *
+                    100cqw
+            )
+        );
+
+        position: absolute;
+        top: 50%;
+        left: var(--slider-rail-inset);
+        right: var(--slider-rail-inset);
+        width: auto;
+        height: var(--slider-thumb-size);
+        transform: translateY(-50%);
+        margin: 0;
+        background: transparent;
+        pointer-events: none;
+        appearance: none;
+        -webkit-appearance: none;
+    }
+
+    .slider__range--lower {
+        z-index: 4;
+        --slider-thumb-shift: calc(var(--slider-thumb-overlap) / -2);
+    }
+
+    .slider__range--upper {
+        z-index: 5;
+        --slider-thumb-shift: calc(var(--slider-thumb-overlap) / 2);
+    }
+
+    .slider__range--active {
+        z-index: 6;
+    }
+
+    .slider__range::-webkit-slider-runnable-track {
+        height: var(--slider-track-height);
+        background: transparent;
+        border: 0;
+    }
+
+    .slider__range::-moz-range-track {
+        height: var(--slider-track-height);
+        background: transparent;
+        border: 0;
+    }
+
+    .slider__range::-webkit-slider-thumb {
+        pointer-events: auto;
+        appearance: none;
+        -webkit-appearance: none;
+        width: var(--slider-thumb-size);
+        height: var(--slider-thumb-size);
+        margin-top: -0.275rem;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid #a5a4a4;
+        box-shadow: 0 0 0 1px #a5a4a4;
+        transform: translateX(var(--slider-thumb-shift, 0px));
+        cursor: pointer;
+    }
+
+    .slider__range::-moz-range-thumb {
+        pointer-events: auto;
+        width: var(--slider-thumb-size);
+        height: var(--slider-thumb-size);
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid #a5a4a4;
+        box-shadow: 0 0 0 1px #a5a4a4;
+        transform: translateX(var(--slider-thumb-shift, 0px));
+        cursor: pointer;
+    }
+
+    .slider__range--active::-webkit-slider-thumb {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb;
+    }
+
+    .slider__range--active::-moz-range-thumb {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb;
+    }
+
+    .slider__inputs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(6.5rem, 1fr));
+        gap: 0.75rem;
+    }
+
+    .slider__input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .slider__input-label {
+        font-size: 0.75rem;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .slider__input {
+        width: 100%;
+        padding: 0.5rem 0.65rem;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: #0f172a;
+        font: inherit;
+        transition:
+            border-color 120ms ease,
+            box-shadow 120ms ease;
+    }
+
+    .slider__input:hover {
+        border-color: #94a3b8;
+    }
+
+    .slider__input:focus-visible {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18);
+    }
+
+    &[hide-inputs] .slider__inputs {
+        display: none;
+    }
+
+    .slider__reset {
+        display: flex;
+        justify-content: center;
+        margin-top: 0.75rem;
+
+        --button-component-min-height: 1.9rem;
+        --button-component-padding: 0.4rem 0.75rem;
+        --button-component-border-color: #cbd5e1;
+        --button-component-radius: 0.3125rem;
+        --button-component-background: #f8fafc;
+        --button-component-hover-background: #f1f5f9;
+        color: #0f172a;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.2;
+
+        .button__label {
+            white-space: nowrap;
+        }
+    }
+
+    @media (max-width: 540px) {
+        .slider__inputs {
+            grid-template-columns: 1fr;
+        }
+    }
+}

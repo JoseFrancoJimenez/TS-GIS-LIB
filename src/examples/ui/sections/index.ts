@@ -8,6 +8,7 @@ import { PanelExample } from './panel';
 import { PillExample } from './pill';
 import { PopupExample } from './popup';
 import { SelectExample } from './select';
+import { SliderExample } from './slider';
 import { SwitchExample } from './switch';
 import { TocExample } from './toc';
 import { ToggleButtonExample } from './toggle-button';
@@ -26,6 +27,7 @@ const SECTIONS: ExampleComponent[] = [
     ToggleButtonExample,
     DragButtonExample,
     SwitchExample,
+    SliderExample,
     PanelExample,
     PillExample,
     LoadingIndicatorExample,
