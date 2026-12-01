@@ -2,7 +2,7 @@ import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
 import { appConfig } from './config';
-import { connectMapLayers } from './map';
+import { connectMapLayers, SCALE_LINE, ZOOM_SLIDER } from './map';
 import { AppState } from './state';
 import {
     ClickHistory,
@@ -35,7 +35,8 @@ interface ExampleWidgets extends AppWidgetsRecord {
  * places, help, the clicks and the layers in a panel) and two in the bottom
  * corners, whose panels grow upwards. The map is small on purpose, to see how
  * the panels behave when there is little room. The "Map info" panel is placed
- * against the map and capped to its room.
+ * against the map and capped to its room. The map has a scale line and a
+ * zoom slider (`map/map-controls.constants.ts`).
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
  * the groups and the order). They go to the `AppState`, which is what the
@@ -86,8 +87,9 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
             <${shell} class="example-map" data-elem="map-shell">
                 <!-- Not in a toolbar: placed against the map, in the shell's
                      free area (what has no \`slot\`). Its CSS (\`.info-panel\`)
-                     caps it to the room the map has left. (The default
-                     OpenLayers zoom control sits in the top-left corner.) -->
+                     caps it to the room the map has left. (The OpenLayers
+                     zoom control and the zoom slider sit in the top-left
+                     corner.) -->
                 <${panel} class="info-panel" label="Map info" open data-elem="infoPanel" data-app-widget></${panel}>
 
                 <!-- Shows where the map was clicked. The handle in its header
@@ -103,6 +105,11 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     /** Mounts the map, as the base does, and puts the widgets on it. */
     override initialize(map: LibMap): void {
         super.initialize(map);
+
+        // The map's own controls: a scale line, and a slider for the zoom
+        // under the zoom buttons.
+        map.addScaleLine(SCALE_LINE);
+        map.addZoomSlider(ZOOM_SLIDER);
 
         // The layers of the config are in the state, and the map draws them
         // as the state says. This is before the table of contents, which

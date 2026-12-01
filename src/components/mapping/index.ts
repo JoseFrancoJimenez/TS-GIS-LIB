@@ -25,6 +25,9 @@ export type {
     LibMapEvents,
     MapConfig,
     MapExtent,
+    ScaleLineOptions,
+    ScaleLineUnits,
+    ZoomSliderOptions,
 } from './map.types.ts';
 export type {
     BaseLayerConfig,

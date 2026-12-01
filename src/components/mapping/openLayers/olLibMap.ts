@@ -172,6 +172,46 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
+     * Adds a scale line to the map: a bar that says how far across it is.
+     *
+     * @returns A subscription that takes the scale line off the map.
+     */
+    addScaleLine(options: MapTypes.ScaleLineOptions = {}): Subscription {
+        const { units = 'metric', minWidth, maxWidth } = options;
+
+        return this.#addControl(
+            new OL.ScaleLine({ units, minWidth, maxWidth })
+        );
+    }
+
+    /**
+     * Adds a slider for the zoom to the map. Its thumb is a button that the
+     * keyboard skips, since it cannot be moved with keys: the zoom buttons are
+     * what the keyboard uses. It has a name for assistive technology.
+     *
+     * @returns A subscription that takes the zoom slider off the map.
+     */
+    addZoomSlider(options: MapTypes.ZoomSliderOptions = {}): Subscription {
+        const { duration, label = MapDefaults.ZOOM_SLIDER_LABEL } = options;
+        const subscription = this.#addControl(new OL.ZoomSlider({ duration }));
+
+        // The thumb is in the map once the control is.
+        const thumb = this.olMap
+            .getViewport()
+            ?.querySelector<HTMLElement>('.ol-zoomslider-thumb');
+        thumb?.setAttribute('tabindex', '-1');
+        thumb?.setAttribute('aria-label', label);
+
+        return subscription;
+    }
+
+    #addControl(control: OL.Control): Subscription {
+        this.olMap.addControl(control);
+
+        return { remove: () => this.olMap.removeControl(control) };
+    }
+
+    /**
      * Adds an OL layer to the map.
      */
     addLayer(

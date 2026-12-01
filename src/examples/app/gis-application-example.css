@@ -28,3 +28,13 @@
     min-height: 0;
     --toolbar-z-index: 100;
 }
+
+/* The scale line is in the bottom-left corner, where the toolbar of that corner
+   is, and the attribution takes the bottom of the map: the five layers have one
+   each, so it is two lines long in a map this small. The scale line goes after
+   the toolbar and over the attribution. (Two classes, so that it wins over the
+   one of OpenLayers whatever the order of the stylesheets.) */
+.example-map .ol-scale-line {
+    bottom: 2.75rem;
+    left: 3.75rem;
+}

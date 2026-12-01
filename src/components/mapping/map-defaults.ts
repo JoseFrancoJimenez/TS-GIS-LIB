@@ -8,6 +8,9 @@ const CANADA_EXTENT: [number, number, number, number] = [
     -141.0, 41.7, -52.0, 84.0,
 ];
 
+/** The name of the zoom slider for assistive technology, unless the app gives another. */
+const ZOOM_SLIDER_LABEL = 'Map zoom control';
+
 const DEFAULT_MAP_CONFIG: MapConfig = {
     projection: PROJECTION,
     center: HOME_CENTER as [number, number],
@@ -20,4 +23,5 @@ export {
     DEFAULT_MAP_CONFIG,
     HOME_CENTER,
     HOME_ZOOM,
+    ZOOM_SLIDER_LABEL,
 };

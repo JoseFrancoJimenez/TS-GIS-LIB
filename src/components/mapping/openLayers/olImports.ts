@@ -51,6 +51,7 @@ export { getUid } from 'ol/util.js';
 
 // Types
 export type { default as BaseLayer } from 'ol/layer/Base.js';
+export type { default as Control } from 'ol/control/Control.js';
 export type { EventsKey } from 'ol/events.js';
 export type { Extent } from 'ol/extent.js';
 export type { StyleLike, StyleFunction } from 'ol/style/Style.js';

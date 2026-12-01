@@ -68,6 +68,30 @@ interface AddLayerOptions {
     track?: boolean;
 }
 
+/** What the scale line measures in. */
+type ScaleLineUnits = 'degrees' | 'imperial' | 'us' | 'nautical' | 'metric';
+
+/** Options for `LibMap.addScaleLine`. */
+interface ScaleLineOptions {
+    /** What the scale line measures in. Defaults to `'metric'`. */
+    units?: ScaleLineUnits;
+    /** The least width of the line, in pixels. */
+    minWidth?: number;
+    /** The most width of the line, in pixels. */
+    maxWidth?: number;
+}
+
+/** Options for `LibMap.addZoomSlider`. */
+interface ZoomSliderOptions {
+    /** How long the map takes to zoom when the slider is moved, in milliseconds. */
+    duration?: number;
+    /**
+     * The name of the slider for assistive technology. Defaults to
+     * `MapDefaults.ZOOM_SLIDER_LABEL`: an app that translates its texts says it.
+     */
+    label?: string;
+}
+
 /** Interface for the map library implementation. */
 interface LibMap {
     /**
@@ -81,6 +105,10 @@ interface LibMap {
     readonly shell: MapUIShell;
     setBaseMap(layer: unknown): void;
     showAttribution(visible: boolean): void;
+    /** Adds a scale line to the map. Remove the subscription to take it off. */
+    addScaleLine(options?: ScaleLineOptions): Subscription;
+    /** Adds a zoom slider to the map. Remove the subscription to take it off. */
+    addZoomSlider(options?: ZoomSliderOptions): Subscription;
     addLayer(layer: unknown, id: string, options?: AddLayerOptions): void;
     removeLayer(id: string): void;
     getLayer(id: string): unknown;
@@ -109,4 +137,7 @@ export type {
     MapExtent,
     Subscription,
     AddLayerOptions,
+    ScaleLineOptions,
+    ScaleLineUnits,
+    ZoomSliderOptions,
 };
