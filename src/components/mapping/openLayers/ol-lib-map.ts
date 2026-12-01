@@ -200,6 +200,19 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
+     * Releases everything the map holds: it is taken out of the page
+     * (`unmount()`), it stops following what the layers load and the map of
+     * OpenLayers is disposed. The map is not to be used afterwards, and calling
+     * this again does nothing. What was made with `createDrawTools()` is the
+     * caller's: `destroy()` those first.
+     */
+    destroy(): void {
+        this.unmount();
+        this.layerStateTracker.dispose();
+        this.olMap.dispose();
+    }
+
+    /**
      * Sets the base map layer, replacing any existing base map.
      */
     setBaseMap(layer: OL.Layer): void {

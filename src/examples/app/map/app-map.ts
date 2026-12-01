@@ -7,6 +7,7 @@ import type {
     LayerRetryParams,
     State,
 } from '../state';
+import type { Subscription } from '@/components';
 import { OlLibMap } from '@/components/mapping';
 import type { LayerLoadError, MapConfig } from '@/components/mapping';
 
@@ -27,10 +28,12 @@ import type { LayerLoadError, MapConfig } from '@/components/mapping';
  *   they know everything else.
  *
  * The state is the one of the app (`AppState`) unless it is given another. It
- * listens to it as long as the map lives, which is as long as the app.
+ * listens to it until `destroy()`: the state outlives the map, so a map that is
+ * let go of without it would go on answering to the state.
  */
 class AppMap extends OlLibMap {
     #state: State;
+    #subscriptions: Subscription[];
 
     constructor(config: MapConfig, state: State = AppState) {
         super(config);
@@ -41,10 +44,18 @@ class AppMap extends OlLibMap {
         }
         this.#stack(state.getLayerOrder());
 
-        state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
-        state.on('filterChanged', this.#onFilterChanged);
-        state.on('layerRetryRequested', this.#onLayerRetryRequested);
-        this.on('layerLoadErrorsChanged', this.#onLayerLoadErrorsChanged);
+        this.#subscriptions = [
+            state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged),
+            state.on('filterChanged', this.#onFilterChanged),
+            state.on('layerRetryRequested', this.#onLayerRetryRequested),
+            this.on('layerLoadErrorsChanged', this.#onLayerLoadErrorsChanged),
+        ];
+    }
+
+    /** Stops listening to the state, and releases what the map holds. */
+    override destroy(): void {
+        for (const subscription of this.#subscriptions) subscription.remove();
+        super.destroy();
     }
 
     /** The first one is on top of the others: it has the highest `zIndex`. */

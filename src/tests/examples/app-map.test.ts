@@ -266,4 +266,40 @@ describe('AppMap', () => {
             expect(retry).toHaveBeenCalledTimes(2);
         });
     });
+
+    describe('destroy()', () => {
+        it('stops listening to the state: a layer that is turned on or off does not change', () => {
+            const { map, state } = create();
+            const before = map.getLayer('satellite').getVisible();
+
+            map.destroy();
+            state.updateLayerVisibility({
+                layerId: 'satellite',
+                visible: !before,
+            });
+
+            expect(map.getLayer('satellite').getVisible()).toBe(before);
+        });
+
+        it('stops loading a layer again when the state asks for it', () => {
+            const { map, state } = create();
+            const retry = vi.spyOn(map, 'retryLayer');
+
+            map.destroy();
+            state.retryLayer('railways');
+
+            expect(retry).not.toHaveBeenCalled();
+        });
+
+        it('does not touch the state with the layers that could not load', () => {
+            const { map, state } = create();
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            map.destroy();
+            map.loadErrors('railways');
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
 });

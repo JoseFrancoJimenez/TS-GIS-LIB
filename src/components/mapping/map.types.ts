@@ -108,6 +108,12 @@ interface LibMap {
     mount(target: string | HTMLElement): void;
     /** Releases the map canvas and detaches the shell. */
     unmount(): void;
+    /**
+     * Releases everything the map holds: it is taken out of the page, it stops
+     * following the layers and the map of the engine is disposed. The map is
+     * not to be used afterwards. Calling it again does nothing.
+     */
+    destroy(): void;
     /** Shell hosting the map. Throws before `mount()`. */
     readonly shell: MapUIShell;
     setBaseMap(layer: unknown): void;
