@@ -1,5 +1,15 @@
 import type { ScaleLineUnits, UnitStep } from './scale-line.types';
-import { nauticalMilesToKilometres } from '@/utils/core';
+import {
+    feetToMetres,
+    inchesToMetres,
+    kilometresToMetres,
+    milesToMetres,
+    millimetresToMetres,
+    nauticalMilesToMetres,
+    usFeetToMetres,
+    usInchesToMetres,
+    usMilesToMetres,
+} from '@/utils/core';
 
 const tagName = 'scale-line-component';
 
@@ -19,41 +29,33 @@ const DEFAULTS = {
 /** Attributes that trigger `attributeChangedCallback`. */
 const OBSERVED_ATTRIBUTES = ['units', 'min-width', 'max-width'] as const;
 
-const METRES_PER_KILOMETRE = 1000;
-
 /**
  * The units of each system, from the smallest. A distance is said in the last
- * one whose `from` it reaches: 500 m, but 1.5 km.
+ * one whose `from` it reaches: 500 m, but 1.5 km. Inches are used up to a yard
+ * (3 feet), and feet up to a mile. A web map does not zoom in far enough to
+ * need anything smaller than a millimetre.
  */
 const UNIT_STEPS: Record<ScaleLineUnits, readonly UnitStep[]> = {
     metric: [
-        { suffix: 'nm', metres: 1e-9, from: 0 },
-        { suffix: 'μm', metres: 1e-6, from: 1e-6 },
-        { suffix: 'mm', metres: 1e-3, from: 1e-3 },
+        { suffix: 'mm', metres: millimetresToMetres(1), from: 0 },
         { suffix: 'm', metres: 1, from: 1 },
         {
             suffix: 'km',
-            metres: METRES_PER_KILOMETRE,
-            from: METRES_PER_KILOMETRE,
+            metres: kilometresToMetres(1),
+            from: kilometresToMetres(1),
         },
     ],
     imperial: [
-        { suffix: 'in', metres: 0.0254, from: 0 },
-        { suffix: 'ft', metres: 0.3048, from: 0.9144 },
-        { suffix: 'mi', metres: 1609.344, from: 1609.344 },
+        { suffix: 'in', metres: inchesToMetres(1), from: 0 },
+        { suffix: 'ft', metres: feetToMetres(1), from: feetToMetres(3) },
+        { suffix: 'mi', metres: milesToMetres(1), from: milesToMetres(1) },
     ],
     us: [
-        { suffix: 'in', metres: 1 / 39.37, from: 0 },
-        { suffix: 'ft', metres: 0.30480061, from: 0.9144 },
-        { suffix: 'mi', metres: 1609.3472, from: 1609.344 },
+        { suffix: 'in', metres: usInchesToMetres(1), from: 0 },
+        { suffix: 'ft', metres: usFeetToMetres(1), from: usFeetToMetres(3) },
+        { suffix: 'mi', metres: usMilesToMetres(1), from: usMilesToMetres(1) },
     ],
-    nautical: [
-        {
-            suffix: 'NM',
-            metres: nauticalMilesToKilometres(1) * METRES_PER_KILOMETRE,
-            from: 0,
-        },
-    ],
+    nautical: [{ suffix: 'NM', metres: nauticalMilesToMetres(1), from: 0 }],
 };
 
 /** The digits a round distance starts with: 1, 2, 5, 10, 20, 50, 100... */

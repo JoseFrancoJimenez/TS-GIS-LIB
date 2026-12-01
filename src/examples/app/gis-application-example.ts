@@ -120,10 +120,9 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         );
         connectSearch(widgets.search, map, toolbars.panels.toolbox);
 
-        // A widget does not place itself: the application says the corner.
-        // The scale line goes after the toolbar of its corner, so it is above
-        // it (the corner grows upwards), not over the attribution at the
-        // bottom of the map. The slider is under the zoom buttons (CSS).
+        // A widget does not place itself: the application says where. These
+        // two go in the free area of the shell (`manual`), which has no layout:
+        // `gis-application-example.css` places each one.
         map.shell.addContent(
             new ScaleLine().configure({
                 map,
@@ -131,11 +130,11 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                 minWidth: 100,
                 maxWidth: 200,
             }),
-            'bottomLeft'
+            'manual'
         );
         map.shell.addContent(
             new ZoomSlider().configure({ map, label: 'Map zoom control' }),
-            'topLeft'
+            'manual'
         );
 
         // The panel opened last is in front, whichever corner it is in.
