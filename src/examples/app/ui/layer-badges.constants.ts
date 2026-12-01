@@ -1,6 +1,6 @@
-import type { TocBadge } from '@/widgets/toc';
+import type { Badge } from '@/ui/badges';
 
-/** The marks that the table of contents of the app puts on a layer. The texts of the app are in English. */
+/** The marks that the widgets of the app put on a layer. The texts of the app are in English. */
 const BADGES = {
     /** The state filters the layer: it does not show all its points. */
     filtered: {
@@ -18,6 +18,6 @@ const BADGES = {
         label: 'Could not load',
         tone: 'error',
     },
-} as const satisfies Record<string, TocBadge>;
+} as const satisfies Record<string, Badge>;
 
 export { BADGES };

@@ -1,3 +1,4 @@
+import type { Debounced } from './core.types';
 let idCounter = 0;
 
 /** Unique id within the page, `<prefix>-<n>`. */
@@ -6,12 +7,6 @@ const generateId = (prefix: string): string => `${prefix}-${idCounter++}`;
 /** `value`, but not less than `min` nor more than `max`. */
 const clamp = (value: number, min: number, max: number): number =>
     Math.min(Math.max(value, min), max);
-
-/** A debounced function, which can also be cancelled. */
-type Debounced<Args extends unknown[]> = ((...args: Args) => void) & {
-    /** Drops the pending call, if any. */
-    cancel(): void;
-};
 
 /**
  * Debounces a function. The function will only be executed after the

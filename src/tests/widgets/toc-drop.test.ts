@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findDropTarget } from '@/widgets/toc/toc.drop';
-import type { DropRow } from '@/widgets/toc/toc.drop';
+import type { DropRow } from '@/widgets/toc/toc.types';
 
 /** A sibling, `height` high (30 by default). */
 const row = (id: string, index: number, top: number, height = 30): DropRow => ({

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectLayerTools } from '../../examples/app/ui/layer-tools';
 import type { LayersFilter } from '../../examples/app/ui/layers-filter';
+import type { LayersLegend } from '../../examples/app/ui/layers-legend';
 import type { LayersToc } from '../../examples/app/ui/layers-toc';
 import { Button } from '@/ui/buttons';
 import { Toolbox } from '@/ui/toolbox';
@@ -22,22 +23,23 @@ const createToolbox = (): Toolbox => {
     return document.body.appendChild(toolbox);
 };
 
-/** The two tools, which only have what the page listens to, and the toolbox that holds them. */
+/** The tools, which only have what the page listens to, and the toolbox that holds them. */
 const create = () => {
     const toc = document.createElement('div') as unknown as LayersToc;
+    const legend = document.createElement('div') as unknown as LayersLegend;
     const showLayer = vi.fn();
     const filter = Object.assign(document.createElement('div'), {
         showLayer,
     }) as unknown as LayersFilter;
     const toolbox = createToolbox();
 
-    connectLayerTools(toc, filter, toolbox);
-    return { toc, filter, toolbox, showLayer };
+    connectLayerTools(toc, legend, filter, toolbox);
+    return { toc, legend, filter, toolbox, showLayer };
 };
 
 /** The user presses a badge of a layer. */
-const pressBadge = (toc: LayersToc, id: string, badgeId: string): void => {
-    toc.dispatchEvent(
+const pressBadge = (source: HTMLElement, id: string, badgeId: string): void => {
+    source.dispatchEvent(
         new CustomEvent('badgeclick', {
             detail: { id, badgeId },
             bubbles: true,
@@ -75,6 +77,26 @@ describe('connectLayerTools', () => {
             pressBadge(toc, 'earthquakes', 'filtered');
 
             expect(toolbox.active).toBe('filter');
+        });
+    });
+
+    describe('when the funnel of a layer is pressed in the legend', () => {
+        it('opens the filter with that layer, as in the table of contents', () => {
+            const { legend, toolbox, showLayer } = create();
+
+            pressBadge(legend, 'earthquakes', 'filtered');
+
+            expect(toolbox.active).toBe('filter');
+            expect(showLayer).toHaveBeenCalledWith('earthquakes');
+        });
+
+        it('does nothing for another badge', () => {
+            const { legend, toolbox, showLayer } = create();
+
+            pressBadge(legend, 'railways', 'failed');
+
+            expect(toolbox.active).toBeNull();
+            expect(showLayer).not.toHaveBeenCalled();
         });
     });
 

@@ -2,8 +2,9 @@ import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { PLACES } from './typeahead.constants';
 import type { Place } from './typeahead.types';
+import type { TypeaheadPlacesExampleElements } from './typeahead.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Typeahead } from '@/ui/typeahead';
 import type {
     TypeaheadSearchErrorDetail,
@@ -25,12 +26,6 @@ const wait = (ms: number, signal: AbortSignal): Promise<void> =>
 
         signal.addEventListener('abort', onAbort, { once: true });
     });
-
-interface TypeaheadPlacesExampleElements extends ElemsRecord {
-    typeahead: Typeahead<Place>;
-    requests: HTMLElement;
-    note: HTMLElement;
-}
 
 /**
  * Data that takes time, drawn by the page. The typeahead is in the markup, with

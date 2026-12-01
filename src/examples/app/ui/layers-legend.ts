@@ -1,3 +1,4 @@
+import { followLayerBadges, layerBadges } from './layer-badges';
 import { AppState } from '../state';
 import type { LayerParams, LayerOrderParams, State } from '../state';
 import { Legend } from '@/widgets/legend';
@@ -14,6 +15,8 @@ import type { LegendLayer } from '@/widgets/legend';
  * - The order the state says the layers are drawn in is the order of the cards,
  *   from the top.
  * - A layer with no `legend` in its config has no card.
+ * - A layer that the state filters, or that could not be loaded, has a badge that
+ *   says so, as in the table of contents.
  *
  * It is a `Legend` that the page connects to the state with `connect()`, once,
  * as it makes it. The layers have to be in the state (`initializeLayers()`)
@@ -28,6 +31,7 @@ class LayersLegend extends Legend {
 
         state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
         state.on('layerOrderChanged', this.#onLayerOrderChanged);
+        followLayerBadges(this, state);
     }
 
     /**
@@ -46,6 +50,7 @@ class LayersLegend extends Legend {
                               icon: legend.icon,
                               sublabel: legend.subLabel,
                               entries: legend.items,
+                              badges: layerBadges(state, id),
                           },
                       ]
                     : []

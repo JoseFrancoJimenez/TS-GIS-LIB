@@ -1,13 +1,17 @@
 import './legend.css';
 import * as LegendConstants from './legend.constants';
-import type { LegendEntry, LegendLayer } from './legend.types';
+import type {
+    Layer,
+    LegendBadgeClickDetail,
+    LegendEntry,
+    LegendLayer,
+} from './legend.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
+import { Badges } from '@/ui/badges';
+import type { Badge, BadgeClickDetail } from '@/ui/badges';
 
 const css = LegendConstants.CSS_CLASSES;
-
-/** A layer as the legend keeps it: it always knows whether the card is shown. */
-type Layer = LegendLayer & { visible: boolean };
 
 /** An element with a class and, if it has one, the text it says. */
 const create = <K extends keyof HTMLElementTagNameMap>(
@@ -62,6 +66,17 @@ const create = <K extends keyof HTMLElementTagNameMap>(
  * - `setVisible(id, visible)`: shows or hides the card of a layer. A card that
  *   is hidden keeps its place and whether it was open. It ignores an id that is
  *   not a layer.
+ * - `badges` of a layer: marks drawn after its label, in the line of the card,
+ *   that say something about the layer, such as that it is filtered or that it
+ *   failed to load (`{ id, icon, label, tone?, clickable? }`: see `Badges`, the
+ *   component that draws them). The legend does not know what they mean: the page
+ *   decides, and the words are its own. `setBadge(id, badge)` adds one, or
+ *   replaces the one of the layer with the same `badge.id`, where it was;
+ *   `removeBadge(id, badgeId)` takes it off. They dispatch nothing, and ignore an
+ *   id that is not a layer. Pressing a badge does not open or close the card.
+ * - `badgeclick` event (bubbles): the user pressed a badge that is clickable,
+ *   `{ id, badgeId }` as detail: the layer and the badge. What it means is up to
+ *   the page.
  * - `order` property: the ids of the layers in the order the cards are in. Set
  *   it, and the cards go in that order: the ids it does not name go after the
  *   ones it does, as they were, and the ids that are not a layer are ignored.
@@ -82,16 +97,22 @@ class Legend extends WebComponent {
     #layers: Layer[] = [];
     /** The card of each layer, by id. They are built once, so an open card stays open. */
     #cards = new Map<string, HTMLDetailsElement>();
+    /** The badges of the card of each layer. */
+    #badgeBoxes = new Map<string, Badges>();
 
     /** The layers, from the top. */
     get layers(): LegendLayer[] {
-        return this.#layers.map((layer) => ({ ...layer }));
+        return this.#layers.map((layer) => ({
+            ...layer,
+            badges: layer.badges?.map((badge) => ({ ...badge })),
+        }));
     }
 
     set layers(layers: readonly LegendLayer[]) {
         this.#layers = layers.map((layer) => ({
             ...layer,
             visible: layer.visible ?? true,
+            badges: layer.badges?.map((badge) => ({ ...badge })),
         }));
         this.#draw();
     }
@@ -122,6 +143,34 @@ class Legend extends WebComponent {
         if (card) card.hidden = !visible;
     }
 
+    /**
+     * Adds a badge to a layer, or replaces the one it has with the same `id`,
+     * in its place. Dispatches nothing, and ignores an id that is not a layer.
+     */
+    setBadge(id: string, badge: Badge): void {
+        const layer = this.#layers.find((each) => each.id === id);
+        if (!layer) return;
+
+        const badges = [...(layer.badges ?? [])];
+        const index = badges.findIndex((each) => each.id === badge.id);
+        if (index === -1) badges.push({ ...badge });
+        else badges[index] = { ...badge };
+
+        layer.badges = badges;
+        this.#showBadges(id);
+    }
+
+    /** Takes a badge off a layer. Dispatches nothing, and ignores an id that is not a layer. */
+    removeBadge(id: string, badgeId: string): void {
+        const layer = this.#layers.find((each) => each.id === id);
+        if (!layer) return;
+
+        layer.badges = (layer.badges ?? []).filter(
+            (badge) => badge.id !== badgeId
+        );
+        this.#showBadges(id);
+    }
+
     /** Draws the layers there are. Before the first render there is nowhere to. */
     afterRender(): void {
         this.#draw();
@@ -131,6 +180,7 @@ class Legend extends WebComponent {
     #draw(): void {
         if (!this.rendered) return;
 
+        this.#badgeBoxes.clear();
         this.#cards = new Map(
             this.#layers.map((layer) => [layer.id, this.#buildCard(layer)])
         );
@@ -154,6 +204,7 @@ class Legend extends WebComponent {
         const summary = create('summary', css.summary);
         if (layer.icon) summary.append(this.#buildIcon(layer.icon));
         summary.append(create('span', css.label, layer.label));
+        summary.append(this.#buildBadges(layer));
 
         const body = create('div', css.body);
         if (layer.sublabel) {
@@ -165,6 +216,43 @@ class Legend extends WebComponent {
 
         card.append(summary, body);
         return card;
+    }
+
+    /** The badges of a layer, after its label, with the ones it has. */
+    #buildBadges(layer: Layer): Badges {
+        const box = new Badges();
+        box.badges = layer.badges ?? [];
+        box.addEventListener('badgeclick', (event) =>
+            this.#onBadgeClick(layer.id, event as CustomEvent<BadgeClickDetail>)
+        );
+        // The badges are in the line that opens and closes the card: pressing
+        // one does not open or close it.
+        box.addEventListener('click', (event) => event.preventDefault());
+
+        this.#badgeBoxes.set(layer.id, box);
+        return box;
+    }
+
+    /** Gives the badges of a layer the ones it has now. */
+    #showBadges(id: string): void {
+        const box = this.#badgeBoxes.get(id);
+        const layer = this.#layers.find((each) => each.id === id);
+        if (box && layer) box.badges = layer.badges ?? [];
+    }
+
+    /**
+     * A badge of a layer was pressed. What the badges tell is the badge, and the
+     * legend says which layer it is on: the event it tells is its own.
+     */
+    #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
+        event.stopPropagation();
+
+        this.dispatchEvent(
+            new CustomEvent<LegendBadgeClickDetail>(
+                LegendConstants.BADGE_CLICK_EVENT,
+                { detail: { id, badgeId: event.detail.badgeId }, bubbles: true }
+            )
+        );
     }
 
     /** The icon of a layer: decoration, so assistive technology skips it. */

@@ -1,11 +1,8 @@
 import './drag-button.css';
 import * as DragButtonConstants from './drag-button.constants';
 import { Button } from '@/ui/buttons';
-import {
-    makeDraggable,
-    type Draggable,
-    type Position,
-} from '@/utils/draggable';
+import { makeDraggable } from '@/utils/draggable';
+import type { Draggable, Position } from '@/utils/draggable.types';
 
 const { WARNINGS, KEY_DIRECTIONS } = DragButtonConstants;
 

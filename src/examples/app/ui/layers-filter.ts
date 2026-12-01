@@ -1,34 +1,16 @@
 import './layers-filter.css';
 import { ICONS, TEXTS, TOC_REQUEST_EVENT } from './layers-filter.constants';
 import { AppState } from '../state';
-import type { LayerParams, State } from '../state';
+import type { FilterParams, LayerFilter, LayerParams, State } from '../state';
 import type { LayerConfig, VectorLayerConfig } from '../config';
+import type { LayersFilterElements } from './layers-filter.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Select } from '@/ui/select';
 import type { SelectValueChangeDetail } from '@/ui/select';
 import { Slider } from '@/ui/slider';
 import { buildGradient } from '@/utils/core';
-
-interface LayersFilterElements extends ElemsRecord {
-    select: Select<VectorLayerConfig>;
-    notice: HTMLElement;
-    openToc: Button;
-    /** The slider and the buttons: what is off when the layer is hidden. */
-    controls: HTMLFieldSetElement;
-    slider: Slider;
-    apply: Button;
-    reset: Button;
-    active: HTMLElement;
-    list: HTMLUListElement;
-}
-
-/** The range a layer is filtered by: the points with a number between the two stay. */
-type Range = { lower: number; upper: number };
-
-/** What the filter reads of a feature: the number it is filtered by. */
-type Feature = { get(name: string): unknown };
 
 const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
     layer.type === 'vector';
@@ -38,7 +20,9 @@ const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
  * range on a slider (of the number the layer is drawn by) and presses Apply, and
  * the points of that layer with a number outside the range are hidden. It does
  * not touch the map: it tells the state (`updateFilter()`) and whoever draws the
- * layers does what it says.
+ * layers does what it says. How each layer is filtered is in the state, so the
+ * filter shows what is there (the filters that were applied before it was made,
+ * or by anything else) and follows it.
  *
  * - No layer is picked at the start (the field says so): there is no slider
  *   until one is.
@@ -50,8 +34,8 @@ const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
  *   nothing to filter: a notice asks for it to be turned on in the table of
  *   contents, and the slider and the buttons are off until it is (and off again if
  *   it is turned off). The filters that were applied stay as they are.
- * - Every layer keeps its own filter: choosing another layer leaves the filter
- *   of the one that was picked as it is. The layers that are filtered are listed
+ * - Every layer keeps its own filter, in the state: choosing another layer leaves
+ *   the filter of the one that was picked as it is. The layers that are filtered are listed
  *   under the buttons, each with a button to remove its filter, which works
  *   whether the layer is visible or not.
  * - Apply filters the layer to the range that the slider has now.
@@ -77,19 +61,19 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     #layers: VectorLayerConfig[] = [];
     /** The layer the select has picked, which the slider is for. */
     #layer: VectorLayerConfig | null = null;
-    /** The range each filtered layer is filtered by, by its id, in the order they were filtered. */
-    #applied = new Map<string, Range>();
 
     /** Offers the layers of points of the state, and follows which of them are on. None is picked yet. */
     connect(state: State = AppState): void {
         this.#state = state;
         state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        state.on('filterChanged', this.#onFilterChanged);
 
         this.whenRendered(() => {
             this.#layers = [...state.getLayers().values()].filter(isPoints);
 
             this.elems.select.items = this.#layers;
             this.#pick(null);
+            this.#showActive();
         });
     }
 
@@ -184,7 +168,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
      */
     #showRange(layer: VectorLayerConfig): void {
         const { min, max, step = 1, unit, colors } = layer.variable;
-        const { lower, upper } = this.#applied.get(layer.id) ?? {
+        const { lower, upper } = this.#state.getFilter(layer.id) ?? {
             lower: min,
             upper: max,
         };
@@ -206,43 +190,38 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         const layer = this.#layer;
         if (!layer) return;
 
-        const { id } = layer.variable;
         const { lowerValue: lower, upperValue: upper } = this.elems.slider;
-        const filterFn = (feature: object): boolean => {
-            const value = (feature as Feature).get(id);
-            return (
-                typeof value === 'number' && value >= lower && value <= upper
-            );
-        };
-
-        this.#applied.set(layer.id, { lower, upper });
-        this.#state.updateFilter({ layerId: layer.id, filterFn });
-        this.#showActive();
+        this.#state.updateFilter({
+            layerId: layer.id,
+            filter: { lower, upper },
+        });
     }
 
     /** Takes the filter off a layer: all its points are shown, and the slider, if it is the picked layer, is the whole range. */
     #remove(layerId: string): void {
-        this.#applied.delete(layerId);
-        this.#state.updateFilter({ layerId, reset: true });
+        this.#state.updateFilter({ layerId, filter: null });
         if (this.#layer?.id === layerId) this.#showRange(this.#layer);
-        this.#showActive();
     }
 
     /** The layers that are filtered, each with the range and a button to remove its filter. */
     #showActive(): void {
         const { active, list } = this.elems;
 
-        list.replaceChildren(
-            ...[...this.#applied].map(([layerId, range]) =>
-                this.#buildActive(layerId, range)
-            )
+        const filters = [...this.#state.getFilters()].flatMap(
+            ([layerId, filter]) => {
+                const layer = this.#layers.find(({ id }) => id === layerId);
+                return layer ? [this.#buildActive(layer, filter)] : [];
+            }
         );
-        active.hidden = this.#applied.size === 0;
+
+        list.replaceChildren(...filters);
+        active.hidden = filters.length === 0;
     }
 
-    #buildActive(layerId: string, { lower, upper }: Range): HTMLLIElement {
-        const layer = this.#layers.find(({ id }) => id === layerId)!;
-
+    #buildActive(
+        layer: VectorLayerConfig,
+        { lower, upper }: LayerFilter
+    ): HTMLLIElement {
         const text = document.createElement('span');
         text.className = 'layers-filter__active-text';
         text.textContent = `${layer.label}: ${TEXTS.range(lower, upper, layer.variable.unit)}`;
@@ -251,7 +230,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
             icon: ICONS.remove,
             title: TEXTS.removeTitle(layer.label),
         });
-        remove.addEventListener('click', () => this.#remove(layerId));
+        remove.addEventListener('click', () => this.#remove(layer.id));
 
         const item = document.createElement('li');
         item.append(text, remove);
@@ -272,6 +251,18 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         if (this.rendered && layerId === this.#layer?.id) {
             this.#syncVisibility();
         }
+    };
+
+    /**
+     * A layer was filtered, or its filter was taken off, by this filter or by
+     * anything else: the list shows it, and the slider too if it is the layer
+     * that is picked.
+     */
+    #onFilterChanged = ({ layerId }: FilterParams): void => {
+        if (!this.rendered) return;
+
+        this.#showActive();
+        if (this.#layer?.id === layerId) this.#showRange(this.#layer);
     };
 
     #onApplyClick = (): void => {

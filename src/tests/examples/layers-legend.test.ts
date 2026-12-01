@@ -107,4 +107,91 @@ describe('LayersLegend', () => {
             reversed.filter((id) => withLegend.some((layer) => layer.id === id))
         );
     });
+
+    describe('the badges of a layer', () => {
+        const [first, second] = withLegend;
+
+        /** The titles of the badges of the card of a layer. */
+        const badgesOf = (legend: LayersLegend, label: string): string[] =>
+            cards(legend)
+                .filter(
+                    (card) =>
+                        card.querySelector('summary')?.textContent?.trim() ===
+                        label
+                )
+                .flatMap((card) => [
+                    ...card.querySelectorAll<HTMLElement>('.badges__badge'),
+                ])
+                .map((badge) => badge.title);
+
+        it('has none at the start', () => {
+            const { legend } = create();
+
+            expect(badgesOf(legend, first.label)).toEqual([]);
+        });
+
+        it('says a layer is filtered when the state filters it, and only that one', () => {
+            const { legend, state } = create();
+
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+
+            expect(badgesOf(legend, first.label)).toEqual(['Filtered']);
+            expect(badgesOf(legend, second.label)).toEqual([]);
+        });
+
+        it('takes the badge off when the state takes the filter off', () => {
+            const { legend, state } = create();
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+
+            state.updateFilter({ layerId: first.id, filter: null });
+
+            expect(badgesOf(legend, first.label)).toEqual([]);
+        });
+
+        it('says a layer could not be loaded when the state says it', () => {
+            const { legend, state } = create();
+
+            state.updateLayerFailed({ layerId: second.id, failed: true });
+
+            expect(badgesOf(legend, second.label)).toEqual(['Could not load']);
+
+            state.updateLayerFailed({ layerId: second.id, failed: false });
+            expect(badgesOf(legend, second.label)).toEqual([]);
+        });
+
+        it('has the badges of a layer that was filtered and had failed before the legend was made', () => {
+            const state = freshState();
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateLayerFailed({ layerId: first.id, failed: true });
+
+            const { legend } = create(state);
+
+            expect(badgesOf(legend, first.label)).toEqual([
+                'Filtered',
+                'Could not load',
+            ]);
+        });
+
+        it('has the badge of the filter as a button, and the one of the failure as an image', () => {
+            const { legend, state } = create();
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateLayerFailed({ layerId: first.id, failed: true });
+
+            const [funnel, warning] = legend.querySelectorAll('.badges__badge');
+            expect(funnel.localName).toBe('button');
+            expect(warning.localName).toBe('i');
+        });
+    });
 });

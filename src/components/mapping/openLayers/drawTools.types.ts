@@ -1,0 +1,32 @@
+import type * as OL from './olImports';
+
+/** Geometry types accepted by DrawTools. */
+type GeometryTypeName =
+    | 'Point'
+    | 'LineString'
+    | 'Polygon'
+    | 'Circle'
+    | 'MultiPoint'
+    | 'MultiLineString'
+    | 'MultiPolygon'
+    | 'GeometryCollection';
+
+type DrawToolsOptions = {
+    /** Style of this instance's layer. Can be replaced later with the `style` setter. */
+    style?: OL.StyleLike;
+    /** Style applied to selected features. Defaults to a transparent red with a solid border. */
+    selectStyle?: OL.StyleLike;
+    zIndex?: number;
+};
+
+/** Events emitted by `DrawTools`. */
+type DrawToolsEvents = {
+    changed: { type: string };
+    drawstart: { feature: OL.Feature };
+    drawabort: Record<string, never>;
+    drawend: { feature: OL.Feature };
+    delete: { feature: OL.Feature };
+    select: { features: OL.Feature[] };
+};
+
+export type { GeometryTypeName, DrawToolsOptions, DrawToolsEvents };

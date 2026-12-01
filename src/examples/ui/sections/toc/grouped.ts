@@ -3,8 +3,9 @@ import '../../shared/layout.css';
 import './toc.css';
 import { seeFiles } from '../../shared';
 import { BADGES, LAYERS } from './toc.constants';
+import type { TocGroupedExampleElements } from './toc.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Toc } from '@/widgets/toc';
 import type {
@@ -12,17 +13,6 @@ import type {
     TocOrderChangeDetail,
     TocVisibleChangeDetail,
 } from '@/widgets/toc';
-
-interface TocGroupedExampleElements extends ElemsRecord {
-    toc: Toc;
-    visible: HTMLElement;
-    order: HTMLElement;
-    badge: HTMLElement;
-    fail: Button;
-    flip: Button;
-    read: Button;
-    state: HTMLElement;
-}
 
 /**
  * Layers in groups, with what the page does with the toc. The toc and the

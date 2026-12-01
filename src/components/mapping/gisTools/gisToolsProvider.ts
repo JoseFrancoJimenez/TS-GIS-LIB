@@ -1,4 +1,4 @@
-import type { GisTools } from './gisTools';
+import type { GisTools } from './gisTools.types';
 
 let gisToolsInstance: GisTools | null = null;
 let pendingGisToolsPromise: Promise<GisTools> | null = null;

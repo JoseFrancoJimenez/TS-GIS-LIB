@@ -27,4 +27,13 @@ interface GeoNamesService {
     sortField: string;
 }
 
-export type { GeoName, GeoNamesService };
+/** A place as the service answers with it (only what is read of it). */
+interface GeoNameApiItem {
+    name: string;
+    latitude: number;
+    longitude: number;
+    location?: string | null;
+    province?: { code?: string };
+}
+
+export type { GeoName, GeoNamesService, GeoNameApiItem };

@@ -18,19 +18,35 @@ import { createLayer } from '../../examples/app/map/layer-factory';
 import { connectMapLayers } from '../../examples/app/map/map-layers';
 import { State } from '../../examples/app/state';
 
-/** A map that only remembers the layers it is given, and the filters it is told. */
+/**
+ * A map that only remembers the layers it is given, the filters and retries it
+ * is told, and keeps the handlers of its events to call them with `emit()`.
+ */
 type FakeMap = LibMap & {
     addLayer: Mock;
     applyLayerRendererFilter: Mock;
     resetLayerRendererFilter: Mock;
+    retryLayer: Mock;
+    getLayerLoadErrors: Mock;
+    emit: (event: string, payload: object) => void;
 };
 
-const fakeMap = (): FakeMap =>
-    ({
+const fakeMap = (failed: string[] = []): FakeMap => {
+    const handlers = new Map<string, (payload: object) => void>();
+    return {
         addLayer: vi.fn(),
         applyLayerRendererFilter: vi.fn(() => Promise.resolve()),
         resetLayerRendererFilter: vi.fn(),
-    }) as unknown as FakeMap;
+        retryLayer: vi.fn(),
+        getLayerLoadErrors: vi.fn(() => failed.map((layerId) => ({ layerId }))),
+        on: vi.fn((event: string, handler: (payload: object) => void) => {
+            handlers.set(event, handler);
+            return { remove: () => handlers.delete(event) };
+        }),
+        emit: (event: string, payload: object) =>
+            handlers.get(event)?.(payload),
+    } as unknown as FakeMap;
+};
 
 /** The layers a map was given, by id. */
 const addedTo = (map: { addLayer: Mock }): Map<string, TileLayer> =>
@@ -383,33 +399,66 @@ describe('connectMapLayers', () => {
     });
 
     describe('the filters', () => {
-        const keep = (): boolean => true;
+        const range = { lower: 2, upper: 5 };
 
         it('has the map filter the layer that the state filters', () => {
             const { map, state } = connected();
 
-            state.updateFilter({ layerId: 'earthquakes', filterFn: keep });
+            state.updateFilter({ layerId: 'earthquakes', filter: range });
 
             expect(map.applyLayerRendererFilter).toHaveBeenCalledTimes(1);
-            expect(map.applyLayerRendererFilter).toHaveBeenCalledWith({
-                layerId: 'earthquakes',
-                filterFn: keep,
-            });
+            const [params] = map.applyLayerRendererFilter.mock.calls[0];
+            expect(params.layerId).toBe('earthquakes');
+            expect(params.filterFn).toBeTypeOf('function');
             expect(map.resetLayerRendererFilter).not.toHaveBeenCalled();
         });
 
-        it('has the map show all the features again when the state resets a filter', () => {
+        it('filters by the number the layer is drawn by, inside the range', () => {
             const { map, state } = connected();
+            state.updateFilter({ layerId: 'earthquakes', filter: range });
+            const [{ filterFn }] = map.applyLayerRendererFilter.mock.calls[0];
 
-            state.updateFilter({ layerId: 'earthquakes', reset: true });
+            const feature = (mag: unknown): object => ({ get: () => mag });
+            expect(filterFn(feature(2))).toBe(true);
+            expect(filterFn(feature(5))).toBe(true);
+            expect(filterFn(feature(1.9))).toBe(false);
+            expect(filterFn(feature(5.1))).toBe(false);
+            expect(filterFn(feature(null))).toBe(false);
+        });
+
+        it('has the map filter the layer again when the range changes', () => {
+            const { map, state } = connected();
+            state.updateFilter({ layerId: 'earthquakes', filter: range });
+
+            state.updateFilter({
+                layerId: 'earthquakes',
+                filter: { lower: 3, upper: 5 },
+            });
+
+            expect(map.applyLayerRendererFilter).toHaveBeenCalledTimes(2);
+        });
+
+        it('has the map show all the features again when the state takes the filter off', () => {
+            const { map, state } = connected();
+            state.updateFilter({ layerId: 'earthquakes', filter: range });
+
+            state.updateFilter({ layerId: 'earthquakes', filter: null });
 
             expect(map.resetLayerRendererFilter).toHaveBeenCalledWith(
                 'earthquakes'
             );
+            expect(map.applyLayerRendererFilter).toHaveBeenCalledTimes(1);
+        });
+
+        it('does nothing for a layer that has no points to filter', () => {
+            const { map, state } = connected();
+
+            state.updateFilter({ layerId: 'topographic', filter: range });
+
             expect(map.applyLayerRendererFilter).not.toHaveBeenCalled();
         });
 
-        it('says nothing more of a layer that cannot load: the map already says it', async () => {
+        it('says nothing more of a layer that cannot load: it is one of the layers that failed', async () => {
             const { map, state } = connected();
             map.applyLayerRendererFilter.mockRejectedValue(
                 new Error('Layer failed to load')
@@ -417,11 +466,105 @@ describe('connectMapLayers', () => {
             const unhandled = vi.fn();
             process.on('unhandledRejection', unhandled);
 
-            state.updateFilter({ layerId: 'earthquakes', filterFn: keep });
+            state.updateFilter({ layerId: 'earthquakes', filter: range });
             await new Promise((resolve) => setTimeout(resolve));
 
             process.off('unhandledRejection', unhandled);
             expect(unhandled).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the layers that the map cannot load', () => {
+        it('are told to the state, which has the layers that failed and no others', () => {
+            const { map, state } = connected();
+
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
+            });
+
+            expect(state.getFailedLayers()).toEqual(['railways', 'satellite']);
+        });
+
+        it('are told again when one loads: the ones that still fail stay, and the one that loads goes', () => {
+            const { map, state } = connected();
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
+            });
+
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'satellite' }],
+            });
+
+            expect(state.getFailedLayers()).toEqual(['satellite']);
+        });
+
+        it('are in the state when no layer fails any more', () => {
+            const { map, state } = connected();
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }],
+            });
+
+            map.emit('layerLoadErrorsChanged', { errors: [] });
+
+            expect(state.getFailedLayers()).toEqual([]);
+        });
+
+        it('dispatch layerFailedChanged once for each layer that changes', () => {
+            const { map, state } = connected();
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }],
+            });
+            map.emit('layerLoadErrorsChanged', {
+                errors: [{ layerId: 'railways' }],
+            });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({
+                layerId: 'railways',
+                failed: true,
+            });
+        });
+
+        it('are in the state from the start, if the map had them already', () => {
+            const map = fakeMap(['railways']);
+            const state = new State();
+            state.initializeLayers(appConfig.layers);
+
+            connectMapLayers(map, state);
+
+            expect(state.getFailedLayers()).toEqual(['railways']);
+        });
+
+        it('are listened to from the map', () => {
+            const { map } = connected();
+
+            expect(map.on).toHaveBeenCalledWith(
+                'layerLoadErrorsChanged',
+                expect.any(Function)
+            );
+        });
+    });
+
+    describe('the layers that are asked to be retried', () => {
+        it('are loaded again by the map', () => {
+            const { map, state } = connected();
+
+            state.retryLayer('railways');
+
+            expect(map.retryLayer).toHaveBeenCalledTimes(1);
+            expect(map.retryLayer).toHaveBeenCalledWith('railways');
+        });
+
+        it('are retried every time they are asked', () => {
+            const { map, state } = connected();
+
+            state.retryLayer('railways');
+            state.retryLayer('railways');
+
+            expect(map.retryLayer).toHaveBeenCalledTimes(2);
         });
     });
 });

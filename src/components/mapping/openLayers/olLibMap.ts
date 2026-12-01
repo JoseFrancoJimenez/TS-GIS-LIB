@@ -2,7 +2,7 @@ import 'ol/ol.css';
 import * as OL from './olImports';
 import { LayerStateTracker } from './olLayerStateTracker';
 import { DrawTools } from './drawTools';
-import type { DrawToolsOptions } from './drawTools';
+import type { DrawToolsOptions } from './drawTools.types';
 import { BaseLibMap } from '../baseLibMap';
 import * as MapDefaults from '../map-defaults';
 import type * as MapTypes from '../map.types';

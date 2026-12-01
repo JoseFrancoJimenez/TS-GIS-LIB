@@ -1,13 +1,10 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { FLIPPING_ITEMS } from './select.constants';
+import type { SelectFlippingExampleElements } from './select.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Select } from '@/ui/select';
-
-interface SelectFlippingExampleElements extends ElemsRecord {
-    select: Select<string>;
-}
 
 /**
  * A select whose list opens above it when there is no room under it. The select

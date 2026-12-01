@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Badge } from '@/ui/badges';
 import type { Button } from '@/ui/buttons';
 import type { Switch } from '@/ui/switch';
 import { Toc } from '@/widgets/toc/toc';
 import type {
-    TocBadge,
     TocGroup,
     TocItem,
     TocLayer,
@@ -615,13 +615,13 @@ describe('Toc', () => {
     });
 
     describe('badges', () => {
-        const filtered: TocBadge = {
+        const filtered: Badge = {
             id: 'filtered',
             icon: 'fa-solid fa-filter',
             label: 'Filtered',
             tone: 'info',
         };
-        const failed: TocBadge = {
+        const failed: Badge = {
             id: 'failed',
             icon: 'fa-solid fa-triangle-exclamation',
             label: 'Could not load',
@@ -630,12 +630,12 @@ describe('Toc', () => {
 
         /** The badges of a layer, in the order of the page. */
         const badgesOf = (toc: Toc, id: string): HTMLElement[] => [
-            ...li(toc, id).querySelectorAll<HTMLElement>('.toc__badge'),
+            ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
         ];
 
         /** The box that holds them. */
         const boxOf = (toc: Toc, id: string): HTMLElement =>
-            li(toc, id).querySelector<HTMLElement>('.toc__badges')!;
+            li(toc, id).querySelector<HTMLElement>('.badges-component')!;
 
         it('draws the badges of a layer after its switch, in the order they are given', () => {
             const toc = create([
@@ -686,18 +686,18 @@ describe('Toc', () => {
             ]);
 
             const [info, error, plain] = badgesOf(toc, 'roads');
-            expect(info.classList.contains('toc__badge--info')).toBe(true);
-            expect(error.classList.contains('toc__badge--error')).toBe(true);
-            expect(plain.className).toBe('fa-solid fa-star toc__badge');
+            expect(info.classList.contains('badges__badge--info')).toBe(true);
+            expect(error.classList.contains('badges__badge--error')).toBe(true);
+            expect(plain.className).toBe('fa-solid fa-star badges__badge');
         });
 
         it('has the box hidden in a layer with no badges, and none in a group', () => {
             const toc = create();
 
-            expect(boxOf(toc, 'boundaries').hidden).toBe(true);
+            expect(boxOf(toc, 'boundaries').childElementCount).toBe(0);
             expect(
                 li(toc, 'transport').querySelector(
-                    ':scope > .nested-list__header .toc__badges'
+                    ':scope > .nested-list__header .badges-component'
                 )
             ).toBeNull();
         });
@@ -713,7 +713,7 @@ describe('Toc', () => {
                 'Filtered',
                 'Could not load',
             ]);
-            expect(boxOf(toc, 'roads').hidden).toBe(false);
+            expect(boxOf(toc, 'roads').childElementCount).toBeGreaterThan(0);
         });
 
         it('shows the first badge of a layer that had none', () => {
@@ -721,7 +721,7 @@ describe('Toc', () => {
 
             toc.setBadge('roads', filtered);
 
-            expect(boxOf(toc, 'roads').hidden).toBe(false);
+            expect(boxOf(toc, 'roads').childElementCount).toBeGreaterThan(0);
             expect(badgesOf(toc, 'roads')).toHaveLength(1);
         });
 
@@ -758,7 +758,7 @@ describe('Toc', () => {
 
             toc.removeBadge('roads', 'failed');
             expect(badgesOf(toc, 'roads')).toHaveLength(0);
-            expect(boxOf(toc, 'roads').hidden).toBe(true);
+            expect(boxOf(toc, 'roads').childElementCount).toBe(0);
         });
 
         it('ignores a group, an id that is not a layer and a badge the layer does not have', () => {
@@ -824,7 +824,7 @@ describe('Toc', () => {
             expect(badge.getAttribute('aria-label')).toBe('Filtered');
             expect(badge.title).toBe('Filtered');
             expect(badge.getAttribute('role')).toBeNull();
-            expect(badge.classList.contains('toc__badge--info')).toBe(true);
+            expect(badge.classList.contains('badges__badge--info')).toBe(true);
         });
 
         it('draws the icon of a button badge as decoration, hidden from assistive technology', () => {

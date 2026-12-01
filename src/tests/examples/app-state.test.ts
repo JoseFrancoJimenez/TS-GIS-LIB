@@ -174,38 +174,148 @@ describe('the state of the app', () => {
     });
 
     describe('filtering a layer', () => {
-        const keepAll = (): boolean => true;
+        it('has no layer filtered at the start', () => {
+            const state = create();
 
-        it('dispatches filterChanged with the layer and what filters it', () => {
+            expect(state.getFilter('a')).toBeUndefined();
+            expect(state.getFilters().size).toBe(0);
+        });
+
+        it('is what getFilter says afterwards, and getFilters', () => {
+            const state = create();
+
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+
+            expect(state.getFilter('a')).toEqual({ lower: 1, upper: 5 });
+            expect(state.getFilter('b')).toBeUndefined();
+            expect([...state.getFilters()]).toEqual([
+                ['a', { lower: 1, upper: 5 }],
+            ]);
+        });
+
+        it('dispatches filterChanged with the layer and how it is filtered', () => {
             const state = create();
             const heard = vi.fn();
             state.on('filterChanged', heard);
 
-            state.updateFilter({ layerId: 'a', filterFn: keepAll });
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
 
             expect(heard).toHaveBeenCalledTimes(1);
             expect(heard).toHaveBeenCalledWith({
                 layerId: 'a',
-                filterFn: keepAll,
+                filter: { lower: 1, upper: 5 },
             });
         });
 
-        it('dispatches the reset of a filter', () => {
+        it('takes the filter off with null, and dispatches it', () => {
             const state = create();
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
             const heard = vi.fn();
             state.on('filterChanged', heard);
 
-            state.updateFilter({ layerId: 'b', reset: true });
+            state.updateFilter({ layerId: 'a', filter: null });
 
-            expect(heard).toHaveBeenCalledWith({ layerId: 'b', reset: true });
+            expect(state.getFilter('a')).toBeUndefined();
+            expect(heard).toHaveBeenCalledWith({ layerId: 'a', filter: null });
         });
 
-        it('keeps nothing: it is something to do, not something to read', () => {
+        it('dispatches nothing for a filter that is as it is', () => {
             const state = create();
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+            const heard = vi.fn();
+            state.on('filterChanged', heard);
 
-            state.updateFilter({ layerId: 'a', filterFn: keepAll });
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateFilter({ layerId: 'b', filter: null });
 
-            expect(state.getLayer('a')).toEqual(create().getLayer('a'));
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('dispatches it again when the range changes', () => {
+            const state = create();
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+            const heard = vi.fn();
+            state.on('filterChanged', heard);
+
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 6 },
+            });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(state.getFilter('a')).toEqual({ lower: 1, upper: 6 });
+        });
+
+        it('lists the filters in the order the layers were filtered, and a layer filtered again keeps its place', () => {
+            const state = create();
+            state.updateFilter({
+                layerId: 'b',
+                filter: { lower: 0, upper: 1 },
+            });
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 0, upper: 2 },
+            });
+
+            state.updateFilter({
+                layerId: 'b',
+                filter: { lower: 0, upper: 3 },
+            });
+
+            expect([...state.getFilters().keys()]).toEqual(['b', 'a']);
+        });
+
+        it('gives copies: changing what it gives does not change it', () => {
+            const state = create();
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+
+            state.getFilter('a')!.lower = 99;
+            state.getFilters().get('a')!.upper = 99;
+
+            expect(state.getFilter('a')).toEqual({ lower: 1, upper: 5 });
+        });
+
+        it('keeps its own copy of what it is given', () => {
+            const state = create();
+            const filter = { lower: 1, upper: 5 };
+            state.updateFilter({ layerId: 'a', filter });
+
+            filter.upper = 99;
+
+            expect(state.getFilter('a')).toEqual({ lower: 1, upper: 5 });
+        });
+
+        it('has the filters of a layer that is given again taken off', () => {
+            const state = create();
+            state.updateFilter({
+                layerId: 'a',
+                filter: { lower: 1, upper: 5 },
+            });
+
+            state.initializeLayers([layer('a')]);
+
+            expect(state.getFilter('a')).toBeUndefined();
         });
 
         it('throws for a layer that is not there, and dispatches nothing', () => {
@@ -214,8 +324,127 @@ describe('the state of the app', () => {
             state.on('filterChanged', heard);
 
             expect(() =>
-                state.updateFilter({ layerId: 'nope', reset: true })
+                state.updateFilter({ layerId: 'nope', filter: null })
             ).toThrow('Layer "nope" is not in the state.');
+            expect(() => state.getFilter('nope')).toThrow(
+                'Layer "nope" is not in the state.'
+            );
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('a layer that could not be loaded', () => {
+        it('has no layer failed at the start', () => {
+            const state = create();
+
+            expect(state.isLayerFailed('a')).toBe(false);
+            expect(state.getFailedLayers()).toEqual([]);
+        });
+
+        it('is what isLayerFailed and getFailedLayers say afterwards', () => {
+            const state = create();
+
+            state.updateLayerFailed({ layerId: 'c', failed: true });
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+
+            expect(state.isLayerFailed('a')).toBe(true);
+            expect(state.isLayerFailed('b')).toBe(false);
+            expect(state.getFailedLayers()).toEqual(['a', 'c']);
+        });
+
+        it('dispatches layerFailedChanged with the layer and whether it failed', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+            state.updateLayerFailed({ layerId: 'a', failed: false });
+
+            expect(heard.mock.calls).toEqual([
+                [{ layerId: 'a', failed: true }],
+                [{ layerId: 'a', failed: false }],
+            ]);
+        });
+
+        it('dispatches nothing for a layer that is as it is', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            state.updateLayerFailed({ layerId: 'a', failed: false });
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+        });
+
+        it('has the failures of a layer that is given again taken off', () => {
+            const state = create();
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+
+            state.initializeLayers([layer('a')]);
+
+            expect(state.getFailedLayers()).toEqual([]);
+        });
+
+        it('throws for a layer that is not there, and dispatches nothing', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            expect(() =>
+                state.updateLayerFailed({ layerId: 'nope', failed: true })
+            ).toThrow('Layer "nope" is not in the state.');
+            expect(() => state.isLayerFailed('nope')).toThrow(
+                'Layer "nope" is not in the state.'
+            );
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('asking for a layer to be loaded again', () => {
+        it('dispatches layerRetryRequested with the layer', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerRetryRequested', heard);
+
+            state.retryLayer('a');
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({ layerId: 'a' });
+        });
+
+        it('dispatches it every time: it is a thing to do, not something that changes', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerRetryRequested', heard);
+
+            state.retryLayer('a');
+            state.retryLayer('a');
+
+            expect(heard).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps nothing, and does not say the layer loaded', () => {
+            const state = create();
+            state.updateLayerFailed({ layerId: 'a', failed: true });
+            const heard = vi.fn();
+            state.on('layerFailedChanged', heard);
+
+            state.retryLayer('a');
+
+            expect(state.isLayerFailed('a')).toBe(true);
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('throws for a layer that is not there, and dispatches nothing', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('layerRetryRequested', heard);
+
+            expect(() => state.retryLayer('nope')).toThrow(
+                'Layer "nope" is not in the state.'
+            );
             expect(heard).not.toHaveBeenCalled();
         });
     });

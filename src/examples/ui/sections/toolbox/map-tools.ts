@@ -1,8 +1,9 @@
 import '../../shared/shell.css';
 import './map-tools.css';
 import { actionTool, panelTool, pressActiveTool, seeFiles } from '../../shared';
+import type { ToolboxMapToolsExampleElements } from './toolbox.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 
@@ -21,12 +22,6 @@ const notes = (): HTMLElement => {
     field.placeholder = 'Type here, then switch tool';
     return field;
 };
-
-interface ToolboxMapToolsExampleElements extends ElemsRecord {
-    left: Toolbox;
-    right: Toolbox;
-    homeNote: HTMLElement;
-}
 
 /**
  * Two toolboxes on a map shell (with no map). Each one is a toolbar and ONE

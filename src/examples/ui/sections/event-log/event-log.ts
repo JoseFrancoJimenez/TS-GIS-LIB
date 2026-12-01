@@ -1,6 +1,7 @@
 import './event-log.css';
+import type { EventLogExampleElements } from './event-log.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
@@ -44,10 +45,6 @@ const describeChange = (event: Event): string | null => {
 
     return null;
 };
-
-interface EventLogExampleElements extends ElemsRecord {
-    log: HTMLElement;
-}
 
 /**
  * Writes down the events the other examples dispatch. It listens on the

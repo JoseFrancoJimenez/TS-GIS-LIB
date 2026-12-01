@@ -1,6 +1,6 @@
 import { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
 import { SEARCH_TOOL } from './location-search.constants';
-import type { ToolbarWidgets } from './toolbars';
+import type { ToolbarWidgets } from './toolbars.types';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
 
 /**

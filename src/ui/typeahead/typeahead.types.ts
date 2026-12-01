@@ -30,9 +30,16 @@ interface TypeaheadElements extends ComboboxElements {
     status: HTMLElement;
 }
 
+/**
+ * What the typeahead is doing: nothing (the list is closed), waiting for the
+ * answer, showing what it found, having found nothing, or having failed.
+ */
+type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
+
 export type {
     TypeaheadSource,
     TypeaheadValueChangeDetail,
     TypeaheadSearchErrorDetail,
     TypeaheadElements,
+    SearchState,
 };

@@ -1,0 +1,73 @@
+badges-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that places it wins whatever
+   the order of the stylesheets. */
+:where(.badges-component) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* With no badges it has nothing in it, and no size: a row that has none adds no
+   gap either. The `display` above would win over `hidden`, so this is how. */
+.badges-component:empty {
+    display: none;
+}
+
+.badges-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host, or on anything above it (they are inherited):
+       --badge-color           a badge with no tone (default the colour of the
+                               text, a little dimmed)
+       --badge-info-color      the `info` tone (default blue)
+       --badge-warning-color   the `warning` tone (default amber)
+       --badge-error-color     the `error` tone (default red)
+    ── */
+
+    .badges__badge {
+        color: var(
+            --badge-color,
+            color-mix(in srgb, currentcolor 70%, transparent)
+        );
+        font-size: 0.8em;
+    }
+
+    /* A badge that can be pressed is a button with the look of the others: the
+       icon, in its colour, which gets a background when the pointer is on it. */
+    .badges__button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.2em 0.3em;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        font: inherit;
+        font-size: 0.8em;
+        cursor: pointer;
+
+        &:hover {
+            background: color-mix(in srgb, currentcolor 12%, transparent);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--ui-focus-ring, #5b8af5);
+            outline-offset: 1px;
+        }
+    }
+
+    .badges__badge--info {
+        color: var(--badge-info-color, #2563eb);
+    }
+
+    .badges__badge--warning {
+        color: var(--badge-warning-color, #b45309);
+    }
+
+    .badges__badge--error {
+        color: var(--badge-error-color, #b91c1c);
+    }
+}

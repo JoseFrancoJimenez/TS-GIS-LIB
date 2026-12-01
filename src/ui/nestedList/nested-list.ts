@@ -16,19 +16,13 @@ import {
     locateItem,
     moveItem,
 } from './nested-list.tree';
+import type { GroupRow } from './nested-list.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { generateId } from '@/utils/core';
 
 const css = NestedListConstants.CSS_CLASSES;
-
-/** What the list keeps of a group it drew, to change it without drawing again. */
-interface GroupRow {
-    header: HTMLElement;
-    button: Button;
-    children: HTMLElement;
-}
 
 /**
  * Nested list component: a list of items, some of which are groups that hold

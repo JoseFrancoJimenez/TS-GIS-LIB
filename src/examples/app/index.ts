@@ -4,5 +4,8 @@ export type {
     AppStateEvents,
     LayerParams,
     LayerOrderParams,
+    LayerFilter,
     FilterParams,
+    LayerFailedParams,
+    LayerRetryParams,
 } from './state';

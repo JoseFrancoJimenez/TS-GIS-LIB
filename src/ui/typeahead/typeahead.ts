@@ -6,6 +6,7 @@ import type {
     TypeaheadSource,
     TypeaheadValueChangeDetail,
 } from './typeahead.types';
+import type { SearchState } from './typeahead.types';
 import type { RootClasses } from '@/components';
 import { Combobox } from '@/ui/combobox';
 import { ACTIVE_CHANGE_EVENT, ITEM_SELECT_EVENT } from '@/ui/dropdown';
@@ -13,12 +14,6 @@ import type { DropdownSelectDetail } from '@/ui/dropdown';
 
 const css = TypeaheadConstants.CSS_CLASSES;
 const { DEFAULTS } = TypeaheadConstants;
-
-/**
- * What the typeahead is doing: nothing (the list is closed), waiting for the
- * answer, showing what it found, having found nothing, or having failed.
- */
-type SearchState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 
 /**
  * Typeahead component: a text field that suggests items as the user types. The

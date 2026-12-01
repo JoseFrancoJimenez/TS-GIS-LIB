@@ -13,10 +13,10 @@ const createHome = (map: LibMap): HomeButton => {
     return home;
 };
 
-/** The table of contents of the layers, connected to the map and to the state. */
-const createToc = (map: LibMap): LayersToc => {
+/** The table of contents of the layers, connected to the state. */
+const createToc = (): LayersToc => {
     const toc = new LayersToc();
-    toc.connect(map);
+    toc.connect();
     return toc;
 };
 
@@ -38,12 +38,9 @@ const createLegend = (): LayersLegend => {
 const createToolbarWidgets = (map: LibMap) => ({
     home: createHome(map),
     search: createSearch(),
-    toc: createToc(map),
+    toc: createToc(),
     filter: createFilter(),
     legend: createLegend(),
 });
 
-type ToolbarWidgets = ReturnType<typeof createToolbarWidgets>;
-
 export { createToolbarWidgets };
-export type { ToolbarWidgets };

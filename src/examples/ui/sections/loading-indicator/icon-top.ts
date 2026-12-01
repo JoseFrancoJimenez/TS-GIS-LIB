@@ -1,14 +1,10 @@
 import '../../shared/map-demo.css';
 import { seeFiles } from '../../shared';
+import type { LoadingIndicatorIconTopExampleElements } from './loading-indicator.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
 import { Switch } from '@/ui/switch';
-
-interface LoadingIndicatorIconTopExampleElements extends ElemsRecord {
-    indicator: LoadingIndicator;
-    loading: Switch;
-}
 
 /** The indicator with its icon above the label. */
 class LoadingIndicatorIconTopExample extends WebComponent<LoadingIndicatorIconTopExampleElements> {

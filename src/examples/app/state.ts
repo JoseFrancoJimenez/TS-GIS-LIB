@@ -1,34 +1,23 @@
 import type { LayerConfig } from './config';
+import type {
+    AppStateEvents,
+    FilterParams,
+    LayerFailedParams,
+    LayerFilter,
+    LayerOrderParams,
+    LayerParams,
+} from './state.types';
 import { Evented } from '@/components';
-
-/** A layer that is turned on or off. */
-type LayerParams = { layerId: string; visible: boolean };
-
-/** The ids of all the layers in the order they are drawn in, the first on top. */
-type LayerOrderParams = { order: string[] };
-
-/**
- * The filter of a layer: `filterFn` says which features stay (the others are
- * hidden), and `reset` has all of them again.
- */
-type FilterParams = {
-    layerId: string;
-    filterFn?: (feature: object) => boolean;
-    reset?: boolean;
-};
-
-type AppStateEvents = {
-    layerVisibilityChanged: LayerParams;
-    layerOrderChanged: LayerOrderParams;
-    filterChanged: FilterParams;
-};
 
 /**
  * What the widgets of the app share: the layers, which of them are on, the
- * order they are drawn in and how they are filtered. A widget changes it with `update...()` and hears the
- * others' changes with `on()`, so none of them knows the others: the table of
- * contents does not touch the map, and the map does not know the table of
- * contents. It is the state that tells each one what changed.
+ * order they are drawn in, how they are filtered and which of them could not be
+ * loaded. A widget changes it with `update...()` and hears the others' changes
+ * with `on()`, so none of them knows the others: the table of contents does not
+ * touch the map, and the map does not know the table of contents. It is the
+ * state that tells each one what changed. Only one part of the app knows both the
+ * state and the map (`connectMapLayers()`): it draws what the state says, and
+ * tells the state what the map says (the layers that fail to load).
  *
  * ```typescript
  * AppState.initializeLayers(appConfig.layers);
@@ -44,16 +33,20 @@ type AppStateEvents = {
  *
  * What it gives back is a copy: changing it does not change the state. Events
  * are only dispatched for what changes: setting a layer as it is, or the order
- * as it is, tells nobody.
+ * as it is, tells nobody. The exception is `retryLayer()`, which is a thing to
+ * do, not something to read.
  */
 class State extends Evented<AppStateEvents> {
     #layers = new Map<string, LayerConfig>();
     #order: string[] = [];
+    /** How each filtered layer is filtered, in the order they were filtered. */
+    #filters = new Map<string, LayerFilter>();
+    #failed = new Set<string>();
 
     /**
      * Sets the layers, which replace the ones there were. The order they are
      * given in is the order they are drawn in, the first on top. A layer is on
-     * unless its config says it is not.
+     * unless its config says it is not. None is filtered, and none has failed.
      */
     initializeLayers(layers: readonly LayerConfig[]): void {
         this.#layers = new Map(
@@ -63,6 +56,8 @@ class State extends Evented<AppStateEvents> {
             ])
         );
         this.#order = layers.map((layer) => layer.id);
+        this.#filters = new Map();
+        this.#failed = new Set();
     }
 
     /** The config of a layer, with whether it is on now. Throws if there is none. */
@@ -113,14 +108,85 @@ class State extends Evented<AppStateEvents> {
         this.emit('layerOrderChanged', { order: [...order] });
     }
 
+    /** How a layer is filtered, or `undefined` if it is not. Throws if there is no such layer. */
+    getFilter(layerId: string): LayerFilter | undefined {
+        this.#get(layerId);
+        const filter = this.#filters.get(layerId);
+        return filter && { ...filter };
+    }
+
+    /** How each layer that is filtered is filtered, by id, in the order they were filtered. */
+    getFilters(): Map<string, LayerFilter> {
+        return new Map(
+            [...this.#filters].map(([layerId, filter]) => [
+                layerId,
+                { ...filter },
+            ])
+        );
+    }
+
     /**
-     * Filters a layer: tells whoever draws it which features to show, or to show
-     * them all again. The state does not keep it: it is a thing to do, not
-     * something to read. Throws if there is no such layer.
+     * Filters a layer, or takes its filter off with `null`. Throws if there is
+     * no such layer. Filtering it as it already is tells nobody.
      */
-    updateFilter(params: FilterParams): void {
-        this.#get(params.layerId);
-        this.emit('filterChanged', params);
+    updateFilter({ layerId, filter }: FilterParams): void {
+        this.#get(layerId);
+        const current = this.#filters.get(layerId);
+
+        if (filter === null) {
+            if (!current) return;
+
+            this.#filters.delete(layerId);
+            this.emit('filterChanged', { layerId, filter: null });
+            return;
+        }
+
+        if (current?.lower === filter.lower && current.upper === filter.upper) {
+            return;
+        }
+
+        this.#filters.set(layerId, {
+            lower: filter.lower,
+            upper: filter.upper,
+        });
+        this.emit('filterChanged', {
+            layerId,
+            filter: { lower: filter.lower, upper: filter.upper },
+        });
+    }
+
+    /** Whether the layer could not be loaded. Throws if there is no such layer. */
+    isLayerFailed(layerId: string): boolean {
+        this.#get(layerId);
+        return this.#failed.has(layerId);
+    }
+
+    /** The layers that could not be loaded, in the order they are drawn in. */
+    getFailedLayers(): string[] {
+        return this.#order.filter((id) => this.#failed.has(id));
+    }
+
+    /**
+     * Says that a layer could not be loaded, or that it loads now. Throws if
+     * there is no such layer. Saying what it already is tells nobody.
+     */
+    updateLayerFailed({ layerId, failed }: LayerFailedParams): void {
+        this.#get(layerId);
+        if (this.#failed.has(layerId) === failed) return;
+
+        if (failed) this.#failed.add(layerId);
+        else this.#failed.delete(layerId);
+        this.emit('layerFailedChanged', { layerId, failed });
+    }
+
+    /**
+     * Asks for a layer to be loaded again, such as one that failed. The state
+     * keeps nothing: it is a thing to do, and whoever draws the layers does it.
+     * Throws if there is no such layer.
+     */
+    retryLayer(layerId: string): void {
+        this.#get(layerId);
+        this.emit('layerRetryRequested', { layerId });
     }
 
     #get(layerId: string): LayerConfig {
@@ -134,4 +200,13 @@ class State extends Evented<AppStateEvents> {
 const AppState = new State();
 
 export { AppState, State };
-export type { AppStateEvents, LayerParams, LayerOrderParams, FilterParams };
+
+export type {
+    LayerParams,
+    LayerOrderParams,
+    LayerFilter,
+    FilterParams,
+    LayerFailedParams,
+    LayerRetryParams,
+    AppStateEvents,
+} from './state.types';

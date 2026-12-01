@@ -13,21 +13,15 @@ import {
     stackPanels,
     TOOLBARS,
 } from './ui';
+import type { ExampleWidgets } from './gis-application-example.types';
 import { GISApplication } from '@/components';
-import type { AppWidgetsRecord, Subscription } from '@/components';
+import type { Subscription } from '@/components';
 import type { LibMap } from '@/components/mapping';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
 import { ZoomControl } from '@/widgets/zoomControl';
-
-/** The elements of the template that the application works with. */
-interface ExampleWidgets extends AppWidgetsRecord {
-    clickPopup: Popup;
-    clickBody: HTMLElement;
-    loadErrors: LayerLoadErrors;
-}
 
 /**
  * Example application, laid out as the one it follows: a title bar over the map,
@@ -109,7 +103,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         // shows what is in the state.
         AppState.initializeLayers(appConfig.layers);
         connectMapLayers(map, AppState);
-        this.widgets.loadErrors.connect(map, AppState);
+        this.widgets.loadErrors.connect(AppState);
 
         // A widget does not place itself: the application says where. The
         // zoom control goes first in the top-left corner, so the toolbar of
@@ -126,6 +120,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         connectSearch(widgets.search, map, toolbars.topLeft.toolbox);
         connectLayerTools(
             widgets.toc,
+            widgets.legend,
             widgets.filter,
             toolbars.topRight.toolbox
         );

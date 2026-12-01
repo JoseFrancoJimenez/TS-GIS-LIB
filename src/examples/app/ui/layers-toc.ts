@@ -1,8 +1,7 @@
-import { BADGES } from './layers-toc.constants';
+import { followLayerBadges, layerBadges } from './layer-badges';
 import { appConfig } from '../config';
 import { AppState } from '../state';
-import type { FilterParams, LayerParams, State } from '../state';
-import type { LayerLoadError, LibMap } from '@/components/mapping';
+import type { LayerFailedParams, LayerParams, State } from '../state';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
@@ -17,11 +16,13 @@ import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
  * - A layer moved, among the ones of its group, or a group among its siblings,
  *   goes to the state as the order the layers are in now, from the top, which
  *   is the order the map draws them in.
- * - A layer that the map cannot load is disabled, so that the user is not
- *   offered to turn it on or off; it is enabled when it loads.
+ * - A layer that the state says could not be loaded is disabled, so that the
+ *   user is not offered to turn it on or off, and has a mark that says so; it is
+ *   enabled when it loads.
+ * - A layer that the state filters has a mark (a funnel) that opens its filter.
  *
- * It is a `Toc` that the page connects to the map and to the state with
- * `connect()`, once, as it makes it. The layers have to be in the state
+ * It is a `Toc` that the page connects to the state with `connect()`, once, as
+ * it makes it. The layers have to be in the state
  * (`initializeLayers()`) already.
  */
 class LayersToc extends Toc {
@@ -29,19 +30,19 @@ class LayersToc extends Toc {
 
     #state: State = AppState;
 
-    /** Shows the layers of the state and follows what the state and the map say. */
-    connect(map: LibMap, state: State = AppState): void {
+    /** Shows the layers of the state and follows what the state says. */
+    connect(state: State = AppState): void {
         this.#state = state;
         this.items = this.#layerItems();
 
         this.addEventListener('visiblechange', this.#onVisibleChange);
         this.addEventListener('orderchange', this.#onOrderChange);
         state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
-        state.on('filterChanged', this.#onFilterChanged);
-        map.on('layerLoadErrorsChanged', this.#onLayerLoadErrorsChanged);
+        state.on('layerFailedChanged', this.#onLayerFailedChanged);
+        followLayerBadges(this, state);
     }
 
-    /** The groups and the layers of the config, with each layer on as the state says. */
+    /** The groups and the layers of the config, with each layer as the state says it is now. */
     #layerItems(): TocItem[] {
         return appConfig.groups.map((group): TocItem => ({
             id: group.id,
@@ -50,15 +51,11 @@ class LayersToc extends Toc {
                 id: layer.id,
                 label: layer.label,
                 visible: this.#state.getLayer(layer.id).visible,
+                disabled: this.#state.isLayerFailed(layer.id),
+                badges: layerBadges(this.#state, layer.id),
             })),
         }));
     }
-
-    /** A layer that the state filters is marked, and one that it unfilters is not. */
-    #onFilterChanged = ({ layerId, reset }: FilterParams): void => {
-        if (reset) this.removeBadge(layerId, BADGES.filtered.id);
-        else this.setBadge(layerId, BADGES.filtered);
-    };
 
     #onVisibleChange = (event: Event): void => {
         const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
@@ -74,14 +71,9 @@ class LayersToc extends Toc {
         this.setVisible(layerId, visible);
     };
 
-    #onLayerLoadErrorsChanged = (payload: object): void => {
-        const { errors } = payload as { errors: LayerLoadError[] };
-        const failed = new Set(errors.map((error) => error.layerId));
-        for (const id of this.#state.getLayerOrder()) {
-            this.setDisabled(id, failed.has(id));
-            if (failed.has(id)) this.setBadge(id, BADGES.failed);
-            else this.removeBadge(id, BADGES.failed.id);
-        }
+    /** A layer that cannot be loaded cannot be turned on or off (its badge says why). */
+    #onLayerFailedChanged = ({ layerId, failed }: LayerFailedParams): void => {
+        this.setDisabled(layerId, failed);
     };
 }
 

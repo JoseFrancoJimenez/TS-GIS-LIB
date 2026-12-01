@@ -1,4 +1,4 @@
-import type { BaseLayerConfig } from '@/components/mapping/layerConfig';
+import type { BaseLayerConfig } from '@/components/mapping/layerConfig.types';
 
 type Language = 'en' | 'fr';
 

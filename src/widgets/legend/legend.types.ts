@@ -1,3 +1,5 @@
+import type { Badge } from '@/ui/badges';
+
 /** A line of the legend of a layer: what a symbol or a colour on the map stands for. */
 interface LegendEntry {
     label: string;
@@ -26,6 +28,18 @@ interface LegendLayer {
     entries?: readonly LegendEntry[];
     /** Whether the card is shown. It is unless it says `false`. */
     visible?: boolean;
+    /**
+     * What the page says of the layer: marks drawn after its label, in this
+     * order, such as one that says it is filtered or that it failed to load. The
+     * `id` of each is unique among the badges of the layer.
+     */
+    badges?: readonly Badge[];
 }
 
-export type { LegendEntry, LegendLayer };
+/** A layer as the legend keeps it: it always knows whether the card is shown. */
+type Layer = LegendLayer & { visible: boolean };
+
+/** Payload of the `badgeclick` event: the layer, and the badge that was pressed. */
+type LegendBadgeClickDetail = { id: string; badgeId: string };
+
+export type { LegendEntry, LegendLayer, Layer, LegendBadgeClickDetail };

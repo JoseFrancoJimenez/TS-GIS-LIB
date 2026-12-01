@@ -1,35 +1,11 @@
 import * as OL from './olImports';
 import * as gisTools from './gisTools';
+import type {
+    DrawToolsEvents,
+    DrawToolsOptions,
+    GeometryTypeName,
+} from './drawTools.types';
 import { Evented } from '@/components';
-
-/** Geometry types accepted by DrawTools. */
-type GeometryTypeName =
-    | 'Point'
-    | 'LineString'
-    | 'Polygon'
-    | 'Circle'
-    | 'MultiPoint'
-    | 'MultiLineString'
-    | 'MultiPolygon'
-    | 'GeometryCollection';
-
-type DrawToolsOptions = {
-    /** Style of this instance's layer. Can be replaced later with the `style` setter. */
-    style?: OL.StyleLike;
-    /** Style applied to selected features. Defaults to a transparent red with a solid border. */
-    selectStyle?: OL.StyleLike;
-    zIndex?: number;
-};
-
-/** Events emitted by `DrawTools`. */
-type DrawToolsEvents = {
-    changed: { type: string };
-    drawstart: { feature: OL.Feature };
-    drawabort: Record<string, never>;
-    drawend: { feature: OL.Feature };
-    delete: { feature: OL.Feature };
-    select: { features: OL.Feature[] };
-};
 
 /** Default style applied to selected features, ready for `deleteSelected()`. */
 const defaultSelectStyle = new OL.Style({
@@ -296,4 +272,3 @@ class DrawTools extends Evented<DrawToolsEvents> {
 }
 
 export { DrawTools };
-export type { GeometryTypeName, DrawToolsOptions, DrawToolsEvents };

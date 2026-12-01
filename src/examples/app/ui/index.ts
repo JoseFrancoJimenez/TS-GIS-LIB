@@ -1,5 +1,7 @@
 export { DataAccuracyNotice } from './data-accuracy-notice';
 export { LayerLoadErrors } from './layer-load-errors';
+export { BADGES } from './layer-badges.constants';
+export { followLayerBadges, layerBadges } from './layer-badges';
 export { connectLayerTools } from './layer-tools';
 export { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
 export { LayersFilter } from './layers-filter';
@@ -9,5 +11,5 @@ export { createSearch, connectSearch } from './location-search';
 export { SEARCH_TOOL } from './location-search.constants';
 export { stackPanels } from './panel-stacking';
 export { createToolbarWidgets } from './toolbars';
-export type { ToolbarWidgets } from './toolbars';
+export type { ToolbarWidgets } from './toolbars.types';
 export { TOOLBARS } from './toolbars.constants';

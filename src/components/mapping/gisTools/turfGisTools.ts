@@ -9,7 +9,7 @@ import type {
     GisTools,
     PolygonFeature,
     PolygonGeometry,
-} from './gisTools';
+} from './gisTools.types';
 
 const isPolygonGeometry = (
     geometry: Geometry | null | undefined

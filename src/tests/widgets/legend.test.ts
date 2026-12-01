@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Legend } from '@/widgets/legend/legend';
-import type { LegendLayer } from '@/widgets/legend';
+import type { LegendBadgeClickDetail, LegendLayer } from '@/widgets/legend';
+import type { Badge } from '@/ui/badges';
 
 /** A layer with everything, one that is off, and one with a single entry. */
 const layers = (): LegendLayer[] => [
@@ -163,6 +164,133 @@ describe('Legend', () => {
             const legend = create();
 
             expect(cardOf(legend, 'Rivers').querySelector('ul')).toBeNull();
+        });
+    });
+
+    describe('badges', () => {
+        const filtered: Badge = {
+            id: 'filtered',
+            icon: 'fa-solid fa-filter',
+            label: 'Filtered',
+            tone: 'info',
+            clickable: true,
+        };
+        const failed: Badge = {
+            id: 'failed',
+            icon: 'fa-solid fa-triangle-exclamation',
+            label: 'Could not load',
+            tone: 'error',
+        };
+
+        /** The titles of the badges of a card. */
+        const badgesOf = (legend: Legend, label: string): string[] =>
+            [
+                ...cardOf(legend, label).querySelectorAll<HTMLElement>(
+                    '.badges__badge'
+                ),
+            ].map((badge) => badge.title);
+
+        it('draws the badges of a layer in the line of its card, after the label', () => {
+            const legend = create([
+                { id: 'roads', label: 'Roads', badges: [filtered, failed] },
+            ]);
+
+            const summary = cardOf(legend, 'Roads').querySelector('summary')!;
+            const label = summary.querySelector('.legend__label')!;
+            expect(badgesOf(legend, 'Roads')).toEqual([
+                'Filtered',
+                'Could not load',
+            ]);
+            expect(label.nextElementSibling?.localName).toBe(
+                'badges-component'
+            );
+        });
+
+        it('has no badges in a layer that has none', () => {
+            const legend = create();
+
+            expect(badgesOf(legend, 'Roads')).toEqual([]);
+        });
+
+        it('adds a badge with setBadge, and replaces the one with the same id', () => {
+            const legend = create();
+
+            legend.setBadge('roads', filtered);
+            legend.setBadge('roads', failed);
+            legend.setBadge('roads', {
+                ...filtered,
+                label: 'Filtered by date',
+            });
+
+            expect(badgesOf(legend, 'Roads')).toEqual([
+                'Filtered by date',
+                'Could not load',
+            ]);
+        });
+
+        it('takes a badge off with removeBadge', () => {
+            const legend = create([
+                { id: 'roads', label: 'Roads', badges: [filtered, failed] },
+            ]);
+
+            legend.removeBadge('roads', 'filtered');
+
+            expect(badgesOf(legend, 'Roads')).toEqual(['Could not load']);
+        });
+
+        it('ignores a layer that is not there, and dispatches nothing', () => {
+            const legend = create();
+            const heard = vi.fn();
+            legend.addEventListener('badgeclick', heard);
+
+            expect(() => legend.setBadge('nothing', filtered)).not.toThrow();
+            expect(() =>
+                legend.removeBadge('nothing', 'filtered')
+            ).not.toThrow();
+            legend.setBadge('roads', filtered);
+            legend.removeBadge('roads', 'filtered');
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('keeps them when the card is hidden and shown, and in the layers it gives back', () => {
+            const legend = create();
+            legend.setBadge('roads', filtered);
+
+            legend.setVisible('roads', false);
+            legend.setVisible('roads', true);
+
+            expect(badgesOf(legend, 'Roads')).toEqual(['Filtered']);
+            expect(legend.layers[0].badges).toEqual([filtered]);
+            expect(
+                'badges' in legend.layers[2] && legend.layers[2].badges
+            ).toBeFalsy();
+        });
+
+        it('dispatches badgeclick with the layer and the badge when one is pressed', () => {
+            const legend = create();
+            legend.setBadge('roads', filtered);
+            const heard = vi.fn();
+            legend.addEventListener('badgeclick', heard);
+
+            cardOf(legend, 'Roads')
+                .querySelector<HTMLElement>('button.badges__button')!
+                .click();
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            const { detail } = heard.mock
+                .calls[0][0] as CustomEvent<LegendBadgeClickDetail>;
+            expect(detail).toEqual({ id: 'roads', badgeId: 'filtered' });
+        });
+
+        it('does not open or close the card when a badge is pressed', () => {
+            const legend = create();
+            legend.setBadge('roads', filtered);
+            const card = cardOf(legend, 'Roads');
+
+            card.querySelector<HTMLElement>('button.badges__button')!.click();
+
+            expect(card.open).toBe(false);
         });
     });
 

@@ -1,12 +1,11 @@
 import './gis-application.css';
 import * as AppConstants from './gis-application.constants';
+import type { AppWidgetsRecord } from './gis-application.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import type { LibMap } from '@/components/mapping/map.types';
 
 const css = AppConstants.CSS_CLASSES;
-
-type AppWidgetsRecord = Record<string, HTMLElement>;
 
 /**
  * GISApplication is the base component for GIS-enabled applications.
@@ -188,4 +187,3 @@ class GISApplication<
 customElements.define(GISApplication.tagName, GISApplication);
 
 export { GISApplication };
-export type { AppWidgetsRecord };

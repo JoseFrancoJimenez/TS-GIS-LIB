@@ -1,33 +1,7 @@
 import type { ElemsRecord } from '@/components';
-import type { NestedList } from '@/ui/nestedList';
-
-/** How a badge looks: its colour says how much it matters. */
-type TocTone = 'info' | 'warning' | 'error';
-
-/**
- * A mark on a layer that says something about it, as an icon with a name. The
- * toc does not know what it is for: the page decides what a layer is marked
- * with, and says it in its own words.
- */
-interface TocBadge {
-    /** Unique among the badges of a layer: how the page changes or removes it. */
-    id: string;
-    /** The classes of a Font Awesome icon, as in the button. */
-    icon: string;
-    /**
-     * What the badge says: the name of the icon for assistive technology, and
-     * its tooltip. The page gives it, in its language.
-     */
-    label: string;
-    /** Its colour. Without one, the colour of the text, a little dimmed. */
-    tone?: TocTone;
-    /**
-     * Whether the user can press it: it is a button, and the toc dispatches
-     * `badgeclick` when it is pressed. What that does is up to the page. A badge
-     * that is not clickable is only an image.
-     */
-    clickable?: boolean;
-}
+import type { Badge } from '@/ui/badges';
+import type { Button } from '@/ui/buttons';
+import type { NestedList, NestedListPosition } from '@/ui/nestedList';
 
 /** A layer: what the toc turns on and off. */
 interface TocLayer {
@@ -43,7 +17,7 @@ interface TocLayer {
      * order, such as one that says it is filtered or that it failed to load. The
      * `id` of each is unique among the badges of the layer.
      */
-    badges?: readonly TocBadge[];
+    badges?: readonly Badge[];
     /**
      * The classes of an icon (Font Awesome, as in the button) drawn before the
      * switch, to say what kind of layer it is. It is decoration: the label says
@@ -95,9 +69,61 @@ interface TocElements extends ElemsRecord {
     indicator: HTMLElement;
 }
 
+/** What the toc knows of an item, by its id. */
+interface ItemRecord {
+    label: string;
+    isGroup: boolean;
+    /** Layers only. */
+    visible: boolean;
+    disabled: boolean;
+    /** What the page says of it: its badges, in order. */
+    badges: Badge[];
+    /** The classes of its icon, or `''` for a layer with none. */
+    icon: string;
+}
+
+/** The two buttons that move an item, to keep them right after each move. */
+interface MoveButtons {
+    up: Button;
+    down: Button;
+}
+
+/**
+ * A sibling of the item that is dragged: another item of the same group, as
+ * far as dragging is concerned. A group is all of it (its line and what it
+ * holds, if it is open), since it moves as one.
+ */
+interface DropRow {
+    id: string;
+    /** Position among the siblings, counting the item that is dragged. */
+    index: number;
+    top: number;
+    bottom: number;
+}
+
+/** What the page shows of where the item would go. */
+interface DropMarker {
+    /** A line over the top (`before`) or under the bottom (`after`) of the row. */
+    kind: 'before' | 'after';
+    rowId: string;
+}
+
+/** Where the dragged item would go: what `move` takes, and what to show. */
+interface DropTarget extends NestedListPosition {
+    marker: DropMarker;
+}
+
+/** What only exists while an item is being dragged. */
+interface Drag {
+    id: string;
+    /** The `<li>` of the item, dimmed while it is dragged. */
+    row: HTMLElement | null;
+    /** Where it would go if the pointer was let go now. */
+    target: DropTarget | null;
+    abort: AbortController;
+}
+
 export type {
-    TocTone,
-    TocBadge,
     TocLayer,
     TocGroup,
     TocItem,
@@ -105,4 +131,10 @@ export type {
     TocVisibleChangeDetail,
     TocOrderChangeDetail,
     TocElements,
+    ItemRecord,
+    MoveButtons,
+    DropRow,
+    DropMarker,
+    DropTarget,
+    Drag,
 };

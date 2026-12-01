@@ -1,29 +1,5 @@
+import type { DropRow, DropTarget } from './toc.types';
 import type { NestedListPosition } from '@/ui/nestedList';
-
-/**
- * A sibling of the item that is dragged: another item of the same group, as
- * far as dragging is concerned. A group is all of it (its line and what it
- * holds, if it is open), since it moves as one.
- */
-interface DropRow {
-    id: string;
-    /** Position among the siblings, counting the item that is dragged. */
-    index: number;
-    top: number;
-    bottom: number;
-}
-
-/** What the page shows of where the item would go. */
-interface DropMarker {
-    /** A line over the top (`before`) or under the bottom (`after`) of the row. */
-    kind: 'before' | 'after';
-    rowId: string;
-}
-
-/** Where the dragged item would go: what `move` takes, and what to show. */
-interface DropTarget extends NestedListPosition {
-    marker: DropMarker;
-}
 
 /**
  * Tells where the item that is being dragged would go if the pointer was let
@@ -79,4 +55,3 @@ const beside = (
 };
 
 export { findDropTarget };
-export type { DropRow, DropMarker, DropTarget };

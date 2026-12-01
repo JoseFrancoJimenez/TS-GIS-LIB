@@ -1,4 +1,5 @@
 import type { ElemsRecord } from '@/components';
+import type { Button } from '@/ui/buttons';
 
 /**
  * An item that holds no others. Its `label` is optional: without it the row
@@ -51,6 +52,13 @@ interface NestedListElements extends ElemsRecord {
     list: HTMLElement;
 }
 
+/** What the list keeps of a group it drew, to change it without drawing again. */
+interface GroupRow {
+    header: HTMLElement;
+    button: Button;
+    children: HTMLElement;
+}
+
 export type {
     NestedListLeaf,
     NestedListGroup,
@@ -59,4 +67,5 @@ export type {
     NestedListPosition,
     NestedListExpandChangeDetail,
     NestedListElements,
+    GroupRow,
 };

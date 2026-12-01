@@ -1,9 +1,12 @@
 import './toc.css';
 import * as TocConstants from './toc.constants';
 import { findDropTarget } from './toc.drop';
-import type { DropRow, DropTarget } from './toc.drop';
 import type {
-    TocBadge,
+    Drag,
+    DropRow,
+    DropTarget,
+    ItemRecord,
+    MoveButtons,
     TocBadgeClickDetail,
     TocElements,
     TocGroup,
@@ -14,41 +17,14 @@ import type {
 } from './toc.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
+import { Badges } from '@/ui/badges';
+import type { Badge, BadgeClickDetail } from '@/ui/badges';
 import { Button } from '@/ui/buttons';
 import { NestedList } from '@/ui/nestedList';
 import type { NestedListGroup, NestedListItem } from '@/ui/nestedList';
 import { Switch } from '@/ui/switch';
 
 const css = TocConstants.CSS_CLASSES;
-
-/** What the toc knows of an item, by its id. */
-interface ItemRecord {
-    label: string;
-    isGroup: boolean;
-    /** Layers only. */
-    visible: boolean;
-    disabled: boolean;
-    /** What the page says of it: its badges, in order. */
-    badges: TocBadge[];
-    /** The classes of its icon, or `''` for a layer with none. */
-    icon: string;
-}
-
-/** The two buttons that move an item, to keep them right after each move. */
-interface MoveButtons {
-    up: Button;
-    down: Button;
-}
-
-/** What only exists while an item is being dragged. */
-interface Drag {
-    id: string;
-    /** The `<li>` of the item, dimmed while it is dragged. */
-    row: HTMLElement | null;
-    /** Where it would go if the pointer was let go now. */
-    target: DropTarget | null;
-    abort: AbortController;
-}
 
 const isTocGroup = (item: TocItem): item is TocGroup => 'children' in item;
 
@@ -199,7 +175,7 @@ class Toc extends WebComponent<TocElements> {
     #unmarkMoved: AbortController | null = null;
     #switches = new Map<string, Switch>();
     /** The box that holds the badges of each layer. */
-    #badgeBoxes = new Map<string, HTMLElement>();
+    #badgeBoxes = new Map<string, Badges>();
     #moves = new Map<string, MoveButtons>();
     #drag: Drag | null = null;
 
@@ -280,7 +256,7 @@ class Toc extends WebComponent<TocElements> {
      * Adds a badge to a layer, or replaces the one it has with the same `id`,
      * in its place. Dispatches nothing.
      */
-    setBadge(id: string, badge: TocBadge): void {
+    setBadge(id: string, badge: Badge): void {
         const record = this.#records.get(id);
         if (!record || record.isGroup) return;
 
@@ -448,66 +424,35 @@ class Toc extends WebComponent<TocElements> {
         return row;
     }
 
-    /** The box of the badges of a layer, with the ones it has. */
-    #buildBadges(id: string): HTMLElement {
-        const box = document.createElement('span');
-        box.className = css.badges;
+    /** The badges of a layer, with the ones it has. */
+    #buildBadges(id: string): Badges {
+        const box = new Badges();
+        box.addEventListener('badgeclick', (event) =>
+            this.#onBadgeClick(id, event as CustomEvent<BadgeClickDetail>)
+        );
 
         this.#badgeBoxes.set(id, box);
         this.#showBadges(id);
         return box;
     }
 
-    /** Draws the badges of a layer again: the box is hidden while it has none. */
+    /** Gives the badges of a layer the ones it has now. */
     #showBadges(id: string): void {
         const box = this.#badgeBoxes.get(id);
-        const badges = this.#records.get(id)?.badges ?? [];
-        if (!box) return;
-
-        box.replaceChildren(
-            ...badges.map((badge) => this.#buildBadge(id, badge))
-        );
-        box.hidden = badges.length === 0;
+        if (box) box.badges = this.#records.get(id)?.badges ?? [];
     }
 
-    /** A badge: an icon that says what it is for assistive technology. */
-    #buildBadge(
-        layerId: string,
-        { id, icon, label, tone, clickable }: TocBadge
-    ): HTMLElement {
-        const classes = [css.badge, tone && `${css.badge}--${tone}`];
+    /**
+     * A badge of a layer was pressed. What the badges tell is the badge, and
+     * the toc says which layer it is on: the one it tells is its own.
+     */
+    #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
+        event.stopPropagation();
 
-        if (!clickable) {
-            const image = document.createElement('i');
-            image.className = [icon, ...classes].filter(Boolean).join(' ');
-            image.setAttribute('role', 'img');
-            image.setAttribute('aria-label', label);
-            image.title = label;
-            return image;
-        }
-
-        // A button: the icon is decoration, and the button has the name.
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = [css.badgeButton, ...classes]
-            .filter(Boolean)
-            .join(' ');
-        button.setAttribute('aria-label', label);
-        button.title = label;
-        button.addEventListener('click', () => this.#onBadgeClick(layerId, id));
-
-        const glyph = document.createElement('i');
-        glyph.className = icon;
-        glyph.setAttribute('aria-hidden', 'true');
-        button.append(glyph);
-        return button;
-    }
-
-    #onBadgeClick(id: string, badgeId: string): void {
         this.dispatchEvent(
             new CustomEvent<TocBadgeClickDetail>(
                 TocConstants.BADGE_CLICK_EVENT,
-                { detail: { id, badgeId }, bubbles: true }
+                { detail: { id, badgeId: event.detail.badgeId }, bubbles: true }
             )
         );
     }

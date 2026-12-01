@@ -2,17 +2,11 @@ import '../../shared/layout.css';
 import '../../shared/map-demo.css';
 import './problems.css';
 import { seeFiles } from '../../shared';
+import type { PillProblemsExampleElements } from './pill.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Pill } from '@/ui/pill';
-
-interface PillProblemsExampleElements extends ElemsRecord {
-    problems: Pill;
-    list: HTMLElement;
-    add: Button;
-    clear: Button;
-}
 
 /**
  * A list of problems that the page shows when there is one, in a box that

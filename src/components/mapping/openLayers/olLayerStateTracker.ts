@@ -5,6 +5,7 @@ import {
     VectorSource,
     type EventsKey,
 } from './olImports';
+import type { MultiEventTarget } from './olLayerStateTracker.types';
 import { Evented } from '@/components';
 
 const START = ['tileloadstart', 'imageloadstart', 'featuresloadstart'];
@@ -16,9 +17,6 @@ const FULL_EXTENT = [-Infinity, -Infinity, Infinity, Infinity];
 const LOAD_TIMEOUT_MS = 60000;
 
 // Event type for layer events that can be tracked for busy/idle state
-type MultiEventTarget = {
-    on(types: string[], fn: () => void): EventsKey[];
-};
 // helper function to subscribe to multiple events on a target and return the OL event keys
 const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
     (target as MultiEventTarget).on(types, fn);

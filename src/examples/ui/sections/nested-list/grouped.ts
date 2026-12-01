@@ -2,8 +2,9 @@ import '../../shared/demo.css';
 import '../../shared/layout.css';
 import { seeFiles } from '../../shared';
 import { ITEMS, KINDS } from './nested-list.constants';
+import type { NestedListGroupedExampleElements } from './nested-list.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { NestedList } from '@/ui/nestedList';
 import type {
@@ -11,16 +12,6 @@ import type {
     NestedListGroup,
     NestedListLeaf,
 } from '@/ui/nestedList';
-
-interface NestedListGroupedExampleElements extends ElemsRecord {
-    list: NestedList;
-    expandAll: Button;
-    collapseAll: Button;
-    moveMetro: Button;
-    moveRivers: Button;
-    restore: Button;
-    note: HTMLElement;
-}
 
 /**
  * Groups at two depths, drawn by the page, with the buttons that change them.

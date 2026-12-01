@@ -9,7 +9,7 @@ import type {
     Polygon as GeoJSONPolygon,
     MultiPolygon as GeoJSONMultiPolygon,
 } from 'geojson';
-import type { PointFeature } from '../gisTools/gisTools';
+import type { PointFeature } from '../gisTools/gisTools.types';
 
 import {
     Feature,
@@ -24,13 +24,12 @@ import type {
     ProjectionLike,
     VectorSource,
 } from './olImports';
+import type { AreaGeometry } from './gisTools.types';
 
 const DATA_PROJECTION = 'EPSG:4326';
 /** Number of sides used when approximating a Circle geometry as a polygon. */
 const CIRCLE_SIDES = 128;
 const geoJsonFormat = new GeoJSON();
-
-type AreaGeometry = GeoJSONFeature;
 
 /**
  * Geometry types Turf's `union()` can actually merge — Circle is

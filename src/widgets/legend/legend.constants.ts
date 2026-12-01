@@ -17,4 +17,7 @@ const CSS_CLASSES = {
     entrySublabel: 'legend__entry-sublabel',
 } as const;
 
-export { tagName, CSS_CLASSES };
+/** Name of the event dispatched when the user presses a badge that is clickable. */
+const BADGE_CLICK_EVENT = 'badgeclick';
+
+export { tagName, CSS_CLASSES, BADGE_CLICK_EVENT };

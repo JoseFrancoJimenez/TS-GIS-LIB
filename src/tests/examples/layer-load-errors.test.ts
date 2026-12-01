@@ -1,37 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LayerLoadError, LibMap } from '@/components/mapping/map.types';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
 import { LayerLoadErrors } from '../../examples/app/ui/layer-load-errors';
 import { Button } from '@/ui/buttons';
-
-/**
- * A map that only knows what the layer load errors ask of it: the layers that
- * fail now, to be listened to, and to try a layer again. `fail()` is the map
- * telling that the layers that fail are now these.
- */
-const createMap = (failing: string[] = []) => {
-    const handlers = new Set<(payload: object) => void>();
-    const map = {
-        retryLayer: vi.fn(),
-        getLayerLoadErrors: vi.fn((): LayerLoadError[] =>
-            failing.map((layerId) => ({ layerId }))
-        ),
-        on: vi.fn((_event: string, handler: (payload: object) => void) => {
-            handlers.add(handler);
-            return { remove: () => handlers.delete(handler) };
-        }),
-    } as unknown as LibMap;
-
-    return {
-        map,
-        fail: (...layerIds: string[]): void => {
-            const errors = layerIds.map((layerId) => ({ layerId }));
-            handlers.forEach((handler) => handler({ errors }));
-        },
-    };
-};
 
 const freshState = (): State => {
     const state = new State();
@@ -41,12 +13,38 @@ const freshState = (): State => {
 
 const [first, second] = appConfig.layers;
 
-const create = (failing: string[] = [], state: State = freshState()) => {
-    const { map, fail } = createMap(failing);
+/**
+ * Says to the state that the layers that fail now are these and no others, as
+ * `connectMapLayers()` does with what the map says.
+ */
+const failing = (state: State, ...layerIds: string[]): void => {
+    for (const layerId of state.getLayerOrder()) {
+        state.updateLayerFailed({
+            layerId,
+            failed: layerIds.includes(layerId),
+        });
+    }
+};
+
+/**
+ * The pill, connected to a state in which `failedAtStart` already fail.
+ * `retried` is what the state is asked to retry.
+ */
+const create = (failedAtStart: string[] = [], state: State = freshState()) => {
+    failing(state, ...failedAtStart);
+    const retried = vi.fn();
+    state.on('layerRetryRequested', retried);
+
     const loadErrors = new LayerLoadErrors();
-    loadErrors.connect(map, state);
+    loadErrors.connect(state);
     document.body.append(loadErrors);
-    return { loadErrors, fail, map };
+
+    return {
+        loadErrors,
+        state,
+        retried,
+        fail: (...layerIds: string[]) => failing(state, ...layerIds),
+    };
 };
 
 /** What it says of each layer that fails. */
@@ -110,14 +108,6 @@ describe('LayerLoadErrors', () => {
             expect(statusOf(loadErrors)).toContain(second.label);
         });
 
-        it('names a layer that the state does not know by its id', () => {
-            const { loadErrors, fail } = create();
-
-            fail('not-in-the-state');
-
-            expect(lines(loadErrors)[0]).toContain('not-in-the-state');
-        });
-
         it('shows the layers that were failing before it was connected', () => {
             const { loadErrors } = create([first.id]);
 
@@ -127,9 +117,10 @@ describe('LayerLoadErrors', () => {
         });
 
         it('shows what it was connected to before it was in the page', () => {
-            const { map } = createMap([first.id]);
+            const state = freshState();
+            failing(state, first.id);
             const loadErrors = new LayerLoadErrors();
-            loadErrors.connect(map, freshState());
+            loadErrors.connect(state);
 
             document.body.append(loadErrors);
 
@@ -219,17 +210,17 @@ describe('LayerLoadErrors', () => {
             expect(buttons[1].title).toContain(second.label);
         });
 
-        it('asks the map to load that layer again, and only that one', () => {
-            const { loadErrors, fail, map } = create();
+        it('asks the state for that layer to be loaded again, and only that one', () => {
+            const { loadErrors, fail, retried } = create();
             fail(first.id, second.id);
 
             retryButtons(loadErrors)[1].click();
 
-            expect(map.retryLayer).toHaveBeenCalledTimes(1);
-            expect(map.retryLayer).toHaveBeenCalledWith(second.id);
+            expect(retried).toHaveBeenCalledTimes(1);
+            expect(retried).toHaveBeenCalledWith({ layerId: second.id });
         });
 
-        it('leaves the line there until the map says the layer loaded', () => {
+        it('leaves the line there until the state says the layer loaded', () => {
             const { loadErrors, fail } = create();
             fail(first.id);
 
@@ -241,15 +232,24 @@ describe('LayerLoadErrors', () => {
         });
     });
 
-    describe('what the map is asked', () => {
-        it('listens to the layers that fail, and asks which ones do now', () => {
-            const { map } = create();
+    describe('where it knows the layers from', () => {
+        it('is the state, and nothing else: a layer that the state says failed is shown', () => {
+            const { loadErrors, state } = create();
 
-            expect(map.on).toHaveBeenCalledWith(
-                'layerLoadErrorsChanged',
-                expect.any(Function)
-            );
-            expect(map.getLayerLoadErrors).toHaveBeenCalled();
+            state.updateLayerFailed({ layerId: second.id, failed: true });
+
+            expect(lines(loadErrors)).toHaveLength(1);
+            expect(lines(loadErrors)[0]).toContain(second.label);
+        });
+
+        it('lists the layers in the order they are drawn in', () => {
+            const { loadErrors, state } = create();
+
+            state.updateLayerFailed({ layerId: second.id, failed: true });
+            state.updateLayerFailed({ layerId: first.id, failed: true });
+
+            expect(lines(loadErrors)[0]).toContain(first.label);
+            expect(lines(loadErrors)[1]).toContain(second.label);
         });
     });
 });

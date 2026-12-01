@@ -8,8 +8,9 @@ import {
     SIZE_NOTES,
     TABLE_ROWS,
 } from './sizes.constants';
+import type { ToolboxSizesExampleElements } from './toolbox.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
@@ -141,10 +142,6 @@ const sizeTools = (): ToolboxTool[] => {
         panelTool(id, title, icon, withNote(size, content))
     );
 };
-
-interface ToolboxSizesExampleElements extends ElemsRecord {
-    toolbox: Toolbox;
-}
 
 /**
  * One toolbox with five tools, each with a different content and, in CSS, a

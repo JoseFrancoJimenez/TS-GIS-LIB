@@ -5,7 +5,7 @@ export type {
     GeometryTypeName,
     DrawToolsOptions,
     DrawToolsEvents,
-} from './openLayers/drawTools.ts';
+} from './openLayers/drawTools.types.ts';
 export { getGisTools } from './gisTools/gisToolsProvider.ts';
 export type {
     BufferPointRequest,
@@ -14,7 +14,7 @@ export type {
     PointFeature,
     PolygonFeature,
     PolygonGeometry,
-} from './gisTools/gisTools.ts';
+} from './gisTools/gisTools.types.ts';
 export * as MapDefaults from './map-defaults.ts';
 export type {
     AddLayerOptions,
@@ -36,4 +36,4 @@ export type {
     LegendItem,
     VariableConfig,
     VectorLayerConfig,
-} from './layerConfig.ts';
+} from './layerConfig.types.ts';

@@ -2,13 +2,10 @@ import '../../shared/demo.css';
 import './toc.css';
 import { seeFiles } from '../../shared';
 import { FLAT_LAYERS } from './toc.constants';
+import type { TocFlatExampleElements } from './toc.types';
 import { WebComponent } from '@/components';
-import type { ElemsRecord, RootClasses } from '@/components';
+import type { RootClasses } from '@/components';
 import { Toc } from '@/widgets/toc';
-
-interface TocFlatExampleElements extends ElemsRecord {
-    toc: Toc;
-}
 
 /**
  * A plain list of layers, with no groups, in Spanish, with a layer that cannot

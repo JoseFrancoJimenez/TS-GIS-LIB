@@ -1,4 +1,5 @@
-import type { TocBadge, TocItem } from '@/widgets/toc';
+import type { Badge } from '@/ui/badges';
+import type { TocItem } from '@/widgets/toc';
 
 /**
  * The marks the page puts on layers: an icon, its own words for it, and a tone
@@ -25,7 +26,7 @@ const BADGES = {
         label: 'Could not load',
         tone: 'error',
     },
-} as const satisfies Record<string, TocBadge>;
+} as const satisfies Record<string, Badge>;
 
 /**
  * The layers and the groups, from the top. A group has `children`. A layer is

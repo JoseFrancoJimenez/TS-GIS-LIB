@@ -57,10 +57,22 @@ interface ToolboxElements extends ElemsRecord {
 }
 
 export { TOOLBOX_PLACEMENTS, TOOLBOX_ALIGNMENTS };
+/** What the toolbox keeps of each tool. */
+interface ToolEntry {
+    title: string | undefined;
+    button: HTMLElement;
+    /**
+     * Holds the tool's content in the panel; hidden unless it is active.
+     * An action has none.
+     */
+    wrapper: HTMLElement | null;
+}
+
 export type {
     ToolboxPlacement,
     ToolboxAlignment,
     ToolboxTool,
     ToolChangeDetail,
     ToolboxElements,
+    ToolEntry,
 };

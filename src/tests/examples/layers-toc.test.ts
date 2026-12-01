@@ -2,32 +2,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Button } from '@/ui/buttons';
 import type { Switch } from '@/ui/switch';
-import type { LibMap } from '@/components/mapping/map.types';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
 import { LayersToc } from '../../examples/app/ui/layers-toc';
 import type { Toc } from '@/widgets/toc';
 
-/** A map that only keeps the handlers of its events, to call them. */
-const fakeMap = (): {
-    map: LibMap;
-    emit: (event: string, payload: object) => void;
-} => {
-    const handlers = new Map<string, (payload: object) => void>();
-    const map = {
-        on: vi.fn((event: string, handler: (payload: object) => void) => {
-            handlers.set(event, handler);
-            return { remove: () => handlers.delete(event) };
-        }),
-    } as unknown as LibMap;
-    return { map, emit: (event, payload) => handlers.get(event)?.(payload) };
+/** A toc connected to the state, as the app makes it. */
+const connected = (state: State): LayersToc => {
+    const toc = new LayersToc();
+    toc.connect(state);
+    return toc;
 };
 
-/** A toc connected to the map and the state, as the app makes it. */
-const connected = (map: LibMap, state: State): LayersToc => {
-    const toc = new LayersToc();
-    toc.connect(map, state);
-    return toc;
+/**
+ * Says to the state that the layers that fail now are these and no others, as
+ * `connectMapLayers()` does with what the map says.
+ */
+const failing = (state: State, ...layerIds: string[]): void => {
+    for (const layerId of state.getLayerOrder()) {
+        state.updateLayerFailed({
+            layerId,
+            failed: layerIds.includes(layerId),
+        });
+    }
 };
 
 const create = (
@@ -35,12 +32,11 @@ const create = (
 ): {
     toc: Toc;
     state: State;
-    emit: (event: string, payload: object) => void;
+    fail: (...layerIds: string[]) => void;
 } => {
-    const { map, emit } = fakeMap();
-    const toc = connected(map, state);
+    const toc = connected(state);
     document.body.append(toc);
-    return { toc, state, emit };
+    return { toc, state, fail: (...layerIds) => failing(state, ...layerIds) };
 };
 
 const freshState = (): State => {
@@ -141,11 +137,7 @@ describe('the table of contents of the app', () => {
         });
 
         it('throws when the layers are not in the state', () => {
-            const { map } = fakeMap();
-
-            expect(() => connected(map, new State())).toThrow(
-                /not in the state/
-            );
+            expect(() => connected(new State())).toThrow(/not in the state/);
         });
     });
 
@@ -291,20 +283,23 @@ describe('the table of contents of the app', () => {
 
         /** The titles of the badges of a layer. */
         const badgesOf = (toc: Toc, id: string): string[] =>
-            [...li(toc, id).querySelectorAll<HTMLElement>('.toc__badge')].map(
-                (badge) => badge.title
-            );
+            [
+                ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
+            ].map((badge) => badge.title);
 
         it('has no layer marked at the start', () => {
             const { toc } = create();
 
-            expect(toc.querySelectorAll('.toc__badge')).toHaveLength(0);
+            expect(toc.querySelectorAll('.badges__badge')).toHaveLength(0);
         });
 
         it('is marked when the state filters it, and only that one', () => {
             const { toc, state } = create();
 
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
 
             expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
             expect(badgesOf(toc, second.id)).toEqual([]);
@@ -313,26 +308,51 @@ describe('the table of contents of the app', () => {
         it('has a mark that can be pressed: a button that opens its filter', () => {
             const { toc, state } = create();
 
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
 
-            const badge = li(toc, first.id).querySelector('.toc__badge');
+            const badge = li(toc, first.id).querySelector('.badges__badge');
             expect(badge?.localName).toBe('button');
         });
 
         it('is marked once when the state filters it again', () => {
             const { toc, state } = create();
 
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
-            state.updateFilter({ layerId: first.id, filterFn: () => false });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 2, upper: 6 },
+            });
 
             expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
         });
 
+        it('is marked when it was filtered before the toc was made', () => {
+            const state = freshState();
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+
+            const { toc } = create(state);
+
+            expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
+            expect(badgesOf(toc, second.id)).toEqual([]);
+        });
+
         it('is not marked when the state takes the filter off', () => {
             const { toc, state } = create();
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
 
-            state.updateFilter({ layerId: first.id, reset: true });
+            state.updateFilter({ layerId: first.id, filter: null });
 
             expect(badgesOf(toc, first.id)).toEqual([]);
         });
@@ -340,9 +360,15 @@ describe('the table of contents of the app', () => {
         it('has a mark for each layer that is filtered', () => {
             const { toc, state } = create();
 
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
-            state.updateFilter({ layerId: second.id, filterFn: () => true });
-            state.updateFilter({ layerId: first.id, reset: true });
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateFilter({
+                layerId: second.id,
+                filter: { lower: 1, upper: 5 },
+            });
+            state.updateFilter({ layerId: first.id, filter: null });
 
             expect(badgesOf(toc, first.id)).toEqual([]);
             expect(badgesOf(toc, second.id)).toEqual(['Filtered']);
@@ -353,59 +379,60 @@ describe('the table of contents of the app', () => {
         const [first, second] = appConfig.layers;
 
         const badgesOf = (toc: Toc, id: string): string[] =>
-            [...li(toc, id).querySelectorAll<HTMLElement>('.toc__badge')].map(
-                (badge) => badge.title
-            );
+            [
+                ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
+            ].map((badge) => badge.title);
 
         it('says it could not load, and only for the layers that fail', () => {
-            const { toc, emit } = create();
+            const { toc, fail } = create();
 
-            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+            fail(first.id);
 
             expect(badgesOf(toc, first.id)).toEqual(['Could not load']);
             expect(badgesOf(toc, second.id)).toEqual([]);
         });
 
         it('has a mark that is only an image: there is nothing to do with it', () => {
-            const { toc, emit } = create();
+            const { toc, fail } = create();
 
-            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+            fail(first.id);
 
-            const badge = li(toc, first.id).querySelector('.toc__badge');
+            const badge = li(toc, first.id).querySelector('.badges__badge');
             expect(badge?.localName).toBe('i');
         });
 
         it('takes the mark off when the layer loads', () => {
-            const { toc, emit } = create();
-            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+            const { toc, fail } = create();
+            fail(first.id);
 
-            emit('layerLoadErrorsChanged', { errors: [] });
+            fail();
 
             expect(badgesOf(toc, first.id)).toEqual([]);
         });
 
         it('keeps the mark of the filter of a layer that fails and loads', () => {
-            const { toc, state, emit } = create();
-            state.updateFilter({ layerId: first.id, filterFn: () => true });
+            const { toc, state, fail } = create();
+            state.updateFilter({
+                layerId: first.id,
+                filter: { lower: 1, upper: 5 },
+            });
 
-            emit('layerLoadErrorsChanged', { errors: [{ layerId: first.id }] });
+            fail(first.id);
             expect(badgesOf(toc, first.id)).toEqual([
                 'Filtered',
                 'Could not load',
             ]);
 
-            emit('layerLoadErrorsChanged', { errors: [] });
+            fail();
             expect(badgesOf(toc, first.id)).toEqual(['Filtered']);
         });
     });
 
     describe('a layer that cannot be loaded', () => {
         it('is disabled, and only that one', () => {
-            const { toc, emit } = create();
+            const { toc, fail } = create();
 
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'railways' }],
-            });
+            fail('railways');
 
             expect(switchOf(toc, 'railways').disabled).toBe(true);
             expect(switchOf(toc, 'air-temperature').disabled).toBe(false);
@@ -413,37 +440,29 @@ describe('the table of contents of the app', () => {
         });
 
         it('is disabled with the others that failed too', () => {
-            const { toc, emit } = create();
+            const { toc, fail } = create();
 
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
-            });
+            fail('railways', 'satellite');
 
             expect(switchOf(toc, 'railways').disabled).toBe(true);
             expect(switchOf(toc, 'satellite').disabled).toBe(true);
         });
 
         it('is enabled again when it loads, and the ones that still fail stay disabled', () => {
-            const { toc, emit } = create();
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'railways' }, { layerId: 'satellite' }],
-            });
+            const { toc, fail } = create();
+            fail('railways', 'satellite');
 
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'satellite' }],
-            });
+            fail('satellite');
 
             expect(switchOf(toc, 'railways').disabled).toBe(false);
             expect(switchOf(toc, 'satellite').disabled).toBe(true);
         });
 
         it('has every layer enabled when none fails', () => {
-            const { toc, emit } = create();
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'railways' }],
-            });
+            const { toc, fail } = create();
+            fail('railways');
 
-            emit('layerLoadErrorsChanged', { errors: [] });
+            fail();
 
             for (const layer of appConfig.layers) {
                 expect(switchOf(toc, layer.id).disabled).toBe(false);
@@ -451,24 +470,37 @@ describe('the table of contents of the app', () => {
         });
 
         it('cannot be turned on or off by the user while it is disabled', () => {
-            const { toc, state, emit } = create();
-            emit('layerLoadErrorsChanged', {
-                errors: [{ layerId: 'satellite' }],
-            });
+            const { toc, state, fail } = create();
+            fail('satellite');
 
             switchOf(toc, 'satellite').elems.control.click();
 
             expect(state.getLayer('satellite').visible).toBe(false);
         });
 
-        it('listens to the map for it', () => {
-            const { map } = fakeMap();
-            connected(map, freshState());
+        it('is disabled, with its mark, when it had failed before the toc was made', () => {
+            const state = freshState();
+            state.updateLayerFailed({ layerId: 'railways', failed: true });
 
-            expect(map.on).toHaveBeenCalledWith(
-                'layerLoadErrorsChanged',
-                expect.any(Function)
-            );
+            const { toc } = create(state);
+
+            expect(switchOf(toc, 'railways').disabled).toBe(true);
+            expect(switchOf(toc, 'satellite').disabled).toBe(false);
+            expect(
+                li(toc, 'railways')
+                    .querySelector('.badges__badge')
+                    ?.getAttribute('aria-label')
+            ).toBe('Could not load');
+        });
+
+        it('knows it from the state and from nothing else', () => {
+            const { toc, state } = create();
+
+            state.updateLayerFailed({ layerId: 'satellite', failed: true });
+            expect(switchOf(toc, 'satellite').disabled).toBe(true);
+
+            state.updateLayerFailed({ layerId: 'satellite', failed: false });
+            expect(switchOf(toc, 'satellite').disabled).toBe(false);
         });
     });
 });

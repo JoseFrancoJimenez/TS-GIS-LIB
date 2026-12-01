@@ -9,6 +9,7 @@ describe('the index of the library', () => {
                 'MapUIShell',
                 'Button',
                 'Switch',
+                'Badges',
                 'Panel',
                 'Pill',
                 'LoadingIndicator',

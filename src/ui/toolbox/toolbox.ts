@@ -9,6 +9,7 @@ import {
     type ToolboxPlacement,
     type ToolboxTool,
 } from './toolbox.types';
+import type { ToolEntry } from './toolbox.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { Panel } from '@/ui/panel';
@@ -16,17 +17,6 @@ import { Toolbar, TOOLBAR_ORIENTATIONS } from '@/ui/toolbar';
 import type { ToolbarOrientation } from '@/ui/toolbar';
 
 const css = ToolboxConstants.CSS_CLASSES;
-
-/** What the toolbox keeps of each tool. */
-interface ToolEntry {
-    title: string | undefined;
-    button: HTMLElement;
-    /**
-     * Holds the tool's content in the panel; hidden unless it is active.
-     * An action has none.
-     */
-    wrapper: HTMLElement | null;
-}
 
 /**
  * Toolbox component: a toolbar of tools and the panel where the active tool
