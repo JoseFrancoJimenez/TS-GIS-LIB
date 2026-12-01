@@ -571,12 +571,6 @@ describe('LocationSearch', () => {
             search.querySelectorAll<HTMLElement>('[role=option]')[1].click();
         };
 
-        it('has no map until the page gives it one', () => {
-            stubFetch();
-
-            expect(create().map).toBeNull();
-        });
-
         it('moves the map to the place that the user picked', async () => {
             stubFetch([OTTAWA, GRABEN]);
             const search = create();

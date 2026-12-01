@@ -1,4 +1,4 @@
-import type { ToolbarWidgets } from './toolbars.types';
+import type { ExampleWidgets } from '../gis-application-example.types';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
 
 /** The id of the tool that holds the search in its toolbar. */
@@ -74,6 +74,6 @@ const TOOLBARS = {
             },
         ],
     },
-} satisfies Record<string, ToolbarConfig<ToolbarWidgets>>;
+} satisfies Record<string, ToolbarConfig<ExampleWidgets>>;
 
 export { TOOLBARS, SEARCH_TOOL, TOC_TOOL, FILTER_TOOL };

@@ -22,8 +22,12 @@ const { DEFAULTS, WARNINGS } = HomeButtonConstants;
 class HomeButton extends Button {
     static readonly tagName: string = HomeButtonConstants.tagName;
 
+    #map: LibMap | null = null;
+
     /** The map this button sends home. */
-    map: LibMap | null = null;
+    set map(map: LibMap | null) {
+        this.#map = map;
+    }
 
     /** The classes of the icon: a house unless the page sets another. */
     override get icon(): string {
@@ -52,11 +56,11 @@ class HomeButton extends Button {
     #onClick = (): void => {
         if (this.disabled) return;
 
-        if (!this.map) {
+        if (!this.#map) {
             if (import.meta.env.DEV) console.warn(WARNINGS.noMap);
             return;
         }
-        this.map.zoomToHome();
+        this.#map.zoomToHome();
     };
 }
 

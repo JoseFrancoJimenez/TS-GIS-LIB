@@ -1,42 +1,59 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectLayerTools } from '../../examples/app/gis-application-example';
-import type {
-    LayersFilter,
-    LayersLegend,
-    LayersToc,
-} from '../../examples/app/ui';
-import { Button } from '@/ui/buttons';
-import { Toolbox } from '@/ui/toolbox';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubResizeObserver } from '../mapping/stub-resize-observer';
+import { appConfig } from '../../examples/app/config/config';
+import { GISApplicationExample } from '../../examples/app/gis-application-example';
+import { AppMap } from '../../examples/app/map/app-map';
+import { AppState } from '../../examples/app/state';
+import type { MapConfig } from '@/components/mapping/map.types';
+import type { Toolbox } from '@/ui/toolbox';
 
-/** A toolbox with the two tools: the table of contents and the filter. */
-const createToolbox = (): Toolbox => {
-    const toolbox = new Toolbox();
-    for (const id of ['toc', 'filter']) {
-        const button = new Button();
-        button.title = id;
-        toolbox.addTool({
-            id,
-            title: id,
-            button,
-            content: document.createElement('div'),
-        });
-    }
-    return document.body.appendChild(toolbox);
-};
+beforeEach(() => {
+    stubResizeObserver();
+    AppState.initializeLayers(appConfig.layers);
+});
 
-/** The tools, which only have what the page listens to, and the toolbox that holds them. */
+afterEach(() => {
+    document.body.replaceChildren();
+    AppState.initializeLayers([]);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+const CONFIG: MapConfig = { center: [-96.8, 71.4], zoom: 3 };
+
+/** A map that is not drawn: jsdom has no canvas to draw it on. */
+class UndrawnMap extends AppMap {
+    protected override setTarget(): void {}
+}
+
+/** The application in the page, with a map, and the toolboxes it built. */
 const create = () => {
-    const toc = document.createElement('div') as unknown as LayersToc;
-    const legend = document.createElement('div') as unknown as LayersLegend;
-    const showLayer = vi.fn();
-    const filter = Object.assign(document.createElement('div'), {
-        showLayer,
-    }) as unknown as LayersFilter;
-    const toolbox = createToolbox();
+    const app = new GISApplicationExample();
+    document.body.appendChild(app);
+    const map = new UndrawnMap(CONFIG);
+    app.initialize(map);
 
-    connectLayerTools(toc, legend, filter, toolbox);
-    return { toc, legend, filter, toolbox, showLayer };
+    const { toc, legend, filter, search, home } = app.widgets;
+    const showLayer = vi
+        .spyOn(filter, 'showLayer')
+        .mockImplementation(() => {});
+    const toolbox = (corner: string): Toolbox =>
+        document.querySelector<Toolbox>(`.${corner}-toolbox`)!;
+
+    return {
+        app,
+        map,
+        toc,
+        legend,
+        filter,
+        search,
+        home,
+        showLayer,
+        layerTools: toolbox('top-right'),
+        searchTools: toolbox('top-left'),
+        legendTools: toolbox('bottom-right'),
+    };
 };
 
 /** The user presses a badge of a layer. */
@@ -49,18 +66,86 @@ const pressBadge = (source: HTMLElement, id: string, badgeId: string): void => {
     );
 };
 
-afterEach(() => {
-    document.body.replaceChildren();
-});
+describe('GISApplicationExample', () => {
+    describe('the tools of the toolbars', () => {
+        it('are tags of the template, and the toolbars hold them', () => {
+            const {
+                toc,
+                filter,
+                legend,
+                home,
+                search,
+                layerTools,
+                searchTools,
+                legendTools,
+            } = create();
 
-describe('connectLayerTools', () => {
+            expect(layerTools.contains(toc)).toBe(true);
+            expect(layerTools.contains(filter)).toBe(true);
+            expect(legendTools.contains(legend)).toBe(true);
+            expect(searchTools.contains(home)).toBe(true);
+            expect(searchTools.contains(search)).toBe(true);
+        });
+
+        it('are given the map, those that act on it: the home button sends it home', () => {
+            const { home, map } = create();
+            const zoomToHome = vi
+                .spyOn(map, 'zoomToHome')
+                .mockImplementation(() => {});
+
+            home.click();
+
+            expect(zoomToHome).toHaveBeenCalledTimes(1);
+        });
+
+        it('are given the map, those that act on it: the search moves it to the place that is picked', () => {
+            const { search, map } = create();
+            const zoomTo = vi.spyOn(map, 'zoomTo').mockImplementation(() => {});
+
+            search.dispatchEvent(
+                new CustomEvent('valuechange', {
+                    detail: { value: { latitude: 45.4, longitude: -75.7 } },
+                })
+            );
+
+            expect(zoomTo).toHaveBeenCalledWith(-75.7, 45.4);
+        });
+    });
+
+    describe('the search', () => {
+        it('closes its panel when a place is picked', () => {
+            const { map, search, searchTools } = create();
+            vi.spyOn(map, 'zoomTo').mockImplementation(() => {});
+            searchTools.active = 'search';
+
+            search.dispatchEvent(
+                new CustomEvent('valuechange', {
+                    detail: { value: { latitude: 45.4, longitude: -75.7 } },
+                })
+            );
+
+            expect(searchTools.active).toBeNull();
+        });
+
+        it('has the focus when its panel opens, and not when it closes', () => {
+            const { search, searchTools } = create();
+            const focus = vi.spyOn(search, 'focus');
+
+            searchTools.active = 'search';
+            expect(focus).toHaveBeenCalledTimes(1);
+
+            searchTools.active = null;
+            expect(focus).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('when the funnel of a layer is pressed', () => {
         it('opens the filter', () => {
-            const { toc, toolbox } = create();
+            const { toc, layerTools } = create();
 
             pressBadge(toc, 'earthquakes', 'filtered');
 
-            expect(toolbox.active).toBe('filter');
+            expect(layerTools.active).toBe('filter');
         });
 
         it('has the filter show that layer', () => {
@@ -73,55 +158,55 @@ describe('connectLayerTools', () => {
         });
 
         it('opens the filter from the table of contents, which was the tool that was open', () => {
-            const { toc, toolbox } = create();
-            toolbox.active = 'toc';
+            const { toc, layerTools } = create();
+            layerTools.active = 'toc';
 
             pressBadge(toc, 'earthquakes', 'filtered');
 
-            expect(toolbox.active).toBe('filter');
+            expect(layerTools.active).toBe('filter');
         });
     });
 
     describe('when the funnel of a layer is pressed in the legend', () => {
         it('opens the filter with that layer, as in the table of contents', () => {
-            const { legend, toolbox, showLayer } = create();
+            const { legend, layerTools, showLayer } = create();
 
             pressBadge(legend, 'earthquakes', 'filtered');
 
-            expect(toolbox.active).toBe('filter');
+            expect(layerTools.active).toBe('filter');
             expect(showLayer).toHaveBeenCalledWith('earthquakes');
         });
 
         it('does nothing for another badge', () => {
-            const { legend, toolbox, showLayer } = create();
+            const { legend, layerTools, showLayer } = create();
 
             pressBadge(legend, 'railways', 'failed');
 
-            expect(toolbox.active).toBeNull();
+            expect(layerTools.active).toBeNull();
             expect(showLayer).not.toHaveBeenCalled();
         });
     });
 
-    it('does nothing for another badge', () => {
-        const { toc, toolbox, showLayer } = create();
-        toolbox.active = 'toc';
+    it('does nothing for a badge of the table of contents that is not the funnel', () => {
+        const { toc, layerTools, showLayer } = create();
+        layerTools.active = 'toc';
 
         pressBadge(toc, 'railways', 'failed');
 
-        expect(toolbox.active).toBe('toc');
+        expect(layerTools.active).toBe('toc');
         expect(showLayer).not.toHaveBeenCalled();
     });
 
     describe('when the filter asks for the table of contents', () => {
         it('opens it', () => {
-            const { filter, toolbox } = create();
-            toolbox.active = 'filter';
+            const { filter, layerTools } = create();
+            layerTools.active = 'filter';
 
             filter.dispatchEvent(
                 new CustomEvent('tocrequest', { bubbles: true })
             );
 
-            expect(toolbox.active).toBe('toc');
+            expect(layerTools.active).toBe('toc');
         });
 
         it('does not have the filter show a layer', () => {

@@ -1,8 +1,8 @@
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
+import './toolbars/toolbars.css';
 import {
-    createToolbarWidgets,
     FILTER_TOOL,
     SEARCH_TOOL,
     stackPanels,
@@ -13,58 +13,26 @@ import {
     BADGES,
     DataAccuracyNotice,
     LayerLoadErrors,
+    LayersFilter,
+    LayersLegend,
+    LayersToc,
     TOC_REQUEST_EVENT,
 } from './ui';
-import type { LayersFilter, LayersLegend, LayersToc } from './ui';
 import type { ExampleWidgets } from './gis-application-example.types';
 import { GISApplication } from '@/components';
 import type { Subscription } from '@/components';
 import type { LibMap } from '@/components/mapping';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
+import type { BuiltToolbar } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
 import { Popup } from '@/ui/popup';
-import type { Toolbox, ToolChangeDetail } from '@/ui/toolbox';
+import type { ToolChangeDetail } from '@/ui/toolbox';
 import { DragButton } from '@/widgets/dragButton';
+import { HomeButton } from '@/widgets/homeButton';
 import type { LegendBadgeClickDetail } from '@/widgets/legend';
+import { LocationSearch } from '@/widgets/locationSearch';
 import type { TocBadgeClickDetail } from '@/widgets/toc';
 import { ZoomControl } from '@/widgets/zoomControl';
-
-/**
- * Connects the table of contents, the legend and the filter, which do not know
- * each other, nor the toolboxes they are in: it is this function, the composer,
- * that listens to them. The table of contents and the filter are two tools of
- * the same toolbox.
- *
- * - The funnel of a layer that is filtered (a badge of the toc and of the legend
- *   that can be pressed) opens the filter, with that layer picked, so that the
- *   user sees what it is filtered by and can change it or remove it.
- * - The button of the notice of the filter, which asks for a layer that is
- *   hidden to be turned on, opens the table of contents.
- */
-const connectLayerTools = (
-    toc: LayersToc,
-    legend: LayersLegend,
-    filter: LayersFilter,
-    toolbox: Toolbox
-): void => {
-    const onBadgeClick = (event: Event): void => {
-        const { id, badgeId } = (
-            event as CustomEvent<TocBadgeClickDetail | LegendBadgeClickDetail>
-        ).detail;
-        if (badgeId !== BADGES.filtered.id) return;
-
-        filter.showLayer(id);
-        toolbox.active = FILTER_TOOL;
-    };
-
-    const onTocRequest = (): void => {
-        toolbox.active = TOC_TOOL;
-    };
-
-    toc.addEventListener('badgeclick', onBadgeClick);
-    legend.addEventListener('badgeclick', onBadgeClick);
-    filter.addEventListener(TOC_REQUEST_EVENT, onTocRequest);
-};
 
 /**
  * Example application, laid out as the one it follows: a title bar over the map,
@@ -87,15 +55,21 @@ const connectLayerTools = (
  *
  * The template declares what is there from the start, as tags: the
  * `MapUIShell`, with the click popup and two notices in it (the accuracy of the
- * data, and the layers that did not load). The template says `mapHost()` is the
- * shell: the map uses that shell as it is, instead of creating one inside an
- * element. The toolbars and the zoom control, which need the map, are added in
- * `initialize()`.
+ * data, and the layers that did not load), and the tools of the toolbars (the
+ * home button, the search, the table of contents, the filter and the legend).
+ * The template says `mapHost()` is the shell: the map uses that shell as it is,
+ * instead of creating one inside an element. `initialize()` gives the map to
+ * the tools that act on it, hands them all to the `ToolbarBuilder`, which moves
+ * each one to its toolbar or its panel, and connects the ones that need each
+ * other, and the toolbox they are in. The zoom control is added there too.
  */
 class GISApplicationExample extends GISApplication<ExampleWidgets> {
     static readonly tagName: string = 'gis-application-example';
 
     #clickSubscription: Subscription | null = null;
+
+    /** The toolbars `initialize()` built, by corner. */
+    #toolbars: Record<string, BuiltToolbar> = {};
 
     /** The shell of the template is the map's host. */
     override mapHost(): HTMLElement {
@@ -117,6 +91,11 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         const { tagName: handle } = DragButton;
         const { tagName: notice } = DataAccuracyNotice;
         const { tagName: loadErrors } = LayerLoadErrors;
+        const { tagName: home } = HomeButton;
+        const { tagName: search } = LocationSearch;
+        const { tagName: toc } = LayersToc;
+        const { tagName: filter } = LayersFilter;
+        const { tagName: legend } = LayersLegend;
 
         return `
             <header class="example-header">
@@ -138,6 +117,16 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                     <${loadErrors}></${loadErrors}>
                 </div>
             </${shell}>
+
+            <!-- The tools of the toolbars. They are tags, like what else is
+                 there from the start: initialize() hands them to the
+                 ToolbarBuilder, which moves each one to its toolbar or its
+                 panel. The search is as wide as the panel (toolbars.css). -->
+            <${home} data-elem="home" data-app-widget></${home}>
+            <${search} class="location-search" data-elem="search" data-app-widget></${search}>
+            <${toc} data-elem="toc" data-app-widget></${toc}>
+            <${filter} data-elem="filter" data-app-widget></${filter}>
+            <${legend} data-elem="legend" data-app-widget></${legend}>
         `;
     }
 
@@ -153,41 +142,84 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
             'topLeft'
         );
 
-        const widgets = createToolbarWidgets(map);
-        const toolbars = new ToolbarBuilder(map.shell, widgets).buildMany(
+        // The tools that act on the map are given it; the rest follow the state.
+        const { home, search } = this.widgets;
+        home.configure({ map });
+        search.configure({ map });
+
+        this.#toolbars = new ToolbarBuilder(map.shell, this.widgets).buildMany(
             TOOLBARS
         );
-
-        // The search moves the map and clears its text itself. What is up to
-        // the application is the panel it is in: a place that is picked closes
-        // it, and opening it gives the field the focus.
-        const searchPanel = toolbars.topLeft.toolbox;
-        const onSearchPick = (): void => {
-            searchPanel.active = null;
-        };
-        const onToolChange = (event: Event): void => {
-            const { active } = (event as CustomEvent<ToolChangeDetail>).detail;
-            if (active === SEARCH_TOOL) widgets.search.focus();
-        };
-        widgets.search.addEventListener('valuechange', onSearchPick);
-        searchPanel.addEventListener('toolchange', onToolChange);
-
-        connectLayerTools(
-            widgets.toc,
-            widgets.legend,
-            widgets.filter,
-            toolbars.topRight.toolbox
-        );
+        this.#connectSearch();
+        this.#connectLayerTools();
 
         // The scale line is the one of the map engine, not a widget of ours.
         map.addScaleLine({ units: 'metric', minWidth: 100, maxWidth: 200 });
 
         // The panel opened last is in front, whichever corner it is in.
-        stackPanels(Object.values(toolbars).map(({ toolbox }) => toolbox));
+        stackPanels(
+            Object.values(this.#toolbars).map(({ toolbox }) => toolbox)
+        );
 
         this.#clickSubscription?.remove();
         this.#clickSubscription = map.on('singleclick', this.#onMapClick);
     }
+
+    /**
+     * Connects the search to the panel it is in: a place that is picked closes
+     * it (the search moves the map and clears its text itself), and opening it
+     * gives the field the focus.
+     */
+    #connectSearch(): void {
+        this.widgets.search.addEventListener('valuechange', this.#onSearchPick);
+        this.#toolbars.topLeft.toolbox.addEventListener(
+            'toolchange',
+            this.#onSearchToolChange
+        );
+    }
+
+    /**
+     * Connects the table of contents, the legend and the filter, which do not
+     * know each other, nor the toolbox they are in: it is the application, the
+     * composer, that listens to them. The table of contents and the filter are
+     * two tools of the same toolbox.
+     *
+     * - The funnel of a layer that is filtered (a badge of the toc and of the
+     *   legend that can be pressed) opens the filter, with that layer picked, so
+     *   that the user sees what it is filtered by and can change it or remove it.
+     * - The button of the notice of the filter, which asks for a layer that is
+     *   hidden to be turned on, opens the table of contents.
+     */
+    #connectLayerTools(): void {
+        const { toc, legend, filter } = this.widgets;
+
+        toc.addEventListener('badgeclick', this.#onBadgeClick);
+        legend.addEventListener('badgeclick', this.#onBadgeClick);
+        filter.addEventListener(TOC_REQUEST_EVENT, this.#onTocRequest);
+    }
+
+    #onSearchPick = (): void => {
+        this.#toolbars.topLeft.toolbox.active = null;
+    };
+
+    #onSearchToolChange = (event: Event): void => {
+        const { active } = (event as CustomEvent<ToolChangeDetail>).detail;
+        if (active === SEARCH_TOOL) this.widgets.search.focus();
+    };
+
+    #onBadgeClick = (event: Event): void => {
+        const { id, badgeId } = (
+            event as CustomEvent<TocBadgeClickDetail | LegendBadgeClickDetail>
+        ).detail;
+        if (badgeId !== BADGES.filtered.id) return;
+
+        this.widgets.filter.showLayer(id);
+        this.#toolbars.topRight.toolbox.active = FILTER_TOOL;
+    };
+
+    #onTocRequest = (): void => {
+        this.#toolbars.topRight.toolbox.active = TOC_TOOL;
+    };
 
     /** Shows the clicked coordinates in the popup. */
     #onMapClick = (payload: object): void => {
@@ -203,4 +235,4 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
 
 customElements.define(GISApplicationExample.tagName, GISApplicationExample);
 
-export { GISApplicationExample, connectLayerTools };
+export { GISApplicationExample };

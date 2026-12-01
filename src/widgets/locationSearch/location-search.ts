@@ -43,15 +43,18 @@ const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 class LocationSearch extends Typeahead<GeoName> {
     static readonly tagName: string = LocationSearchConstants.tagName;
 
-    /** The map it moves to the place that the user picked. */
-    map: LibMap | null = null;
-
+    #map: LibMap | null = null;
     #service: GeoNamesService = GEONAMES_EN;
 
     constructor() {
         super();
         this.source = createGeoNamesSource(this.#service);
         this.itemLabel = formatGeoName;
+    }
+
+    /** The map it moves to the place that the user picked. */
+    set map(map: LibMap | null) {
+        this.#map = map;
     }
 
     /** The service it asks. */
@@ -109,7 +112,7 @@ class LocationSearch extends Typeahead<GeoName> {
     }
 
     #onValueChange = (event: Event): void => {
-        if (!this.map) {
+        if (!this.#map) {
             if (import.meta.env.DEV) console.warn(WARNINGS.noMap);
             return;
         }
@@ -117,7 +120,7 @@ class LocationSearch extends Typeahead<GeoName> {
         const { value } = (
             event as CustomEvent<TypeaheadValueChangeDetail<GeoName>>
         ).detail;
-        this.map.zoomTo(value.longitude, value.latitude);
+        this.#map.zoomTo(value.longitude, value.latitude);
         this.query = '';
     };
 }

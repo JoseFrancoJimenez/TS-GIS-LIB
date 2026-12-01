@@ -148,10 +148,6 @@ describe('HomeButton', () => {
                 'Home'
             );
         });
-
-        it('has no map until the page gives it one', () => {
-            expect(create().map).toBeNull();
-        });
     });
 
     describe('sending the map home', () => {
