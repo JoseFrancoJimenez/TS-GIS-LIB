@@ -26,6 +26,16 @@ import type { ComponentProps, RootClasses } from './web-component.types';
  * the attribute in the markup). A component does not need a `[hidden]` rule of
  * its own, whatever `display` it sets on its host.
  *
+ * Disabling: every component has `disabled`, as a property and as an attribute.
+ * A disabled component is `inert` as a whole: the browser lets nothing inside it
+ * be clicked or focused, and the base stylesheet dims it. What is inside is not
+ * touched, so a switch that was disabled by itself is still disabled when the
+ * component is enabled again. `inert` follows the property at once, and the
+ * attribute (set in the markup or with `setAttribute`) in the next microtask.
+ * It also hides the component from assistive technology: a component that is
+ * one control (a button, a switch, a field) sets `inertWhenDisabled` to `false`
+ * and disables its own native control instead, which is announced as disabled.
+ *
  * Slots: elements of the template marked `data-slot` (default slot) or
  * `data-slot="name"` (named slot) receive the host's children. When rendering,
  * every child the host has goes to the slot named by its `slot` attribute, or
@@ -64,6 +74,12 @@ class WebComponent<
     /** Class, or classes, added to the host when it renders. Empty adds none. */
     static readonly rootClass: RootClasses = '';
 
+    /**
+     * Whether `disabled` makes the whole component `inert`. A component that is
+     * one control sets it to `false` and disables that control itself.
+     */
+    static readonly inertWhenDisabled: boolean = true;
+
     #elems: T | null = null;
     #slots = new Map<string, HTMLElement>();
     #rendered = false;
@@ -95,6 +111,16 @@ class WebComponent<
      */
     get abortSignal(): AbortSignal {
         return this.#abortController.signal;
+    }
+
+    /** Whether the component cannot be used: see the class comment. */
+    get disabled(): boolean {
+        return this.hasAttribute('disabled');
+    }
+
+    set disabled(value: boolean) {
+        this.toggleAttribute('disabled', value);
+        this.#syncInert();
     }
 
     /**
@@ -189,6 +215,7 @@ class WebComponent<
         const hostChildren = Array.from(this.childNodes);
         this.replaceChildren(clone);
         this.#addRootClasses();
+        this.#followDisabled();
         hostChildren.forEach((node) => this.#place(node, this.#slotOf(node)));
         this.#rendered = true;
         this.afterRender();
@@ -230,6 +257,32 @@ class WebComponent<
         const rootClasses =
             typeof rootClass === 'string' ? [rootClass] : rootClass;
         this.classList.add(BASE_CLASS, ...rootClasses.filter(Boolean));
+    }
+
+    /** Whether `disabled` makes this component inert: see `inertWhenDisabled`. */
+    #isInertWhenDisabled(): boolean {
+        return (this.constructor as typeof WebComponent).inertWhenDisabled;
+    }
+
+    /** `inert` is there when `disabled` is. */
+    #syncInert = (): void => {
+        if (this.#isInertWhenDisabled()) {
+            this.toggleAttribute('inert', this.disabled);
+        }
+    };
+
+    /**
+     * Takes the `disabled` that is already there, and watches the attribute
+     * from now on: the property is not the only way to change it.
+     */
+    #followDisabled(): void {
+        if (!this.#isInertWhenDisabled()) return;
+
+        this.#syncInert();
+        new MutationObserver(this.#syncInert).observe(this, {
+            attributes: true,
+            attributeFilter: ['disabled'],
+        });
     }
 
     /**

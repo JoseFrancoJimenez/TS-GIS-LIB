@@ -50,6 +50,9 @@ abstract class Combobox<
     T = unknown,
     E extends ComboboxElements = ComboboxElements,
 > extends WebComponent<E> {
+    /** The field is the control: it is disabled, and the component is not inert. */
+    static readonly inertWhenDisabled: boolean = false;
+
     /** The list under the field. */
     protected readonly dropdown = new Dropdown<T>();
 
@@ -132,15 +135,6 @@ abstract class Combobox<
 
     set label(value: string) {
         this.setAttribute('label', value);
-    }
-
-    /** Whether the field cannot be used. */
-    get disabled(): boolean {
-        return this.hasAttribute('disabled');
-    }
-
-    set disabled(value: boolean) {
-        this.toggleAttribute('disabled', value);
     }
 
     /** Focuses the field. */

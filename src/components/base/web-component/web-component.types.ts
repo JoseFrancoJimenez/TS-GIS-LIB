@@ -26,7 +26,8 @@ type Writable<T> = Pick<
 
 /**
  * What `configure()` takes: the properties of the component that can be set,
- * all optional, and the `title`, `hidden`, `id` and `className` of any element.
+ * all optional, and the `disabled` of any component and the `title`, `hidden`,
+ * `id` and `className` of any element.
  * What `WebComponent` itself has (`render()`, `elems`...) is left out first:
  * `configure` is one of those, and looking at it would make the type refer to
  * itself. It is not told apart from a method, so a method of the component
@@ -35,6 +36,7 @@ type Writable<T> = Pick<
 type ComponentProps<T extends WebComponent> = Partial<
     Writable<Omit<T, keyof WebComponent>>
 > &
-    Partial<Pick<HTMLElement, 'title' | 'hidden' | 'id' | 'className'>>;
+    Partial<Pick<HTMLElement, 'title' | 'hidden' | 'id' | 'className'>> &
+    Partial<Pick<WebComponent, 'disabled'>>;
 
 export type { RootClasses, ElemsRecord, IfEquals, Writable, ComponentProps };

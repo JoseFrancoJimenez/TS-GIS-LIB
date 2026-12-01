@@ -23,6 +23,7 @@ const css = SwitchConstants.CSS_CLASSES;
 class Switch extends WebComponent<SwitchElements> {
     static readonly tagName: string = SwitchConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
+    static readonly inertWhenDisabled: boolean = false;
 
     static get observedAttributes(): string[] {
         return [...SwitchConstants.OBSERVED_ATTRIBUTES];
@@ -58,15 +59,6 @@ class Switch extends WebComponent<SwitchElements> {
 
     set checked(value: boolean) {
         this.toggleAttribute('checked', value);
-    }
-
-    /** Whether the switch cannot be used. */
-    get disabled(): boolean {
-        return this.hasAttribute('disabled');
-    }
-
-    set disabled(value: boolean) {
-        this.toggleAttribute('disabled', value);
     }
 
     /**

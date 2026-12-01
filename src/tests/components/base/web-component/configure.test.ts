@@ -39,6 +39,14 @@ describe('WebComponent.configure', () => {
         expect(button.hidden).toBe(true);
     });
 
+    it('sets `disabled`, which every component has', () => {
+        const typeahead = new Typeahead().configure({ disabled: true });
+        const dropdown = new Dropdown().configure({ disabled: true });
+
+        expect(typeahead.disabled).toBe(true);
+        expect(dropdown.disabled).toBe(true);
+    });
+
     it('makes the same assignments as the properties: the setters run', () => {
         const toggle = new Switch().configure({ checked: true, text: 'Layer' });
         document.body.append(toggle);
