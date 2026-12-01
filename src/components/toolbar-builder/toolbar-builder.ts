@@ -7,36 +7,8 @@ import type {
     ToolbarWidgets,
 } from './toolbar-builder.types';
 import { ToggleButton } from '@/ui/buttons';
-import type { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolChangeDetail } from '@/ui/toolbox';
-
-/**
- * The toolbox, with the orientation, the name, the classes and the side of the
- * panel the config gives.
- */
-const createToolbox = <W extends ToolbarWidgets>(
-    config: ToolbarConfig<W>
-): Toolbox => {
-    const toolbox = new Toolbox();
-    toolbox.classList.add(...(config.classNames ?? []));
-    toolbox.orientation =
-        config.orientation ?? BuilderConstants.DEFAULT_ORIENTATION;
-    if (config.label) toolbox.label = config.label;
-    toolbox.placement = placementOf(config);
-    toolbox.alignment = alignmentOf(config);
-    return toolbox;
-};
-
-/** The button of a panel item: a toggle, pressed while its panel is open. */
-const createPanelButton = <W extends ToolbarWidgets>(
-    item: PanelItemConfig<W>
-): ToggleButton => {
-    return new ToggleButton().configure({
-        title: item.title,
-        icon: item.icon,
-    });
-};
 
 /**
  * Presses the button of the open tool and releases the others. The toolbox
@@ -62,13 +34,15 @@ const pressActiveButton = (
  * button opens its tool in the one panel of the toolbar) and the widgets inside
  * do not know about any of it.
  *
- * The side the panel opens on, and the edge of the toolbar it lines up with,
- * follow `position` and `orientation` so it opens over the map.
+ * It does not put the toolbox on the map: the page does, with the toolbox that
+ * `build()` returns. The `corner` of the config is where the page will put it:
+ * the side the panel opens on, and the edge of the toolbar it lines up with,
+ * follow it and `orientation` so the panel opens over the map.
  *
  * ```typescript
- * const builder = new ToolbarBuilder(map.shell, { layers, legend, home });
- * builder.build({
- *     position: 'topRight',
+ * const builder = new ToolbarBuilder({ layers, legend, home });
+ * const { toolbox } = builder.build({
+ *     corner: 'topRight',
  *     label: 'Map tools',
  *     openPanel: 'legend',
  *     items: [
@@ -77,31 +51,33 @@ const pressActiveButton = (
  *         { id: 'legend', type: 'panel', widget: 'legend', title: 'Legend', icon: 'fa-solid fa-list' },
  *     ],
  * });
+ * shell.addContent(toolbox, 'topRight');
  * ```
  *
  * The size a panel needs is the stylesheet's business, not the config's: give
  * the toolbar `classNames` and pick the tool with the toolbox's `active`
  * attribute (see `Toolbox`).
+ *
+ * To change what it makes, extend it and override `createToolbox()` (the
+ * toolbox of a toolbar) or `createPanelButton()` (the button of a panel item).
  */
 class ToolbarBuilder<W extends ToolbarWidgets> {
-    readonly #shell: MapUIShell;
     readonly #widgets: W;
 
     /**
-     * @param shell - The shell the toolbars with a `position` are added to
      * @param widgets - The elements the toolbars hold, by name
      */
-    constructor(shell: MapUIShell, widgets: W) {
-        this.#shell = shell;
+    constructor(widgets: W) {
         this.#widgets = widgets;
     }
 
     /**
      * Builds a toolbar from its description. An item whose widget does not
-     * exist is left out, with a warning.
+     * exist is left out, with a warning. The toolbox is not in the page: add
+     * it where the toolbar goes.
      */
     build(config: ToolbarConfig<W>): BuiltToolbar {
-        const toolbox = createToolbox(config);
+        const toolbox = this.createToolbox(config);
         const panelButtons = this.#addItems(config, toolbox);
         // Before `active` is set: the toolbox announces it when it renders.
         pressActiveButton(toolbox, panelButtons);
@@ -115,7 +91,6 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
                 );
             }
         }
-        if (config.position) this.#shell.addContent(toolbox, config.position);
 
         return { toolbox };
     }
@@ -130,6 +105,33 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
                 this.build(config),
             ])
         );
+    }
+
+    /**
+     * The toolbox of a toolbar, with the orientation, the name, the classes and
+     * the side of the panel the config gives. A subclass can override it to
+     * make another one.
+     */
+    protected createToolbox(config: ToolbarConfig<W>): Toolbox {
+        const toolbox = new Toolbox();
+        toolbox.classList.add(...(config.classNames ?? []));
+        toolbox.orientation =
+            config.orientation ?? BuilderConstants.DEFAULT_ORIENTATION;
+        if (config.label) toolbox.label = config.label;
+        toolbox.placement = placementOf(config);
+        toolbox.alignment = alignmentOf(config);
+        return toolbox;
+    }
+
+    /**
+     * The button of a panel item: a toggle, pressed while its panel is open. A
+     * subclass can override it to make another one.
+     */
+    protected createPanelButton(item: PanelItemConfig<W>): ToggleButton {
+        return new ToggleButton().configure({
+            title: item.title,
+            icon: item.icon,
+        });
     }
 
     /**
@@ -157,7 +159,7 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
                 continue;
             }
 
-            const button = createPanelButton(item);
+            const button = this.createPanelButton(item);
             toolbox.addTool({
                 id: item.id,
                 title: item.title,

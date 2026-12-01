@@ -3,11 +3,11 @@ import type { ToolbarConfig, ToolbarWidgets } from './toolbar-builder.types';
 import type { MapPosition } from '@/ui/mapShell';
 import type { ToolboxAlignment, ToolboxPlacement } from '@/ui/toolbox';
 
-const isOnRight = (position: MapPosition | undefined): boolean =>
-    position?.endsWith('Right') ?? false;
+const isOnRight = (corner: MapPosition | undefined): boolean =>
+    corner?.endsWith('Right') ?? false;
 
-const isAtBottom = (position: MapPosition | undefined): boolean =>
-    position?.startsWith('bottom') ?? false;
+const isAtBottom = (corner: MapPosition | undefined): boolean =>
+    corner?.startsWith('bottom') ?? false;
 
 /**
  * The side the panel opens on: the one in the config, or the one away from
@@ -18,10 +18,9 @@ const placementOf = <W extends ToolbarWidgets>(
 ): ToolboxPlacement => {
     if (config.panelPlacement) return config.panelPlacement;
 
-    const { position, orientation = DEFAULT_ORIENTATION } = config;
-    if (orientation === 'vertical')
-        return isOnRight(position) ? 'left' : 'right';
-    return isAtBottom(position) ? 'above' : 'below';
+    const { corner, orientation = DEFAULT_ORIENTATION } = config;
+    if (orientation === 'vertical') return isOnRight(corner) ? 'left' : 'right';
+    return isAtBottom(corner) ? 'above' : 'below';
 };
 
 /**
@@ -34,9 +33,7 @@ const alignmentOf = <W extends ToolbarWidgets>(
     config: ToolbarConfig<W>
 ): ToolboxAlignment => {
     const beside = ['left', 'right'].includes(placementOf(config));
-    const atEnd = beside
-        ? isAtBottom(config.position)
-        : isOnRight(config.position);
+    const atEnd = beside ? isAtBottom(config.corner) : isOnRight(config.corner);
     return atEnd ? 'end' : 'start';
 };
 

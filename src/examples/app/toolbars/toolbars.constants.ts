@@ -24,7 +24,7 @@ const FILTER_TOOL = 'filter';
 const TOOLBARS = {
     // The zoom control is above this toolbar, in the same corner.
     topLeft: {
-        position: 'topLeft',
+        corner: 'topLeft',
         label: 'Map tools',
         classNames: ['top-left-toolbox'],
         items: [
@@ -39,7 +39,7 @@ const TOOLBARS = {
         ],
     },
     topRight: {
-        position: 'topRight',
+        corner: 'topRight',
         label: 'Layer tools',
         classNames: ['top-right-toolbox'],
         items: [
@@ -60,7 +60,7 @@ const TOOLBARS = {
         ],
     },
     bottomRight: {
-        position: 'bottomRight',
+        corner: 'bottomRight',
         label: 'Information',
         classNames: ['bottom-right-toolbox'],
         openPanel: 'legend',

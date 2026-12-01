@@ -5,5 +5,6 @@ export type {
     ToolboxAlignment,
     ToolboxTool,
     ToolChangeDetail,
+    ToolClickDetail,
     ToolboxElements,
 } from './toolbox.types';

@@ -4,6 +4,7 @@ import {
     TOOLBOX_ALIGNMENTS,
     TOOLBOX_PLACEMENTS,
     type ToolChangeDetail,
+    type ToolClickDetail,
     type ToolboxAlignment,
     type ToolboxElements,
     type ToolboxPlacement,
@@ -31,7 +32,8 @@ const css = ToolboxConstants.CSS_CLASSES;
  *
  * The caller builds the buttons and the contents; the toolbox only connects
  * them. A tool with `content` opens the panel; one without it is an action,
- * and whoever builds it listens to its button. It works with any button: it
+ * and whoever builds it listens to its button, or to the `toolclick` of the
+ * toolbox. It works with any button: it
  * listens to its `click`, which every button has, and it sets nothing on it.
  * Showing that a tool is open (a pressed or expanded state) is up to whoever
  * made the button, who can follow `active` or `toolchange`; the toolbox works
@@ -90,6 +92,9 @@ const css = ToolboxConstants.CSS_CLASSES;
  * - Every change of tool dispatches a bubbling `toolchange` event with
  *   `{ active }` as detail. The `openchange` of the panel stays inside the
  *   toolbox.
+ * - A click on the button of any tool, an action too, dispatches a bubbling
+ *   `toolclick` event with `{ id }`, the `id` of the tool, once the tool has
+ *   opened or closed: `toolchange` comes first, and `active` is the new one.
  * - Closing the panel from inside returns the focus to the tool's button.
  *
  * CSS variables on the host: `--toolbox-panel-width` and `--toolbox-gap`; the
@@ -266,14 +271,23 @@ class Toolbox extends WebComponent<ToolboxElements> {
 
     /**
      * A button of the toolbar was clicked: if it is the button of a tool with
-     * content, the tool opens, or closes if it was open. The click goes on, for
-     * whoever listens to the button.
+     * content, the tool opens, or closes if it was open. Then the click is
+     * announced, for an action too. The click goes on, for whoever listens to
+     * the button.
      */
     #onToolbarClick = (event: Event): void => {
         const id = this.#idOf(event.target as Node);
         if (id === null) return;
 
-        this.active = this.active === id ? null : id;
+        if (this.#tools.get(id)?.wrapper) {
+            this.active = this.active === id ? null : id;
+        }
+        this.dispatchEvent(
+            new CustomEvent<ToolClickDetail>(
+                ToolboxConstants.TOOL_CLICK_EVENT,
+                { detail: { id }, bubbles: true }
+            )
+        );
     };
 
     /** The user closed the panel (its button, Escape): no tool is active. */
@@ -332,12 +346,12 @@ class Toolbox extends WebComponent<ToolboxElements> {
     }
 
     /**
-     * The `id` of the tool with content whose button is, or holds, `node` (a
-     * click comes from the control inside a button), if any.
+     * The `id` of the tool whose button is, or holds, `node` (a click comes
+     * from the control inside a button), if any.
      */
     #idOf(node: Node): string | null {
         for (const [id, entry] of this.#tools) {
-            if (entry.wrapper && entry.button.contains(node)) return id;
+            if (entry.button.contains(node)) return id;
         }
         return null;
     }

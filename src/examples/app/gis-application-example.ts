@@ -147,9 +147,13 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         home.configure({ map });
         search.configure({ map });
 
-        this.#toolbars = new ToolbarBuilder(map.shell, this.widgets).buildMany(
-            TOOLBARS
-        );
+        // The builder makes the toolboxes and the application puts each one in
+        // its corner, after the zoom control.
+        this.#toolbars = new ToolbarBuilder(this.widgets).buildMany(TOOLBARS);
+        const { topLeft, topRight, bottomRight } = this.#toolbars;
+        map.shell.addContent(topLeft.toolbox, 'topLeft');
+        map.shell.addContent(topRight.toolbox, 'topRight');
+        map.shell.addContent(bottomRight.toolbox, 'bottomRight');
         this.#connectSearch();
         this.#connectLayerTools();
 

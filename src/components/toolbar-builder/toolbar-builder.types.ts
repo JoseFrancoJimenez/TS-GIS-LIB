@@ -31,8 +31,11 @@ type ToolbarItemConfig<W extends ToolbarWidgets> =
     WidgetItemConfig<W> | PanelItemConfig<W>;
 
 interface ToolbarConfig<W extends ToolbarWidgets> {
-    /** Corner of the map shell to add the toolbar to. Without it, add `toolbox` yourself. */
-    position?: MapPosition;
+    /**
+     * The corner of the map shell the page will put the toolbar in: the panel
+     * opens away from it. The builder does not add the toolbar to the map.
+     */
+    corner?: MapPosition;
     /** `vertical` by default. */
     orientation?: ToolbarOrientation;
     /** Accessible name of the toolbar. */
@@ -42,7 +45,7 @@ interface ToolbarConfig<W extends ToolbarWidgets> {
      * toolbar by, such as to give a panel its size (see `Toolbox`).
      */
     classNames?: string[];
-    /** Side the panel opens on. By default it follows `position`. */
+    /** Side the panel opens on. By default it follows `corner`. */
     panelPlacement?: ToolboxPlacement;
     /** `id` of the panel item that starts open. */
     openPanel?: string;

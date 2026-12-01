@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
-import type { ToolbarConfig } from '@/components/toolbar-builder';
-import { Button } from '@/ui/buttons';
-import { MapUIShell } from '@/ui/mapShell';
+import type {
+    PanelItemConfig,
+    ToolbarConfig,
+} from '@/components/toolbar-builder';
+import { Button, ToggleButton } from '@/ui/buttons';
+import type { Toolbox } from '@/ui/toolbox';
 
 const button = (title: string): Button => {
     const element = new Button();
@@ -19,18 +22,25 @@ const createWidgets = () => ({
 
 type Widgets = ReturnType<typeof createWidgets>;
 
+/** Puts a toolbox in the page, as the application does: it renders there. */
+const place = (toolbox: Toolbox): Toolbox => document.body.appendChild(toolbox);
+
 const setup = () => {
-    const shell = document.body.appendChild(new MapUIShell());
     const widgets = createWidgets();
-    const builder = new ToolbarBuilder(shell, widgets);
-    return { shell, widgets, builder };
+    const builder = new ToolbarBuilder(widgets);
+    /** Builds a toolbar and puts it in the page. */
+    const build = (toolbarConfig: ToolbarConfig<Widgets> = config()) => {
+        const built = builder.build(toolbarConfig);
+        place(built.toolbox);
+        return built;
+    };
+    return { widgets, builder, build };
 };
 
 const config = (
     overrides: Partial<ToolbarConfig<Widgets>> = {}
 ): ToolbarConfig<Widgets> => ({
-    // On the shell by default: the toolbox renders once it is in the document.
-    position: 'topLeft',
+    corner: 'topLeft',
     items: [
         { id: 'home', type: 'widget', widget: 'home' },
         {
@@ -59,9 +69,9 @@ afterEach(() => {
 describe('ToolbarBuilder', () => {
     describe('build', () => {
         it('puts a widget item in the toolbar as it is', () => {
-            const { builder, widgets } = setup();
+            const { build, widgets } = setup();
 
-            const { toolbox } = builder.build(config());
+            const { toolbox } = build();
 
             expect(
                 toolbox.elems.toolbar.elems.items.contains(widgets.home)
@@ -69,9 +79,9 @@ describe('ToolbarBuilder', () => {
         });
 
         it('gives a panel item a toggle button and the widget as the content of the panel', () => {
-            const { builder, widgets } = setup();
+            const { build, widgets } = setup();
 
-            const { toolbox } = builder.build(config());
+            const { toolbox } = build();
             const { toolbar, panel } = toolbox.elems;
 
             expect(panel.elems.content.contains(widgets.layers)).toBe(true);
@@ -88,8 +98,8 @@ describe('ToolbarBuilder', () => {
         });
 
         it('opens the panel with its button, titled as the item, and closes it with the same button', () => {
-            const { builder } = setup();
-            const { toolbox } = builder.build(config());
+            const { build } = setup();
+            const { toolbox } = build();
             const [layersButton] = Array.from(
                 toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
                     'toggle-button-component'
@@ -107,10 +117,10 @@ describe('ToolbarBuilder', () => {
         });
 
         it('leaves a widget item to whoever made it: it opens no panel', () => {
-            const { builder, widgets } = setup();
+            const { build, widgets } = setup();
             const onClick = vi.fn();
             widgets.home.addEventListener('click', onClick);
-            const { toolbox } = builder.build(config());
+            const { toolbox } = build();
 
             widgets.home.click();
 
@@ -120,9 +130,9 @@ describe('ToolbarBuilder', () => {
         });
 
         it('sets the orientation and the label of the toolbar', () => {
-            const { builder } = setup();
+            const { build } = setup();
 
-            const { toolbox } = builder.build(
+            const { toolbox } = build(
                 config({ orientation: 'horizontal', label: 'Map tools' })
             );
             const { toolbar } = toolbox.elems;
@@ -135,9 +145,9 @@ describe('ToolbarBuilder', () => {
         });
 
         it('adds the classes to the toolbox', () => {
-            const { builder } = setup();
+            const { build } = setup();
 
-            const { toolbox } = builder.build(
+            const { toolbox } = build(
                 config({ classNames: ['tools', 'right-tools'] })
             );
 
@@ -147,11 +157,11 @@ describe('ToolbarBuilder', () => {
         });
 
         it('leaves out an item whose widget does not exist, with a warning', () => {
-            const { builder, shell } = setup();
+            const { build } = setup();
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-            const { toolbox } = builder.build({
-                position: 'topLeft',
+            const { toolbox } = build({
+                corner: 'topLeft',
                 items: [
                     {
                         id: 'missing',
@@ -164,7 +174,6 @@ describe('ToolbarBuilder', () => {
                 ],
             });
 
-            expect(shell.contains(toolbox)).toBe(true);
             expect(
                 toolbox.elems.toolbar.querySelectorAll(
                     'toggle-button-component'
@@ -174,26 +183,17 @@ describe('ToolbarBuilder', () => {
                 expect.stringContaining("'nothing'")
             );
         });
-    });
 
-    describe('position', () => {
-        it('adds the toolbox to the corner of the shell', () => {
-            const { builder, shell } = setup();
+        it('does not put the toolbox in the page or in the map: that is up to the page', () => {
+            const { builder } = setup();
 
-            const { toolbox } = builder.build(config({ position: 'topRight' }));
+            const { toolbox } = builder.build(config({ corner: 'topRight' }));
 
-            expect(shell.elems.topRight.contains(toolbox)).toBe(true);
-        });
-
-        it('does not add it anywhere without a position', () => {
-            const { builder, shell } = setup();
-
-            const { toolbox } = builder.build(config({ position: undefined }));
-
-            expect(shell.contains(toolbox)).toBe(false);
             expect(toolbox.isConnected).toBe(false);
         });
+    });
 
+    describe('corner', () => {
         it.each([
             ['topLeft', 'vertical', 'right', 'start'],
             ['bottomLeft', 'vertical', 'right', 'end'],
@@ -203,11 +203,11 @@ describe('ToolbarBuilder', () => {
             ['bottomLeft', 'horizontal', 'above', 'start'],
         ] as const)(
             'opens the panel away from the side of %s (%s): %s, lined up at the %s',
-            (position, orientation, placement, alignment) => {
+            (corner, orientation, placement, alignment) => {
                 const { builder } = setup();
 
                 const { toolbox } = builder.build(
-                    config({ position, orientation })
+                    config({ corner, orientation })
                 );
 
                 expect(toolbox.placement).toBe(placement);
@@ -219,7 +219,7 @@ describe('ToolbarBuilder', () => {
             const { builder } = setup();
 
             const { toolbox } = builder.build(
-                config({ position: 'topRight', panelPlacement: 'below' })
+                config({ corner: 'topRight', panelPlacement: 'below' })
             );
 
             expect(toolbox.placement).toBe('below');
@@ -229,9 +229,9 @@ describe('ToolbarBuilder', () => {
 
     describe('panels', () => {
         it('opens the panel named by openPanel', () => {
-            const { builder, widgets } = setup();
+            const { build, widgets } = setup();
 
-            const { toolbox } = builder.build(config({ openPanel: 'legend' }));
+            const { toolbox } = build(config({ openPanel: 'legend' }));
 
             expect(toolbox.active).toBe('legend');
             expect(toolbox.elems.panel.open).toBe(true);
@@ -243,10 +243,10 @@ describe('ToolbarBuilder', () => {
         });
 
         it('warns about an openPanel that is not a panel item', () => {
-            const { builder } = setup();
+            const { build } = setup();
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-            const { toolbox } = builder.build(config({ openPanel: 'home' }));
+            const { toolbox } = build(config({ openPanel: 'home' }));
 
             expect(warn).toHaveBeenCalledWith(
                 expect.stringContaining("'home'")
@@ -255,8 +255,8 @@ describe('ToolbarBuilder', () => {
         });
 
         it('presses the button of the open tool and releases the others', () => {
-            const { builder } = setup();
-            const { toolbox } = builder.build(config({ openPanel: 'layers' }));
+            const { build } = setup();
+            const { toolbox } = build(config({ openPanel: 'layers' }));
             const [layers, legend] = Array.from(
                 toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
                     'toggle-button-component'
@@ -281,8 +281,8 @@ describe('ToolbarBuilder', () => {
         });
 
         it('shows one panel at a time in a toolbar', () => {
-            const { builder } = setup();
-            const { toolbox } = builder.build(config({ openPanel: 'layers' }));
+            const { build } = setup();
+            const { toolbox } = build(config({ openPanel: 'layers' }));
             const [, legendButton] = Array.from(
                 toolbox.elems.toolbar.querySelectorAll<HTMLElement>(
                     'toggle-button-component'
@@ -300,11 +300,10 @@ describe('ToolbarBuilder', () => {
                 ...createWidgets(),
                 search: document.createElement('div'),
             };
-            const shell = document.body.appendChild(new MapUIShell());
-            const builder = new ToolbarBuilder(shell, widgets);
+            const builder = new ToolbarBuilder(widgets);
 
             const left = builder.build({
-                position: 'topLeft',
+                corner: 'topLeft',
                 openPanel: 'layers',
                 items: [
                     {
@@ -317,7 +316,7 @@ describe('ToolbarBuilder', () => {
                 ],
             });
             const right = builder.build({
-                position: 'topRight',
+                corner: 'topRight',
                 openPanel: 'search',
                 items: [
                     {
@@ -329,6 +328,8 @@ describe('ToolbarBuilder', () => {
                     },
                 ],
             });
+            place(left.toolbox);
+            place(right.toolbox);
 
             expect(left.toolbox.elems.panel.open).toBe(true);
             expect(right.toolbox.elems.panel.open).toBe(true);
@@ -341,25 +342,65 @@ describe('ToolbarBuilder', () => {
                 ...createWidgets(),
                 zoom: button('Zoom'),
             };
-            const shell = document.body.appendChild(new MapUIShell());
-            const builder = new ToolbarBuilder(shell, widgets);
+            const builder = new ToolbarBuilder(widgets);
 
             const built = builder.buildMany({
                 tools: {
-                    position: 'topRight',
+                    corner: 'topRight',
                     items: [{ id: 'zoom', type: 'widget', widget: 'zoom' }],
                 },
                 panels: {
-                    position: 'topRight',
+                    corner: 'topRight',
                     items: [{ id: 'home', type: 'widget', widget: 'home' }],
                 },
             });
 
             expect(Object.keys(built)).toEqual(['tools', 'panels']);
-            expect([...shell.elems.topRight.children]).toEqual([
-                built.tools.toolbox,
-                built.panels.toolbox,
-            ]);
+            expect(built.tools.toolbox).not.toBe(built.panels.toolbox);
+            expect(built.tools.toolbox.isConnected).toBe(false);
+        });
+    });
+
+    describe('extending it', () => {
+        it('lets a subclass make the toolbox of a toolbar', () => {
+            class Marked extends ToolbarBuilder<Widgets> {
+                protected override createToolbox(
+                    toolbarConfig: ToolbarConfig<Widgets>
+                ): Toolbox {
+                    const toolbox = super.createToolbox(toolbarConfig);
+                    toolbox.dataset.made = 'by-subclass';
+                    return toolbox;
+                }
+            }
+
+            const { toolbox } = new Marked(createWidgets()).build(config());
+
+            expect(toolbox.dataset.made).toBe('by-subclass');
+            // Everything else is the builder's own.
+            expect(toolbox.placement).toBe('right');
+        });
+
+        it('lets a subclass make the button of a panel item, which is still pressed with its panel', () => {
+            class Tagged extends ToolbarBuilder<Widgets> {
+                protected override createPanelButton(
+                    item: PanelItemConfig<Widgets>
+                ): ToggleButton {
+                    const made = super.createPanelButton(item);
+                    made.dataset.tool = item.id;
+                    return made;
+                }
+            }
+
+            const { toolbox } = new Tagged(createWidgets()).build(
+                config({ openPanel: 'layers' })
+            );
+            place(toolbox);
+            const layers = toolbox.elems.toolbar.querySelector<HTMLElement>(
+                '[data-tool="layers"]'
+            );
+
+            expect(layers).not.toBeNull();
+            expect(layers?.hasAttribute('pressed')).toBe(true);
         });
     });
 });

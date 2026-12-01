@@ -39,13 +39,16 @@ interface ToolboxTool {
     /**
      * What the panel shows. It stays in the page while the tool is closed.
      * Without it the tool is an action: its button opens nothing and whoever
-     * builds it listens to it.
+     * builds it listens to it, or to the `toolclick` of the toolbox.
      */
     content?: HTMLElement;
 }
 
 /** Payload of the `toolchange` event. */
 type ToolChangeDetail = { active: string | null };
+
+/** Payload of the `toolclick` event: the `id` of the tool whose button was clicked. */
+type ToolClickDetail = { id: string };
 
 /**
  * DOM elements managed by the Toolbox component.
@@ -73,6 +76,7 @@ export type {
     ToolboxAlignment,
     ToolboxTool,
     ToolChangeDetail,
+    ToolClickDetail,
     ToolboxElements,
     ToolEntry,
 };

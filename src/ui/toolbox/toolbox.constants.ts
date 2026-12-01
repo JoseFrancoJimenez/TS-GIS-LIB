@@ -14,4 +14,13 @@ const OBSERVED_ATTRIBUTES = ['active', 'orientation', 'label'] as const;
 /** Name of the event dispatched when the active tool changes. */
 const TOOL_CHANGE_EVENT = 'toolchange';
 
-export { tagName, CSS_CLASSES, OBSERVED_ATTRIBUTES, TOOL_CHANGE_EVENT };
+/** Name of the event dispatched when the button of a tool is clicked. */
+const TOOL_CLICK_EVENT = 'toolclick';
+
+export {
+    tagName,
+    CSS_CLASSES,
+    OBSERVED_ATTRIBUTES,
+    TOOL_CHANGE_EVENT,
+    TOOL_CLICK_EVENT,
+};

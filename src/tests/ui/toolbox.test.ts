@@ -381,6 +381,86 @@ describe('Toolbox', () => {
         });
     });
 
+    describe('toolclick', () => {
+        it('is dispatched for the click on a tool with content, from the toolbox', () => {
+            const toolbox = create();
+            const onClick = vi.fn();
+            document.body.addEventListener('toolclick', onClick);
+
+            buttonOf(toolbox, 'a').click();
+            buttonOf(toolbox, 'b').click();
+
+            expect(onClick).toHaveBeenCalledTimes(2);
+            expect(onClick.mock.calls.map(([e]) => e.detail)).toEqual([
+                { id: 'a' },
+                { id: 'b' },
+            ]);
+            expect(onClick.mock.calls[0][0].target).toBe(toolbox);
+        });
+
+        it('comes after the tool has opened or closed: toolchange first, and active is the new one', () => {
+            const toolbox = create();
+            const seen: string[] = [];
+            toolbox.addEventListener('toolchange', () => seen.push('change'));
+            toolbox.addEventListener('toolclick', () =>
+                seen.push(`click:${toolbox.active}`)
+            );
+
+            buttonOf(toolbox, 'a').click();
+            buttonOf(toolbox, 'a').click();
+
+            expect(seen).toEqual(['change', 'click:a', 'change', 'click:null']);
+        });
+
+        it('is dispatched for an action too, which opens nothing', () => {
+            const toolbox = create(['a']);
+            toolbox.addTool({
+                id: 'home',
+                button: buttonFor(Button, 'home'),
+            });
+            const onClick = vi.fn();
+            toolbox.addEventListener('toolclick', onClick);
+
+            buttonOf(toolbox, 'home').click();
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(onClick.mock.calls[0][0].detail).toEqual({ id: 'home' });
+            expect(toolbox.active).toBeNull();
+        });
+
+        it('is dispatched once for a click on the control inside the button', () => {
+            const toolbox = create(['a']);
+            const onClick = vi.fn();
+            toolbox.addEventListener('toolclick', onClick);
+
+            buttonOf(toolbox, 'a').querySelector('button')?.click();
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(toolbox.active).toBe('a');
+        });
+
+        it('is not dispatched for a click that is not on the button of a tool', () => {
+            const toolbox = create(['a']);
+            const onClick = vi.fn();
+            toolbox.addEventListener('toolclick', onClick);
+
+            toolbox.elems.toolbar.click();
+            toolbox.elems.panel.click();
+
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('leaves the click itself to whoever listens to the button', () => {
+            const toolbox = create(['a']);
+            const onButtonClick = vi.fn();
+            buttonOf(toolbox, 'a').addEventListener('click', onButtonClick);
+
+            buttonOf(toolbox, 'a').click();
+
+            expect(onButtonClick).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('style of the panel', () => {
         it('is left to CSS: the active attribute is the selector of each tool', () => {
             const toolbox = create();
