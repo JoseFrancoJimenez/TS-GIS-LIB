@@ -6,14 +6,20 @@ import type {
     DrawToolsOptions,
     GeometryTypeName,
 } from './draw-tools.types';
-import type { GisTools } from '../gisTools/gis-tools.types';
+import type {
+    BufferUnit,
+    GisTools,
+    PointFeature,
+    PolygonFeature,
+} from '../gisTools/gis-tools.types';
 import { Evented } from '@/components';
 
 /**
  * Draw-only tool that owns its own layer.
  *
  * Feature attributes:
- * - `type` — `'single'` for a finished figure, `'merged'` for the result of `merge()`.
+ * - `type` — `'single'` for a finished figure, `'merged'` for the result of
+ *   `merge()`, `'buffer'` for the polygon that `buffer()` draws around a point.
  *
  * Events:
  * - `changed` — the layer's features or the sketch state changed.
@@ -38,7 +44,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
 
     /**
      * @param map The map of OpenLayers the tools draw on.
-     * @param gisTools What `merge()` unions and intersects the figures with.
+     * @param gisTools What `merge()` and `buffer()` do the geometry with.
      * @param options The style and the `zIndex` of the layer, and the select style.
      */
     constructor(
@@ -208,6 +214,53 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return merged;
     }
 
+    /**
+     * Draw a polygon around each point, `distance` away from it, on this
+     * instance's layer (`type` is `'buffer'`), and return the polygons. The points
+     * that are selected are the ones that get one; if nothing is selected, every
+     * point on the layer does. What is not a point never does.
+     *
+     * It is asynchronous because the buffer of the GIS tools is: it loads its
+     * library the first time (see `GisTools.bufferPoint()`). `distance` is more
+     * than zero.
+     */
+    async buffer(distance: number, unit: BufferUnit): Promise<OL.Feature[]> {
+        const projection = this.#map.getView().getProjection();
+
+        const circles = await Promise.all(
+            this.#pointsToBuffer().map((point) =>
+                this.#gisTools.bufferPoint({
+                    feature: {
+                        type: 'Feature',
+                        properties: {},
+                        geometry: geometryTools.toGeoJson(
+                            point.getGeometry()!,
+                            projection
+                        ) as PointFeature['geometry'],
+                    },
+                    distance,
+                    unit,
+                })
+            )
+        );
+
+        const buffers = circles
+            .filter((circle): circle is PolygonFeature => circle !== null)
+            .map(
+                (circle) =>
+                    new OL.Feature({
+                        geometry: geometryTools.geometryFromGeoJson(
+                            circle.geometry,
+                            projection
+                        ),
+                        type: 'buffer',
+                    })
+            );
+        this.#source.addFeatures(buffers);
+
+        return buffers;
+    }
+
     /** Remove every feature from this instance's layer, and clear the selection. */
     clear(): void {
         this.#clearSelection();
@@ -264,6 +317,16 @@ class DrawTools extends Evented<DrawToolsEvents> {
         const feature = this.#featureAtPixel(evt.pixel);
         if (feature) this.#toggleSelected(feature);
     };
+
+    /** The points that `buffer()` is for: the selected ones, or all of them if nothing is selected. */
+    #pointsToBuffer(): OL.Feature[] {
+        const candidates =
+            this.#selected.size > 0 ? this.selected : this.features;
+
+        return candidates.filter(
+            (feature) => feature.getGeometry() instanceof OL.Point
+        );
+    }
 
     #featureAtPixel(pixel: OL.Pixel): OL.Feature | null {
         let found: OL.Feature | null = null;

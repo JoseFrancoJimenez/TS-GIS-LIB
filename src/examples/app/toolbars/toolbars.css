@@ -4,6 +4,12 @@
     --toolbox-panel-width: 20rem;
 }
 
+/* The geometry tools: three rows of buttons, the distance of a buffer with its
+   unit, and a note. */
+.top-left-toolbox[active='geometry'] {
+    --toolbox-panel-width: 21rem;
+}
+
 /* The search fills the panel, and so does its list. */
 .location-search {
     --typeahead-width: 100%;

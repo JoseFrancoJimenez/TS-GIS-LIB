@@ -6,10 +6,13 @@ type PointFeature = Feature<Point, FeatureProperties>;
 type PolygonGeometry = Polygon | MultiPolygon;
 type PolygonFeature = Feature<PolygonGeometry, FeatureProperties>;
 
+/** What a distance can be measured in. */
+type BufferUnit = 'meters' | 'kilometers' | 'feet' | 'miles' | 'nauticalmiles';
+
 type BufferPointRequest = {
     feature: PointFeature;
     distance: number;
-    unit: 'meters' | 'kilometers' | 'feet' | 'miles' | 'nauticalmiles';
+    unit: BufferUnit;
 };
 
 /**
@@ -55,6 +58,7 @@ interface GisTools {
 
 export type {
     BufferPointRequest,
+    BufferUnit,
     FeatureProperties,
     GisTools,
     PointFeature,

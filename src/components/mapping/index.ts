@@ -9,6 +9,7 @@ export type {
 export { TurfGisTools } from './gisTools/turf-gis-tools.ts';
 export type {
     BufferPointRequest,
+    BufferUnit,
     FeatureProperties,
     GisTools,
     PointFeature,

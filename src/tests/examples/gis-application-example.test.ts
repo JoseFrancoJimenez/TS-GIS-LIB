@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import BaseEvent from 'ol/events/Event.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from '../mapping/stub-resize-observer';
 import { appConfig } from '../../examples/app/config/config';
@@ -25,6 +26,19 @@ const CONFIG: MapConfig = { center: [-96.8, 71.4], zoom: 3 };
 /** A map that is not drawn: jsdom has no canvas to draw it on. */
 class UndrawnMap extends AppMap {
     protected override setTarget(): void {}
+
+    /** The user clicks the map. */
+    click(): void {
+        this.olMap.dispatchEvent(
+            Object.assign(new BaseEvent('singleclick'), {
+                coordinate: [0, 0],
+                originalEvent: new MouseEvent('click', {
+                    clientX: 10,
+                    clientY: 20,
+                }),
+            })
+        );
+    }
 }
 
 /** The application in the page, with a map, and the toolboxes it built. */
@@ -34,7 +48,8 @@ const create = () => {
     const map = new UndrawnMap(CONFIG);
     app.initialize(map);
 
-    const { toc, legend, filter, search, home, layerLoadErrors } = app.widgets;
+    const { toc, legend, filter, search, home, geometry, layerLoadErrors } =
+        app.widgets;
     const showLayer = vi
         .spyOn(filter, 'showLayer')
         .mockImplementation(() => {});
@@ -52,6 +67,7 @@ const create = () => {
         filter,
         search,
         home,
+        geometry,
         showLayer,
         showError,
         layerTools: toolbox('top-right'),
@@ -89,6 +105,12 @@ describe('GISApplicationExample', () => {
             expect(legendTools.contains(legend)).toBe(true);
             expect(searchTools.contains(home)).toBe(true);
             expect(searchTools.contains(search)).toBe(true);
+        });
+
+        it('has the geometry tools in the top-left toolbox, as a tool of its own', () => {
+            const { geometry, searchTools } = create();
+
+            expect(searchTools.contains(geometry)).toBe(true);
         });
 
         it('are given the map, those that act on it: the home button sends it home', () => {
@@ -252,6 +274,63 @@ describe('GISApplicationExample', () => {
             );
 
             expect(showLayer).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the geometry tools', () => {
+        /** The user opens the geometry tools and turns the point mode on. */
+        const drawing = () => {
+            const created = create();
+            created.searchTools.active = 'geometry';
+            (created.geometry.elems.point as HTMLElement).click();
+            return created;
+        };
+
+        it('are put away with the mode that is on when another tool opens', () => {
+            const { geometry, searchTools } = drawing();
+            expect(geometry.active).toBe(true);
+
+            searchTools.active = 'search';
+
+            expect(geometry.active).toBe(false);
+        });
+
+        it('are put away with the mode that is on when the panel closes', () => {
+            const { geometry, searchTools } = drawing();
+
+            searchTools.active = null;
+
+            expect(geometry.active).toBe(false);
+        });
+
+        it('keep the mode that is on while their own panel is open', () => {
+            const { geometry, searchTools } = drawing();
+
+            searchTools.active = 'geometry';
+
+            expect(geometry.active).toBe(true);
+        });
+
+        it('do not let a click on the map show its coordinates while a mode is on', () => {
+            const { map, app } = drawing();
+            const showAt = vi
+                .spyOn(app.widgets.clickPopup, 'showAt')
+                .mockImplementation(() => {});
+
+            map.click();
+
+            expect(showAt).not.toHaveBeenCalled();
+        });
+
+        it('let a click on the map show its coordinates when no mode is on', () => {
+            const { map, app } = create();
+            const showAt = vi
+                .spyOn(app.widgets.clickPopup, 'showAt')
+                .mockImplementation(() => {});
+
+            map.click();
+
+            expect(showAt).toHaveBeenCalledWith(10, 20);
         });
     });
 });
