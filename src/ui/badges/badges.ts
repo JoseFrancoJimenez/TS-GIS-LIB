@@ -76,6 +76,11 @@ class Badges extends WebComponent {
         this.#draw();
     }
 
+    /** It has no template: the badges are its children, drawn in `afterRender()`. */
+    override html(): string {
+        return '';
+    }
+
     /** Draws the badges there are. Before the first render there is nowhere to. */
     afterRender(): void {
         this.#draw();

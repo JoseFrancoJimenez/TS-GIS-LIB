@@ -171,6 +171,11 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
+    /** It has no template: the cards are its children, drawn in `afterRender()`. */
+    override html(): string {
+        return '';
+    }
+
     /** Draws the layers there are. Before the first render there is nowhere to. */
     afterRender(): void {
         this.#draw();

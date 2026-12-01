@@ -6,7 +6,7 @@ import type { ComponentProps, RootClasses } from './web-component.types';
  * Base class for web components. `render()` builds the DOM from an HTML string
  * and exposes the elements marked with `data-elem="name"` through `elems`.
  * Elements render only once: once `rendered` is `true`, further `render()`
- * calls are no-ops.
+ * calls are no-ops. Override render() to change this.
  *
  * `beforeRender()` and `afterRender()` are no-op hooks subclasses can override;
  * both fire once, when `render()` builds the DOM. `beforeRender()` runs first,
@@ -331,7 +331,7 @@ class WebComponent<
      * Returns the HTML template for the component.
      */
     html(): string {
-        return '';
+        throw new Error('html() function not implemented.');
     }
 }
 
