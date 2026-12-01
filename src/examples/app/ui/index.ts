@@ -1,15 +1,6 @@
 export { DataAccuracyNotice } from './data-accuracy-notice';
+export { BADGES, followLayerBadges, layerBadges } from './layer-badges';
 export { LayerLoadErrors } from './layer-load-errors';
-export { BADGES } from './layer-badges.constants';
-export { followLayerBadges, layerBadges } from './layer-badges';
-export { connectLayerTools } from './layer-tools';
-export { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
-export { LayersFilter } from './layers-filter';
+export { LayersFilter, TOC_REQUEST_EVENT } from './layers-filter';
 export { LayersLegend } from './layers-legend';
 export { LayersToc } from './layers-toc';
-export { createSearch, connectSearch } from './location-search';
-export { SEARCH_TOOL } from './location-search.constants';
-export { stackPanels } from './panel-stacking';
-export { createToolbarWidgets } from './toolbars';
-export type { ToolbarWidgets } from './toolbars.types';
-export { TOOLBARS } from './toolbars.constants';

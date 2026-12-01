@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { stackPanels } from '@/examples/app/ui/panel-stacking';
+import { stackPanels } from '@/examples/app/toolbars/panel-stacking';
 import { Button } from '@/ui/buttons';
 import { Toolbox } from '@/ui/toolbox';
 

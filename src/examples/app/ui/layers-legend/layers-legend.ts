@@ -1,6 +1,6 @@
-import { followLayerBadges, layerBadges } from './layer-badges';
-import { AppState } from '../state';
-import type { LayerParams, LayerOrderParams, State } from '../state';
+import { followLayerBadges, layerBadges } from '../layer-badges';
+import { AppState } from '../../state';
+import type { LayerParams, LayerOrderParams, State } from '../../state';
 import type { Subscription } from '@/components';
 import { Legend } from '@/widgets/legend';
 import type { LegendLayer } from '@/widgets/legend';

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectLayerTools } from '../../examples/app/ui/layer-tools';
-import type { LayersFilter } from '../../examples/app/ui/layers-filter';
-import type { LayersLegend } from '../../examples/app/ui/layers-legend';
-import type { LayersToc } from '../../examples/app/ui/layers-toc';
+import { connectLayerTools } from '../../examples/app/gis-application-example';
+import type {
+    LayersFilter,
+    LayersLegend,
+    LayersToc,
+} from '../../examples/app/ui';
 import { Button } from '@/ui/buttons';
 import { Toolbox } from '@/ui/toolbox';
 

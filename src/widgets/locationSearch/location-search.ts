@@ -2,9 +2,11 @@ import { GEONAMES_EN } from './geonames.constants';
 import { createGeoNamesSource, formatGeoName } from './geonames';
 import type { GeoName, GeoNamesService } from './geonames.types';
 import * as LocationSearchConstants from './location-search.constants';
+import type { LibMap } from '@/components/mapping/map.types';
 import { Typeahead } from '@/ui/typeahead';
+import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
 
-const { DEFAULTS } = LocationSearchConstants;
+const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 
 /**
  * A search for places: a typeahead that looks the text up in a geographical
@@ -13,18 +15,22 @@ const { DEFAULTS } = LocationSearchConstants;
  * `placeholder`, `emptyText`, `loadingText`, `errorText`) are its properties
  * and attributes, and the page that sets them is the one that translates them.
  *
- * It does not know what is done with the place that was picked, nor where it
- * is: it tells it in `valuechange`, and whoever composes it moves the map,
- * clears the text, closes the panel it is in...
+ * It is a widget, not just a typeahead: it acts on a map, so the page gives it
+ * one with `map`, and the place that the user picks is where the map goes
+ * (`map.zoomTo()`), and the text is cleared. Without a map it does nothing with
+ * the place (in development it warns), and the text stays. The map is what it
+ * acts on: it never looks for one, or for the element that holds it, so it does
+ * not know the panel it is in: it tells the page the place in `valuechange`
+ * (as any typeahead does), and the page closes the panel, if it wants to.
  *
  * ```typescript
  * const search = new LocationSearch();
- * search.addEventListener('valuechange', (event) => {
- *     const { value } = (event as CustomEvent<TypeaheadValueChangeDetail<GeoName>>).detail;
- *     map.zoomTo(value.longitude, value.latitude);
- * });
+ * search.map = map;
+ * search.addEventListener('valuechange', () => panel.close());
  * ```
  *
+ * - `map` property: the map it moves to the place the user picked. Setting the
+ *   value from the page does not move it: only what the user picks does.
  * - `service` property: the service it asks; the Canadian names, in English,
  *   by default (`GEONAMES_FR` is the French one). Set it before the user
  *   searches.
@@ -36,6 +42,9 @@ const { DEFAULTS } = LocationSearchConstants;
  */
 class LocationSearch extends Typeahead<GeoName> {
     static readonly tagName: string = LocationSearchConstants.tagName;
+
+    /** The map it moves to the place that the user picked. */
+    map: LibMap | null = null;
 
     #service: GeoNamesService = GEONAMES_EN;
 
@@ -92,6 +101,25 @@ class LocationSearch extends Typeahead<GeoName> {
     override set errorText(value: string) {
         super.errorText = value;
     }
+
+    /** What the user picks is where the map goes. */
+    afterRender(): void {
+        super.afterRender();
+        this.addEventListener('valuechange', this.#onValueChange);
+    }
+
+    #onValueChange = (event: Event): void => {
+        if (!this.map) {
+            if (import.meta.env.DEV) console.warn(WARNINGS.noMap);
+            return;
+        }
+
+        const { value } = (
+            event as CustomEvent<TypeaheadValueChangeDetail<GeoName>>
+        ).detail;
+        this.map.zoomTo(value.longitude, value.latitude);
+        this.query = '';
+    };
 }
 
 /** Registers the location search as a custom element. */

@@ -9,4 +9,8 @@ const DEFAULTS = {
     errorText: 'Search is currently unavailable.',
 } as const;
 
-export { tagName, DEFAULTS };
+const WARNINGS = {
+    noMap: `<${tagName}> has no map to move to the place that was picked: set its "map" property.`,
+} as const;
+
+export { tagName, DEFAULTS, WARNINGS };

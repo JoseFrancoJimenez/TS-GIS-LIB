@@ -1,8 +1,13 @@
 import './layers-filter.css';
 import { ICONS, TEXTS, TOC_REQUEST_EVENT } from './layers-filter.constants';
-import { AppState } from '../state';
-import type { FilterParams, LayerFilter, LayerParams, State } from '../state';
-import type { LayerConfig, VectorLayerConfig } from '../config';
+import { AppState } from '../../state';
+import type {
+    FilterParams,
+    LayerFilter,
+    LayerParams,
+    State,
+} from '../../state';
+import type { LayerConfig, VectorLayerConfig } from '../../config';
 import type { LayersFilterElements } from './layers-filter.types';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';

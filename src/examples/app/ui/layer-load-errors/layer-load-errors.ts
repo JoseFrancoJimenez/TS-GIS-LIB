@@ -1,7 +1,7 @@
 import './layer-load-errors.css';
 import { RETRY_ICON, TEXTS } from './layer-load-errors.constants';
-import { AppState } from '../state';
-import type { State } from '../state';
+import { AppState } from '../../state';
+import type { State } from '../../state';
 import type { LayerLoadErrorsElements } from './layer-load-errors.types';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';

@@ -19,7 +19,7 @@
 }
 
 /* The panels are stacked in the order they were opened, with a z-index of 1, 2,
-   3... (`ui/panel-stacking.ts`). The toolbars are above all of them
+   3... (`toolbars/panel-stacking.ts`). The toolbars are above all of them
    (`--toolbar-z-index`), so that no panel covers a button, however many are
    open. A popup (1000) is above both. */
 .gis-app .example-map {

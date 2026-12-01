@@ -1,4 +1,4 @@
-import type { VectorLayerConfig } from '../config';
+import type { VectorLayerConfig } from '../../config';
 import type { ElemsRecord } from '@/components';
 import type { Button } from '@/ui/buttons';
 import type { Select } from '@/ui/select';

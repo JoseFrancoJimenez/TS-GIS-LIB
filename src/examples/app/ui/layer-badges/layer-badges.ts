@@ -1,6 +1,6 @@
 import { BADGES } from './layer-badges.constants';
 import type { BadgeHost } from './layer-badges.types';
-import type { State } from '../state';
+import type { State } from '../../state';
 import type { Subscription } from '@/components';
 import type { Badge } from '@/ui/badges';
 

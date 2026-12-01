@@ -1,4 +1,4 @@
-import type { LayerConfig } from './config';
+import type { LayerConfig } from '../config';
 import type {
     AppStateEvents,
     FilterParams,
@@ -202,13 +202,3 @@ class State extends Evented<AppStateEvents> {
 const AppState = new State();
 
 export { AppState, State };
-
-export type {
-    LayerParams,
-    LayerOrderParams,
-    LayerFilter,
-    FilterParams,
-    LayerFailedParams,
-    LayerRetryParams,
-    AppStateEvents,
-} from './state.types';

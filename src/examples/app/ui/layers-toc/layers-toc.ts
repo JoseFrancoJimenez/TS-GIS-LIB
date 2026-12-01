@@ -1,7 +1,7 @@
-import { followLayerBadges, layerBadges } from './layer-badges';
-import { appConfig } from '../config';
-import { AppState } from '../state';
-import type { LayerFailedParams, LayerParams, State } from '../state';
+import { followLayerBadges, layerBadges } from '../layer-badges';
+import { appConfig } from '../../config';
+import { AppState } from '../../state';
+import type { LayerFailedParams, LayerParams, State } from '../../state';
 import type { Subscription } from '@/components';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';

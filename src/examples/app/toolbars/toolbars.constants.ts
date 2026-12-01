@@ -1,7 +1,14 @@
-import { FILTER_TOOL, TOC_TOOL } from './layer-tools.constants';
-import { SEARCH_TOOL } from './location-search.constants';
 import type { ToolbarWidgets } from './toolbars.types';
 import type { ToolbarConfig } from '@/components/toolbar-builder';
+
+/** The id of the tool that holds the search in its toolbar. */
+const SEARCH_TOOL = 'search';
+
+/** The id of the tool that holds the table of contents in its toolbar. */
+const TOC_TOOL = 'toc';
+
+/** The id of the tool that holds the filter in its toolbar. */
+const FILTER_TOOL = 'filter';
 
 /**
  * The toolbars, one for each corner, as in the application this one follows.
@@ -69,4 +76,4 @@ const TOOLBARS = {
     },
 } satisfies Record<string, ToolbarConfig<ToolbarWidgets>>;
 
-export { TOOLBARS };
+export { TOOLBARS, SEARCH_TOOL, TOC_TOOL, FILTER_TOOL };

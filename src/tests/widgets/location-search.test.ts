@@ -8,6 +8,7 @@ import {
     LocationSearch,
 } from '@/widgets/locationSearch';
 import type { GeoName, GeoNamesService } from '@/widgets/locationSearch';
+import type { LibMap } from '@/components/mapping/map.types';
 import { Typeahead } from '@/ui/typeahead';
 import type {
     TypeaheadSearchErrorDetail,
@@ -66,6 +67,8 @@ afterEach(() => {
     document.body.replaceChildren();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
 });
 
 describe('GeoNames source', () => {
@@ -527,6 +530,8 @@ describe('LocationSearch', () => {
 
     it('tells the page the place the user picked, with its position', async () => {
         stubFetch([OTTAWA, GRABEN]);
+        // It has no map here: it warns, which this test is not about.
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
         const search = create();
         const heard =
             vi.fn<(detail: TypeaheadValueChangeDetail<GeoName>) => void>();
@@ -550,6 +555,134 @@ describe('LocationSearch', () => {
             province: 'Quebec',
         });
         expect(search.elems.input.value).toBe('Graben (Quebec)');
+    });
+
+    describe('the map', () => {
+        /** A map that only says where it is told to go. */
+        const createMap = () => {
+            const zoomTo = vi.fn();
+            return { map: { zoomTo } as unknown as LibMap, zoomTo };
+        };
+
+        /** The user searches and picks the second place, Graben. */
+        const pickGraben = async (search: LocationSearch): Promise<void> => {
+            type(search, 'Ott');
+            await vi.advanceTimersByTimeAsync(1000);
+            search.querySelectorAll<HTMLElement>('[role=option]')[1].click();
+        };
+
+        it('has no map until the page gives it one', () => {
+            stubFetch();
+
+            expect(create().map).toBeNull();
+        });
+
+        it('moves the map to the place that the user picked', async () => {
+            stubFetch([OTTAWA, GRABEN]);
+            const search = create();
+            const { map, zoomTo } = createMap();
+            search.map = map;
+
+            await pickGraben(search);
+
+            expect(zoomTo).toHaveBeenCalledTimes(1);
+            expect(zoomTo).toHaveBeenCalledWith(-77.18, 45.88);
+        });
+
+        it('clears the text once the map moves', async () => {
+            stubFetch([OTTAWA, GRABEN]);
+            const search = create();
+            search.map = createMap().map;
+
+            await pickGraben(search);
+
+            expect(search.elems.input.value).toBe('');
+        });
+
+        it('still tells the page the place, so that it can close its panel', async () => {
+            stubFetch([OTTAWA, GRABEN]);
+            const search = create();
+            search.map = createMap().map;
+            const heard = vi.fn();
+            search.addEventListener('valuechange', heard);
+
+            await pickGraben(search);
+
+            expect(heard).toHaveBeenCalledTimes(1);
+        });
+
+        it('moves the map it has now, and not the one it had', async () => {
+            stubFetch([OTTAWA, GRABEN]);
+            const search = create();
+            const before = createMap();
+            const now = createMap();
+            search.map = before.map;
+            search.map = now.map;
+
+            await pickGraben(search);
+
+            expect(before.zoomTo).not.toHaveBeenCalled();
+            expect(now.zoomTo).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not move the map when the page sets the value: only what the user picks does', () => {
+            stubFetch();
+            const search = create();
+            const { map, zoomTo } = createMap();
+            search.map = map;
+
+            search.value = {
+                name: 'Graben',
+                latitude: 45.88,
+                longitude: -77.18,
+                location: undefined,
+                province: 'Quebec',
+            };
+
+            expect(zoomTo).not.toHaveBeenCalled();
+        });
+
+        describe('without a map', () => {
+            it('does nothing with the place, leaves the text, and says so in development', async () => {
+                stubFetch([OTTAWA, GRABEN]);
+                const warn = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
+                const search = create();
+
+                await pickGraben(search);
+
+                expect(search.elems.input.value).toBe('Graben (Quebec)');
+                expect(warn).toHaveBeenCalledTimes(1);
+                expect(warn.mock.calls[0]?.[0]).toContain('"map"');
+            });
+
+            it('does not warn in production', async () => {
+                stubFetch([OTTAWA, GRABEN]);
+                vi.stubEnv('DEV', false);
+                const warn = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
+                const search = create();
+
+                await pickGraben(search);
+
+                expect(warn).not.toHaveBeenCalled();
+            });
+
+            it('stops warning once it has a map', async () => {
+                stubFetch([OTTAWA, GRABEN]);
+                const warn = vi
+                    .spyOn(console, 'warn')
+                    .mockImplementation(() => {});
+                const search = create();
+                search.map = createMap().map;
+
+                await pickGraben(search);
+
+                expect(warn).not.toHaveBeenCalled();
+            });
+        });
     });
 
     it('says the search is unavailable when the service fails, and tells the page', async () => {
