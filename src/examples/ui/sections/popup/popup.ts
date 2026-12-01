@@ -1,10 +1,15 @@
 import '../../shared/stage.css';
 import './popup.css';
-import type { PopupExampleElements } from './popup.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
+
+interface PopupExampleElements extends ElemsRecord {
+    area: HTMLElement;
+    popup: Popup;
+    body: HTMLElement;
+}
 
 /**
  * A popup that opens next to the point where the box was clicked. The popup is

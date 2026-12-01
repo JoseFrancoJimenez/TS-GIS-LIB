@@ -3,12 +3,18 @@ import '../../shared/layout.css';
 import { seeFiles } from '../../shared';
 import { LAYERS, SPARE_LAYERS } from './select.constants';
 import type { Layer } from './select.types';
-import type { SelectLayersExampleElements } from './select.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Select } from '@/ui/select';
 import type { SelectValueChangeDetail } from '@/ui/select';
+
+interface SelectLayersExampleElements extends ElemsRecord {
+    select: Select<Layer>;
+    add: Button;
+    remove: Button;
+    note: HTMLElement;
+}
 
 /**
  * Objects that the page adds and removes. The select does not know what a layer

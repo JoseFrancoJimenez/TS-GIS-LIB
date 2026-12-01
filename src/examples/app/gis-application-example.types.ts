@@ -1,4 +1,3 @@
-import type { LayerLoadErrors } from './ui';
 import type { AppWidgetsRecord } from '@/components';
 import type { Popup } from '@/ui/popup';
 
@@ -6,7 +5,6 @@ import type { Popup } from '@/ui/popup';
 interface ExampleWidgets extends AppWidgetsRecord {
     clickPopup: Popup;
     clickBody: HTMLElement;
-    loadErrors: LayerLoadErrors;
 }
 
 export type { ExampleWidgets };

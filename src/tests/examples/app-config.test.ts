@@ -211,9 +211,10 @@ describe('the config of the app', () => {
             for (const group of appConfig.groups) {
                 expect(typeof group.label).toBe('string');
             }
-            expect(appConfig.layers[0].label).toBe(
-                'Air temperature (forecast)'
-            );
+            expect(
+                appConfig.layers.find(({ id }) => id === 'air-temperature')
+                    ?.label
+            ).toBe('Air temperature (forecast)');
             expect(appConfig.groups[1].label).toBe('Base maps');
         });
 

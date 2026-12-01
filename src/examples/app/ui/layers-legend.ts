@@ -1,6 +1,7 @@
 import { followLayerBadges, layerBadges } from './layer-badges';
 import { AppState } from '../state';
 import type { LayerParams, LayerOrderParams, State } from '../state';
+import type { Subscription } from '@/components';
 import { Legend } from '@/widgets/legend';
 import type { LegendLayer } from '@/widgets/legend';
 
@@ -18,27 +19,47 @@ import type { LegendLayer } from '@/widgets/legend';
  * - A layer that the state filters, or that could not be loaded, has a badge that
  *   says so, as in the table of contents.
  *
- * It is a `Legend` that the page connects to the state with `connect()`, once,
- * as it makes it. The layers have to be in the state (`initializeLayers()`)
- * already.
+ * It follows the state while it is in the page: it shows what the state says
+ * when it is connected, and stops listening when it leaves. The state is the one
+ * of the app (`AppState`) unless the page gives another, before the legend is in
+ * the page. The layers have to be in it (`initializeLayers()`) already.
  */
 class LayersLegend extends Legend {
     static readonly tagName: string = 'layers-legend';
 
-    /** Shows the layers of the state that have a legend and follows the state. */
-    connect(state: State = AppState): void {
-        this.layers = this.#legendLayers(state);
+    /** The state it shows. Set it before the legend is in the page. */
+    state: State = AppState;
 
-        state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
-        state.on('layerOrderChanged', this.#onLayerOrderChanged);
-        followLayerBadges(this, state);
+    #subscriptions: Subscription[] = [];
+
+    /** Shows the layers of the state that have a legend and follows the state. */
+    override connectedCallback(): void {
+        super.connectedCallback();
+        this.layers = this.#legendLayers();
+
+        this.#subscriptions = [
+            this.state.on(
+                'layerVisibilityChanged',
+                this.#onLayerVisibilityChanged
+            ),
+            this.state.on('layerOrderChanged', this.#onLayerOrderChanged),
+            followLayerBadges(this, this.state),
+        ];
+    }
+
+    /** It has no use for what the state says once it is out of the page. */
+    disconnectedCallback(): void {
+        this.#subscriptions.forEach((subscription) => subscription.remove());
+        this.#subscriptions = [];
     }
 
     /**
      * The layers of the state that have a legend, in the order they are drawn
      * in, each one as the state says it is: on or off.
      */
-    #legendLayers(state: State): LegendLayer[] {
+    #legendLayers(): LegendLayer[] {
+        const { state } = this;
+
         return [...state.getLayers().values()].flatMap(
             ({ id, label, visible, legend }): LegendLayer[] =>
                 legend

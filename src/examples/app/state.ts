@@ -15,9 +15,11 @@ import { Evented } from '@/components';
  * loaded. A widget changes it with `update...()` and hears the others' changes
  * with `on()`, so none of them knows the others: the table of contents does not
  * touch the map, and the map does not know the table of contents. It is the
- * state that tells each one what changed. Only one part of the app knows both the
- * state and the map (`connectMapLayers()`): it draws what the state says, and
- * tells the state what the map says (the layers that fail to load).
+ * state that tells each one what changed. The state is a singleton (`AppState`),
+ * as a bus that all of them share: the widgets and the map (`AppMap`) listen to
+ * it, and the map also tells it what only it knows (the layers that fail to
+ * load). A class that listens takes another state when it is given one, which is
+ * what the tests do.
  *
  * ```typescript
  * AppState.initializeLayers(appConfig.layers);

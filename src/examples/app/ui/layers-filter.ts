@@ -5,7 +5,7 @@ import type { FilterParams, LayerFilter, LayerParams, State } from '../state';
 import type { LayerConfig, VectorLayerConfig } from '../config';
 import type { LayersFilterElements } from './layers-filter.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { RootClasses, Subscription } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Select } from '@/ui/select';
 import type { SelectValueChangeDetail } from '@/ui/select';
@@ -48,33 +48,51 @@ const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
  *   asks to see the table of contents. The filter does not know where the table
  *   of contents is: the page opens it.
  *
- * It is a `WebComponent` that the page connects to the state with `connect()`,
- * once, as it makes it. The layers have to be in the state
- * (`initializeLayers()`) already. It is only for this app, so it is not in the
- * library: it is made of the library's `Select`, `Slider` and `Button`.
+ * It follows the state while it is in the page: it shows what the state says
+ * when it is connected, and stops listening when it leaves. The state is the one
+ * of the app (`AppState`) unless the page gives another, before the filter is in
+ * the page. The layers have to be in it (`initializeLayers()`) already. It is
+ * only for this app, so it is not in the library: it is made of the library's
+ * `Select`, `Slider` and `Button`.
  */
 class LayersFilter extends WebComponent<LayersFilterElements> {
     static readonly tagName: string = 'layers-filter';
     static readonly rootClass: RootClasses = 'layers-filter';
 
-    #state: State = AppState;
+    /** The state it shows and tells. Set it before the filter is in the page. */
+    state: State = AppState;
+
+    #subscriptions: Subscription[] = [];
     #layers: VectorLayerConfig[] = [];
     /** The layer the select has picked, which the slider is for. */
     #layer: VectorLayerConfig | null = null;
 
-    /** Offers the layers of points of the state, and follows which of them are on. None is picked yet. */
-    connect(state: State = AppState): void {
-        this.#state = state;
-        state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
-        state.on('filterChanged', this.#onFilterChanged);
+    /** Offers the layers of points of the state, and follows the state. None is picked yet. */
+    override connectedCallback(): void {
+        const connectedBefore = this.rendered;
 
-        this.whenRendered(() => {
-            this.#layers = [...state.getLayers().values()].filter(isPoints);
+        // Before it renders: a layer that was asked to be shown is picked as it does.
+        this.#layers = [...this.state.getLayers().values()].filter(isPoints);
+        super.connectedCallback();
 
-            this.elems.select.items = this.#layers;
-            this.#pick(null);
-            this.#showActive();
-        });
+        // Connected again, the layers are new objects and nothing is picked.
+        this.elems.select.items = this.#layers;
+        if (connectedBefore) this.#pick(null);
+        this.#showActive();
+
+        this.#subscriptions = [
+            this.state.on(
+                'layerVisibilityChanged',
+                this.#onLayerVisibilityChanged
+            ),
+            this.state.on('filterChanged', this.#onFilterChanged),
+        ];
+    }
+
+    /** It has no use for what the state says once it is out of the page. */
+    disconnectedCallback(): void {
+        this.#subscriptions.forEach((subscription) => subscription.remove());
+        this.#subscriptions = [];
     }
 
     /** Picks a layer, as the user does, to show its filter. It ignores a layer that is not one of points. */
@@ -94,6 +112,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         apply.addEventListener('click', this.#onApplyClick);
         reset.addEventListener('click', this.#onResetClick);
         openToc.addEventListener('click', this.#onOpenTocClick);
+        select.items = this.#layers;
         this.#pick(null);
         this.#showActive();
     }
@@ -156,7 +175,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         const { notice, controls } = this.elems;
         const layer = this.#layer;
         const hidden =
-            layer !== null && this.#state.getLayer(layer.id).visible === false;
+            layer !== null && this.state.getLayer(layer.id).visible === false;
 
         notice.hidden = !hidden;
         controls.disabled = hidden;
@@ -168,7 +187,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
      */
     #showRange(layer: VectorLayerConfig): void {
         const { min, max, step = 1, unit, colors } = layer.variable;
-        const { lower, upper } = this.#state.getFilter(layer.id) ?? {
+        const { lower, upper } = this.state.getFilter(layer.id) ?? {
             lower: min,
             upper: max,
         };
@@ -191,7 +210,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         if (!layer) return;
 
         const { lowerValue: lower, upperValue: upper } = this.elems.slider;
-        this.#state.updateFilter({
+        this.state.updateFilter({
             layerId: layer.id,
             filter: { lower, upper },
         });
@@ -199,7 +218,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
 
     /** Takes the filter off a layer: all its points are shown, and the slider, if it is the picked layer, is the whole range. */
     #remove(layerId: string): void {
-        this.#state.updateFilter({ layerId, filter: null });
+        this.state.updateFilter({ layerId, filter: null });
         if (this.#layer?.id === layerId) this.#showRange(this.#layer);
     }
 
@@ -207,7 +226,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     #showActive(): void {
         const { active, list } = this.elems;
 
-        const filters = [...this.#state.getFilters()].flatMap(
+        const filters = [...this.state.getFilters()].flatMap(
             ([layerId, filter]) => {
                 const layer = this.#layers.find(({ id }) => id === layerId);
                 return layer ? [this.#buildActive(layer, filter)] : [];

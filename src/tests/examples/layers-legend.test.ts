@@ -15,7 +15,7 @@ const create = (
     state: State = freshState()
 ): { legend: LayersLegend; state: State } => {
     const legend = new LayersLegend();
-    legend.connect(state);
+    legend.state = state;
     document.body.append(legend);
     return { legend, state };
 };

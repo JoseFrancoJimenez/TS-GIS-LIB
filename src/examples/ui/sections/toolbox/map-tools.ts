@@ -1,11 +1,16 @@
 import '../../shared/shell.css';
 import './map-tools.css';
 import { actionTool, panelTool, pressActiveTool, seeFiles } from '../../shared';
-import type { ToolboxMapToolsExampleElements } from './toolbox.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
+
+interface ToolboxMapToolsExampleElements extends ElemsRecord {
+    left: Toolbox;
+    right: Toolbox;
+    homeNote: HTMLElement;
+}
 
 const text = (message: string): HTMLElement => {
     const paragraph = document.createElement('p');

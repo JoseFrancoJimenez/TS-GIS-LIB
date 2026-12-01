@@ -4,7 +4,7 @@ import { AppState } from '../state';
 import type { State } from '../state';
 import type { LayerLoadErrorsElements } from './layer-load-errors.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { RootClasses, Subscription } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Pill } from '@/ui/pill';
 import { generateId } from '@/utils/core';
@@ -27,23 +27,35 @@ import { generateId } from '@/utils/core';
  * library: it is a `Pill` of the library with the list, the texts and the rules
  * of this app.
  *
- * The page connects it with `connect()`, once, as it makes it.
+ * It follows the state while it is in the page. The state is the one of the app
+ * (`AppState`) unless the page gives another, before the pill is in the page.
  */
 class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     static readonly tagName: string = 'layer-load-errors';
     static readonly rootClass: RootClasses = 'layer-load-errors';
 
-    #state: State = AppState;
+    /** The state it shows and tells. Set it before the pill is in the page. */
+    state: State = AppState;
+
+    #subscriptions: Subscription[] = [];
     #headingId = generateId('layer-load-errors-heading');
     /** The layers that are failing now, to tell which failure is new. */
     #failing = new Set<string>();
 
     /** Shows the layers that fail now and follows the state. */
-    connect(state: State = AppState): void {
-        this.#state = state;
+    override connectedCallback(): void {
+        super.connectedCallback();
+        this.#show(this.state.getFailedLayers());
 
-        this.#show(state.getFailedLayers());
-        state.on('layerFailedChanged', this.#onFailedChanged);
+        this.#subscriptions = [
+            this.state.on('layerFailedChanged', this.#onFailedChanged),
+        ];
+    }
+
+    /** It has no use for what the state says once it is out of the page. */
+    disconnectedCallback(): void {
+        this.#subscriptions.forEach((subscription) => subscription.remove());
+        this.#subscriptions = [];
     }
 
     html(): string {
@@ -117,12 +129,12 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
 
     /** Asks for the layer to be loaded again. */
     #retry(layerId: string): void {
-        this.#state.retryLayer(layerId);
+        this.state.retryLayer(layerId);
     }
 
     /** A layer by its label in the state. */
     #nameOf(layerId: string): string {
-        return this.#state.getLayer(layerId).label;
+        return this.state.getLayer(layerId).label;
     }
 
     /** What it says of a layer that did not load. */
@@ -131,7 +143,7 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     }
 
     #onFailedChanged = (): void => {
-        this.#show(this.#state.getFailedLayers());
+        this.#show(this.state.getFailedLayers());
     };
 }
 

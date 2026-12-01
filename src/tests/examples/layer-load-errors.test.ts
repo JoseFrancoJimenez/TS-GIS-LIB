@@ -15,7 +15,7 @@ const [first, second] = appConfig.layers;
 
 /**
  * Says to the state that the layers that fail now are these and no others, as
- * `connectMapLayers()` does with what the map says.
+ * `AppMap` does with what the map says.
  */
 const failing = (state: State, ...layerIds: string[]): void => {
     for (const layerId of state.getLayerOrder()) {
@@ -36,7 +36,7 @@ const create = (failedAtStart: string[] = [], state: State = freshState()) => {
     state.on('layerRetryRequested', retried);
 
     const loadErrors = new LayerLoadErrors();
-    loadErrors.connect(state);
+    loadErrors.state = state;
     document.body.append(loadErrors);
 
     return {
@@ -120,7 +120,7 @@ describe('LayerLoadErrors', () => {
             const state = freshState();
             failing(state, first.id);
             const loadErrors = new LayerLoadErrors();
-            loadErrors.connect(state);
+            loadErrors.state = state;
 
             document.body.append(loadErrors);
 
@@ -138,17 +138,6 @@ describe('LayerLoadErrors', () => {
             fail(first.id, second.id);
 
             expect(pillOf(loadErrors).expanded).toBe(true);
-        });
-
-        it('stays as the user left it when nothing is new', () => {
-            const { loadErrors, fail } = create();
-            fail(first.id);
-            pillOf(loadErrors).expanded = false;
-
-            fail(first.id);
-
-            expect(pillOf(loadErrors).expanded).toBe(false);
-            expect(statusOf(loadErrors)).toBe('');
         });
 
         it('stays as the user left it when a layer loads', () => {

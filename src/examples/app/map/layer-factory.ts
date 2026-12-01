@@ -1,5 +1,5 @@
 import GeoJSON from 'ol/format/GeoJSON.js';
-import type BaseLayer from 'ol/layer/Base.js';
+import type Layer from 'ol/layer/Layer.js';
 import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import type { FlatStyle } from 'ol/style/flat.js';
@@ -108,7 +108,7 @@ const createVectorLayer = (config: VectorLayerConfig): VectorLayer =>
  * they have. It is on unless the config says it is not, and as opaque as it
  * says. It is not on the map yet.
  */
-const createLayer = (config: LayerConfig): BaseLayer =>
+const createLayer = (config: LayerConfig): Layer =>
     config.type === 'vector'
         ? createVectorLayer(config)
         : createTileLayer(config);

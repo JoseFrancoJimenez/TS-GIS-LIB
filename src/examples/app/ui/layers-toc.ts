@@ -2,14 +2,15 @@ import { followLayerBadges, layerBadges } from './layer-badges';
 import { appConfig } from '../config';
 import { AppState } from '../state';
 import type { LayerFailedParams, LayerParams, State } from '../state';
+import type { Subscription } from '@/components';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
 /**
  * The table of contents of the layers of the app: the groups and the layers of
  * the config, with each layer on or off as the state says. It knows neither the
- * map nor the layers on it: what the user does goes to the state, and the state
- * tells whoever draws the layers (`connectMapLayers()`).
+ * map nor the layers on it: what the user does goes to the state, and the map
+ * (`AppMap`) does what the state says.
  *
  * - A layer turned on or off goes to the state, and a layer that the state
  *   turns on or off from somewhere else changes its switch.
@@ -21,50 +22,82 @@ import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
  *   enabled when it loads.
  * - A layer that the state filters has a mark (a funnel) that opens its filter.
  *
- * It is a `Toc` that the page connects to the state with `connect()`, once, as
- * it makes it. The layers have to be in the state
- * (`initializeLayers()`) already.
+ * It follows the state while it is in the page: it shows what the state says
+ * when it is connected, and stops listening when it leaves. The state is the one
+ * of the app (`AppState`) unless the page gives another, before the toc is in
+ * the page. The layers have to be in it (`initializeLayers()`) already.
  */
 class LayersToc extends Toc {
     static readonly tagName: string = 'layers-toc';
 
-    #state: State = AppState;
+    /** The state it shows and tells. Set it before the toc is in the page. */
+    state: State = AppState;
+
+    #subscriptions: Subscription[] = [];
 
     /** Shows the layers of the state and follows what the state says. */
-    connect(state: State = AppState): void {
-        this.#state = state;
+    override connectedCallback(): void {
+        super.connectedCallback();
         this.items = this.#layerItems();
 
         this.addEventListener('visiblechange', this.#onVisibleChange);
         this.addEventListener('orderchange', this.#onOrderChange);
-        state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
-        state.on('layerFailedChanged', this.#onLayerFailedChanged);
-        followLayerBadges(this, state);
+        this.#subscriptions = [
+            this.state.on(
+                'layerVisibilityChanged',
+                this.#onLayerVisibilityChanged
+            ),
+            this.state.on('layerFailedChanged', this.#onLayerFailedChanged),
+            followLayerBadges(this, this.state),
+        ];
     }
 
-    /** The groups and the layers of the config, with each layer as the state says it is now. */
+    /** It has no use for what the state says once it is out of the page. */
+    override disconnectedCallback(): void {
+        super.disconnectedCallback();
+        this.#subscriptions.forEach((subscription) => subscription.remove());
+        this.#subscriptions = [];
+    }
+
+    /**
+     * The groups and the layers of the config, each layer as the state says it
+     * is now and in the order the state draws them in: a group goes where its
+     * first layer is, so that what the user moved stays moved.
+     */
     #layerItems(): TocItem[] {
-        return appConfig.groups.map((group): TocItem => ({
-            id: group.id,
-            label: group.label,
-            children: group.layers.map((layer) => ({
-                id: layer.id,
-                label: layer.label,
-                visible: this.#state.getLayer(layer.id).visible,
-                disabled: this.#state.isLayerFailed(layer.id),
-                badges: layerBadges(this.#state, layer.id),
-            })),
-        }));
+        const { state } = this;
+        const order = state.getLayerOrder();
+        const rank = (id: string): number => order.indexOf(id);
+
+        return appConfig.groups
+            .map((group) => ({
+                ...group,
+                layers: [...group.layers].sort(
+                    (a, b) => rank(a.id) - rank(b.id)
+                ),
+            }))
+            .sort((a, b) => rank(a.layers[0].id) - rank(b.layers[0].id))
+            .map((group): TocItem => ({
+                id: group.id,
+                label: group.label,
+                children: group.layers.map((layer) => ({
+                    id: layer.id,
+                    label: layer.label,
+                    visible: state.getLayer(layer.id).visible,
+                    disabled: state.isLayerFailed(layer.id),
+                    badges: layerBadges(state, layer.id),
+                })),
+            }));
     }
 
     #onVisibleChange = (event: Event): void => {
         const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
             .detail;
-        this.#state.updateLayerVisibility({ layerId: id, visible });
+        this.state.updateLayerVisibility({ layerId: id, visible });
     };
 
     #onOrderChange = (): void => {
-        this.#state.updateLayerOrder({ order: this.order });
+        this.state.updateLayerOrder({ order: this.order });
     };
 
     #onLayerVisibilityChanged = ({ layerId, visible }: LayerParams): void => {

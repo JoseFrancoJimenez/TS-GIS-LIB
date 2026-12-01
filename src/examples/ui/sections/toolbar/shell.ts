@@ -1,14 +1,23 @@
 import '../../shared/shell.css';
 import './shell.css';
 import { seeFiles } from '../../shared';
-import type { ToolbarShellExampleElements } from './toolbar.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { MapUIShell } from '@/ui/mapShell';
 import { Panel } from '@/ui/panel';
 import { Toolbar, TOOLBAR_ORIENTATIONS } from '@/ui/toolbar';
 import type { ToolbarOrientation } from '@/ui/toolbar';
+
+interface ToolbarShellExampleElements extends ElemsRecord {
+    shell: MapUIShell;
+    layersButton: Button;
+    legendButton: Button;
+    searchButton: Button;
+    layersPanel: Panel;
+    legendPanel: Panel;
+    searchPanel: Panel;
+}
 
 /**
  * A map shell (with no map) with a toolbar in each of its four corners, all in

@@ -1,12 +1,15 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { FLAT_ITEMS } from './nested-list.constants';
-import type { NestedListFlatExampleElements } from './nested-list.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { NestedList } from '@/ui/nestedList';
 import type { NestedListLeaf } from '@/ui/nestedList';
 import { Switch } from '@/ui/switch';
+
+interface NestedListFlatExampleElements extends ElemsRecord {
+    list: NestedList;
+}
 
 /**
  * A plain list, with no groups. Its leaves have no label, so the page draws the

@@ -1,12 +1,16 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { TEMPERATURE_COLORS, TEMPERATURE_RANGE } from './slider.constants';
-import type { SliderGradientExampleElements } from './slider.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Slider } from '@/ui/slider';
 import type { SliderValueChangeDetail } from '@/ui/slider';
 import { buildGradient } from '@/utils/core';
+
+interface SliderGradientExampleElements extends ElemsRecord {
+    slider: Slider;
+    note: HTMLElement;
+}
 
 /**
  * A slider whose track shows colours, and whose texts are the page's: they are

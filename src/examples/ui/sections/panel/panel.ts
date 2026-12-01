@@ -1,11 +1,18 @@
 import '../../shared/layout.css';
 import '../../shared/stage.css';
 import './panel.css';
-import type { PanelExampleElements } from './panel.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Panel } from '@/ui/panel';
+
+interface PanelExampleElements extends ElemsRecord {
+    layersButton: Button;
+    legendButton: Button;
+    stage: HTMLElement;
+    layers: Panel;
+    legend: Panel;
+}
 
 /**
  * Two panels, each opened by a button. Opening one closes the other: the page

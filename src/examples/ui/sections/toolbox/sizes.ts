@@ -8,12 +8,15 @@ import {
     SIZE_NOTES,
     TABLE_ROWS,
 } from './sizes.constants';
-import type { ToolboxSizesExampleElements } from './toolbox.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { MapUIShell } from '@/ui/mapShell';
 import { Toolbox } from '@/ui/toolbox';
 import type { ToolboxTool } from '@/ui/toolbox';
+
+interface ToolboxSizesExampleElements extends ElemsRecord {
+    toolbox: Toolbox;
+}
 
 /** The size a tool needs, written in its own content so it can be checked. */
 const sizeNote = (size: string): HTMLElement => {

@@ -1,11 +1,15 @@
 import '../../shared/map-demo.css';
 import './sized.css';
 import { seeFiles } from '../../shared';
-import type { LoadingIndicatorSizedExampleElements } from './loading-indicator.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { LoadingIndicator } from '@/ui/loadingIndicator';
 import { Switch } from '@/ui/switch';
+
+interface LoadingIndicatorSizedExampleElements extends ElemsRecord {
+    indicator: LoadingIndicator;
+    loading: Switch;
+}
 
 /** The indicator with another label, another icon and a bigger card. */
 class LoadingIndicatorSizedExample extends WebComponent<LoadingIndicatorSizedExampleElements> {

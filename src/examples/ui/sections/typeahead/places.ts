@@ -2,15 +2,20 @@ import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { PLACES } from './typeahead.constants';
 import type { Place } from './typeahead.types';
-import type { TypeaheadPlacesExampleElements } from './typeahead.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Typeahead } from '@/ui/typeahead';
 import type {
     TypeaheadSearchErrorDetail,
     TypeaheadSource,
     TypeaheadValueChangeDetail,
 } from '@/ui/typeahead';
+
+interface TypeaheadPlacesExampleElements extends ElemsRecord {
+    typeahead: Typeahead<Place>;
+    requests: HTMLElement;
+    note: HTMLElement;
+}
 
 /**
  * What a server takes to answer. It stops waiting, and fails, when `signal` is

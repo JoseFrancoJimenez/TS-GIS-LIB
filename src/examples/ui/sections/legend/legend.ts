@@ -2,11 +2,17 @@ import '../../shared/demo.css';
 import '../../shared/layout.css';
 import './legend.css';
 import { LAYERS } from './legend.constants';
-import type { LegendExampleElements } from './legend.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Legend } from '@/widgets/legend';
+
+interface LegendExampleElements extends ElemsRecord {
+    legend: Legend;
+    flip: Button;
+    reverse: Button;
+    order: HTMLElement;
+}
 
 /**
  * A legend of three layers, and what the page does with it. The legend and the

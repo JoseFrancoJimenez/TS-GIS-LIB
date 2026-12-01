@@ -1,11 +1,15 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
 import { findLayers } from './find-layers';
-import type { TypeaheadKnownExampleElements } from './typeahead.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Typeahead } from '@/ui/typeahead';
 import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
+
+interface TypeaheadKnownExampleElements extends ElemsRecord {
+    typeahead: Typeahead<string>;
+    note: HTMLElement;
+}
 
 /**
  * Data the page has, shown on the focus. The typeahead is in the markup, with

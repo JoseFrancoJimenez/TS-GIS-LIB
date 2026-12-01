@@ -1,11 +1,16 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
-import type { SliderBasicExampleElements } from './slider.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Slider } from '@/ui/slider';
 import type { SliderValueChangeDetail } from '@/ui/slider';
+
+interface SliderBasicExampleElements extends ElemsRecord {
+    slider: Slider;
+    set: Button;
+    note: HTMLElement;
+}
 
 /**
  * A slider with the range, the step and where the thumbs start in the markup,

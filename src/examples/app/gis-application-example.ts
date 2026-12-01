@@ -1,9 +1,6 @@
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
-import { appConfig } from './config';
-import { connectMapLayers } from './map';
-import { AppState } from './state';
 import {
     connectLayerTools,
     connectSearch,
@@ -30,13 +27,17 @@ import { ZoomControl } from '@/widgets/zoomControl';
  * `ToolbarBuilder`). A click on the map shows its coordinates in a popup.
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
- * the groups and the order). They go to the `AppState`, which is what the
- * widgets share: the table of contents of the layers (the "Table of contents"
- * tool) tells the state what the user does with them, turning one on or off or
- * moving it, the legend shows the ones that are on, and `connectMapLayers()`
- * has the map do what the state says. The map has the scale line of its
- * engine, and a `ZoomControl` widget (the zoom buttons and a slider) at the top
- * left, over the toolbar of that corner.
+ * the groups and the order). They go to the `AppState` (`main.ts` puts them
+ * there before anything else), which is what the widgets and the map share, and
+ * none of them is connected to another: the table of contents of the layers
+ * (the "Table of contents" tool) tells the state what the user does with them,
+ * turning one on or off or moving it, the legend shows the ones that are on, the
+ * filter and the pill of the layers that did not load follow the state too, and
+ * the map (`AppMap`) does what the state says. What is left for this class is
+ * what the state does not know: the toolbars, which tool is open, and where the
+ * widgets are. The map has the scale line of its engine, and a `ZoomControl`
+ * widget (the zoom buttons and a slider) at the top left, over the toolbar of
+ * that corner.
  *
  * The template declares what is there from the start, as tags: the
  * `MapUIShell`, with the click popup and two notices in it (the accuracy of the
@@ -88,7 +89,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                      did not load, which shows only when one does not. -->
                 <div class="map-notices">
                     <${notice}></${notice}>
-                    <${loadErrors} data-elem="loadErrors" data-app-widget></${loadErrors}>
+                    <${loadErrors}></${loadErrors}>
                 </div>
             </${shell}>
         `;
@@ -97,13 +98,6 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     /** Mounts the map, as the base does, and puts the widgets on it. */
     override initialize(map: LibMap): void {
         super.initialize(map);
-
-        // The layers of the config are in the state, and the map draws them
-        // as the state says. This is before the table of contents, which
-        // shows what is in the state.
-        AppState.initializeLayers(appConfig.layers);
-        connectMapLayers(map, AppState);
-        this.widgets.loadErrors.connect(AppState);
 
         // A widget does not place itself: the application says where. The
         // zoom control goes first in the top-left corner, so the toolbar of

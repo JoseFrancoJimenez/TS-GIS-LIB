@@ -1,13 +1,16 @@
 import './event-log.css';
-import type { EventLogExampleElements } from './event-log.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { ToggleButton } from '@/ui/buttons';
 import type { Panel } from '@/ui/panel';
 import type { Pill } from '@/ui/pill';
 import type { Switch } from '@/ui/switch';
 import type { ToolChangeDetail } from '@/ui/toolbox';
 import { DragButton } from '@/widgets/dragButton';
+
+interface EventLogExampleElements extends ElemsRecord {
+    log: HTMLElement;
+}
 
 /** The name of a button or switch: its text, or its title when it only has an icon. */
 const nameOf = (element: HTMLElement): string =>

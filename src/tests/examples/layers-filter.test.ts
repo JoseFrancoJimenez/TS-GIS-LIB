@@ -74,7 +74,7 @@ const create = (layers: LayerConfig[] = [tiles('base'), stations, quakes]) => {
     state.on('layerVisibilityChanged', (params) => shown.push(params));
 
     const filter = new LayersFilter();
-    filter.connect(state);
+    filter.state = state;
     document.body.append(filter);
 
     return { filter, state, told, shown };
@@ -82,9 +82,11 @@ const create = (layers: LayerConfig[] = [tiles('base'), stations, quakes]) => {
 
 /** The user picks a layer in the select. */
 const pick = (filter: LayersFilter, layer: VectorLayerConfig): void => {
+    // What the select tells is one of its items, which the state gave it.
+    const item = filter.elems.select.items.find(({ id }) => id === layer.id);
     filter.elems.select.dispatchEvent(
         new CustomEvent('valuechange', {
-            detail: { value: layer },
+            detail: { value: item },
             bubbles: true,
         })
     );
@@ -169,7 +171,7 @@ describe('LayersFilter', () => {
         it('shows what it is connected to before it was in the page', () => {
             const state = createState([stations]);
             const filter = new LayersFilter();
-            filter.connect(state);
+            filter.state = state;
 
             document.body.append(filter);
 
@@ -188,7 +190,6 @@ describe('LayersFilter', () => {
         it('uses the state of the app when it is not given another', () => {
             AppState.initializeLayers([quakes]);
             const filter = new LayersFilter();
-            filter.connect();
             document.body.append(filter);
 
             expect(filter.elems.select.items.map(({ id }) => id)).toEqual([
@@ -347,7 +348,7 @@ describe('LayersFilter', () => {
         it('does not follow the table of contents before it is in the page', () => {
             const state = createState([stations]);
             const filter = new LayersFilter();
-            filter.connect(state);
+            filter.state = state;
 
             expect(() =>
                 state.updateLayerVisibility({
@@ -433,7 +434,7 @@ describe('LayersFilter', () => {
         it('works before the filter is in the page', () => {
             const state = createState([stations, quakes]);
             const filter = new LayersFilter();
-            filter.connect(state);
+            filter.state = state;
             filter.showLayer('quakes');
 
             document.body.append(filter);
@@ -511,7 +512,7 @@ describe('LayersFilter', () => {
             });
 
             const filter = new LayersFilter();
-            filter.connect(state);
+            filter.state = state;
             document.body.append(filter);
 
             expect(activeLines(filter)).toEqual(['QUAKES: 3 to 7 M']);
@@ -575,7 +576,7 @@ describe('LayersFilter', () => {
         it('does not change anything before it is in the page', () => {
             const state = createState([stations, quakes]);
             const filter = new LayersFilter();
-            filter.connect(state);
+            filter.state = state;
 
             expect(() =>
                 state.updateFilter({

@@ -2,11 +2,15 @@ import '../../shared/demo.css';
 import './known.css';
 import { seeFiles } from '../../shared';
 import { HEADING_ICONS, KNOWN_ITEMS } from './select.constants';
-import type { SelectKnownExampleElements } from './select.types';
 import { WebComponent } from '@/components';
-import type { RootClasses } from '@/components';
+import type { ElemsRecord, RootClasses } from '@/components';
 import { Select } from '@/ui/select';
 import type { SelectValueChangeDetail } from '@/ui/select';
+
+interface SelectKnownExampleElements extends ElemsRecord {
+    select: Select<string>;
+    note: HTMLElement;
+}
 
 /**
  * Items the page already has, strings. The select is in the markup, with its

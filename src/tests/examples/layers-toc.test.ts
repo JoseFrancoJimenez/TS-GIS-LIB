@@ -7,16 +7,16 @@ import { State } from '../../examples/app/state';
 import { LayersToc } from '../../examples/app/ui/layers-toc';
 import type { Toc } from '@/widgets/toc';
 
-/** A toc connected to the state, as the app makes it. */
+/** A toc that has the state it is given, before it is in the page. */
 const connected = (state: State): LayersToc => {
     const toc = new LayersToc();
-    toc.connect(state);
+    toc.state = state;
     return toc;
 };
 
 /**
  * Says to the state that the layers that fail now are these and no others, as
- * `connectMapLayers()` does with what the map says.
+ * `AppMap` does with what the map says.
  */
 const failing = (state: State, ...layerIds: string[]): void => {
     for (const layerId of state.getLayerOrder()) {
@@ -75,6 +75,8 @@ describe('the table of contents of the app', () => {
 
             expect(rowsOf(toc)).toEqual([
                 'overlays',
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
                 'base-maps',
@@ -137,7 +139,10 @@ describe('the table of contents of the app', () => {
         });
 
         it('throws when the layers are not in the state', () => {
-            expect(() => connected(new State())).toThrow(/not in the state/);
+            // A custom element reports what its callback throws, so it is called.
+            expect(() => connected(new State()).connectedCallback()).toThrow(
+                /not in the state/
+            );
         });
     });
 
@@ -178,6 +183,8 @@ describe('the table of contents of the app', () => {
             buttonsOf(toc, 'topographic').down.elems.control.click();
 
             expect(state.getLayerOrder()).toEqual([
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
                 'satellite',
@@ -192,11 +199,13 @@ describe('the table of contents of the app', () => {
 
             buttonsOf(toc, 'air-temperature').down.elems.control.click();
 
-            expect(state.getLayerOrder().slice(0, 2)).toEqual([
+            expect(state.getLayerOrder().slice(0, 4)).toEqual([
+                'earthquakes',
+                'fire-weather-stations',
                 'railways',
                 'air-temperature',
             ]);
-            expect(state.getLayerOrder().slice(2).sort()).toEqual([
+            expect(state.getLayerOrder().slice(4).sort()).toEqual([
                 'night-lights',
                 'satellite',
                 'topographic',
@@ -212,6 +221,8 @@ describe('the table of contents of the app', () => {
                 'topographic',
                 'satellite',
                 'night-lights',
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
             ]);
@@ -226,6 +237,8 @@ describe('the table of contents of the app', () => {
 
             expect(heard).toHaveBeenCalledTimes(1);
             expect(heard.mock.calls[0][0].order).toEqual([
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
                 'satellite',
