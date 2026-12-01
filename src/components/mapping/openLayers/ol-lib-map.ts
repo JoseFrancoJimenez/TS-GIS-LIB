@@ -13,6 +13,8 @@ import {
 import { DrawTools } from './draw-tools';
 import type { DrawToolsOptions } from './draw-tools.types';
 import { BaseLibMap } from '../base-lib-map';
+import type { GisTools } from '../gisTools/gis-tools.types';
+import { TurfGisTools } from '../gisTools/turf-gis-tools';
 import * as MapDefaults from '../map-defaults';
 import type * as MapTypes from '../map.types';
 import type { Subscription } from '@/components';
@@ -36,7 +38,8 @@ import type { Subscription } from '@/components';
  *
  * It is not drawn until it is mounted (see `BaseLibMap`). A subclass, such as the
  * map of an application, reaches OpenLayers through `olMap`, the layers by id
- * through `layers` and what they load through `layerStateTracker`.
+ * through `layers`, what they load through `layerStateTracker` and the geometry
+ * library through `gisTools`.
  *
  * ```typescript
  * const map = new OlLibMap({ center: [-75.7, 45.4], zoom: 8 });
@@ -47,6 +50,8 @@ import type { Subscription } from '@/components';
 class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     protected olMap: OL.Map;
     protected layerStateTracker: LayerStateTracker;
+    /** What the tools of the map (the `DrawTools`) use for the geometry: a subclass can use another library. */
+    protected gisTools: GisTools = new TurfGisTools();
     protected layers = new Map<string, OL.Layer>();
     protected filteredFeatures = new WeakMap<
         OL.VectorLayer<OL.VectorSource>,
@@ -334,7 +339,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
 
     /** A `DrawTools` with its own layer, styled and sized by `options`. */
     createDrawTools(options: DrawToolsOptions = {}): DrawTools {
-        return new DrawTools(this.olMap, options);
+        return new DrawTools(this.olMap, this.gisTools, options);
     }
 
     /**

@@ -6,7 +6,7 @@ export type {
     DrawToolsOptions,
     DrawToolsEvents,
 } from './openLayers/draw-tools.types.ts';
-export { getGisTools } from './gisTools/gis-tools-provider.ts';
+export { TurfGisTools } from './gisTools/turf-gis-tools.ts';
 export type {
     BufferPointRequest,
     FeatureProperties,

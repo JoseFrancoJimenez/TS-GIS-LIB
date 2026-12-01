@@ -1,11 +1,12 @@
 import * as OL from './ol-imports';
 import { DEFAULT_SELECT_STYLE } from './draw-tools.constants';
-import * as gisTools from './gis-tools';
+import * as geometryTools from './ol-geometry-tools';
 import type {
     DrawToolsEvents,
     DrawToolsOptions,
     GeometryTypeName,
 } from './draw-tools.types';
+import type { GisTools } from '../gisTools/gis-tools.types';
 import { Evented } from '@/components';
 
 /**
@@ -26,6 +27,7 @@ import { Evented } from '@/components';
  */
 class DrawTools extends Evented<DrawToolsEvents> {
     #map: OL.Map;
+    #gisTools: GisTools;
     #source = new OL.VectorSource();
     #layer: OL.VectorLayer<OL.VectorSource>;
     #draw?: OL.Draw;
@@ -34,10 +36,20 @@ class DrawTools extends Evented<DrawToolsEvents> {
     #selected = new Set<OL.Feature>();
     #selectStyle: OL.StyleLike;
 
-    constructor(map: OL.Map, options: DrawToolsOptions = {}) {
+    /**
+     * @param map The map of OpenLayers the tools draw on.
+     * @param gisTools What `merge()` unions and intersects the figures with.
+     * @param options The style and the `zIndex` of the layer, and the select style.
+     */
+    constructor(
+        map: OL.Map,
+        gisTools: GisTools,
+        options: DrawToolsOptions = {}
+    ) {
         super();
 
         this.#map = map;
+        this.#gisTools = gisTools;
         this.#selectStyle = options.selectStyle ?? DEFAULT_SELECT_STYLE;
         this.#layer = new OL.VectorLayer({
             source: this.#source,
@@ -175,13 +187,17 @@ class DrawTools extends Evented<DrawToolsEvents> {
             .map((f) => f.getGeometry())
             .filter((g): g is OL.Geometry => !!g);
 
-        const groups = gisTools.group(geometries, projection);
+        const groups = geometryTools.group(
+            geometries,
+            projection,
+            this.#gisTools
+        );
         if (!groups.length) return null;
 
         const merged = groups.map(
             (area) =>
                 new OL.Feature({
-                    geometry: gisTools.toGeometry(area, projection),
+                    geometry: geometryTools.toGeometry(area, projection),
                     type: 'merged',
                 })
         );

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
+import type { Geometry } from 'geojson';
 import { describe, expect, it } from 'vitest';
-import { getGisTools } from '@/components/mapping';
 import type { PointFeature, PolygonFeature } from '@/components/mapping';
-import { TurfGisTools } from '@/components/mapping/gisTools/turf-gis-tools';
+import { TurfGisTools } from '@/components/mapping';
 
 /** A square with its lower left corner at `x`, `y`. */
 const square = (x: number, y: number, size = 2): PolygonFeature => ({
@@ -44,10 +44,10 @@ const boundsOf = (feature: PolygonFeature) => {
 
 describe('TurfGisTools', () => {
     describe('bufferPoint()', () => {
-        it('draws a polygon around a point, at the distance it is given', () => {
+        it('draws a polygon around a point, at the distance it is given', async () => {
             const tools = new TurfGisTools();
 
-            const circle = tools.bufferPoint({
+            const circle = await tools.bufferPoint({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -63,8 +63,8 @@ describe('TurfGisTools', () => {
             expect(height).toBeLessThan(0.022);
         });
 
-        it('keeps the properties of the point', () => {
-            const circle = new TurfGisTools().bufferPoint({
+        it('keeps the properties of the point', async () => {
+            const circle = await new TurfGisTools().bufferPoint({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -73,15 +73,15 @@ describe('TurfGisTools', () => {
             expect(circle?.properties).toMatchObject({ name: 'Ottawa' });
         });
 
-        it('measures in the unit it is told', () => {
+        it('measures in the unit it is told', async () => {
             const tools = new TurfGisTools();
             const request = { feature: ottawa, distance: 1 } as const;
 
             const miles = boundsOf(
-                tools.bufferPoint({ ...request, unit: 'miles' })!
+                (await tools.bufferPoint({ ...request, unit: 'miles' }))!
             );
             const kilometers = boundsOf(
-                tools.bufferPoint({ ...request, unit: 'kilometers' })!
+                (await tools.bufferPoint({ ...request, unit: 'kilometers' }))!
             );
 
             // A mile is 1.609 kilometres.
@@ -157,18 +157,98 @@ describe('TurfGisTools', () => {
             expect(shared?.properties).toEqual({ name: 'shared' });
         });
     });
-});
 
-describe('getGisTools()', () => {
-    it('gives the Turf tools, the same ones to everyone, even to those who ask together', async () => {
-        const [first, second] = await Promise.all([
-            getGisTools(),
-            getGisTools(),
-        ]);
-        const third = await getGisTools();
+    describe('failures', () => {
+        it('are thrown by the union, not hidden in a null (null is only "no result")', () => {
+            const notAPolygon = {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'Point', coordinates: [1, 2] },
+            } as unknown as PolygonFeature;
 
-        expect(first).toBeInstanceOf(TurfGisTools);
-        expect(second).toBe(first);
-        expect(third).toBe(first);
+            expect(() =>
+                new TurfGisTools().unionPolygons([notAPolygon, square(0, 0)])
+            ).toThrow();
+        });
+
+        it('are thrown by the intersection', () => {
+            const notAPolygon = {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'Point', coordinates: [1, 2] },
+            } as unknown as PolygonFeature;
+
+            expect(() =>
+                new TurfGisTools().intersectPolygons(notAPolygon, square(0, 0))
+            ).toThrow();
+        });
+    });
+
+    describe('contains()', () => {
+        const container = square(0, 0, 10).geometry;
+
+        it('says a point inside is contained, and one outside is not', () => {
+            const tools = new TurfGisTools();
+
+            expect(
+                tools.contains(container, {
+                    type: 'Point',
+                    coordinates: [5, 5],
+                })
+            ).toBe(true);
+            expect(
+                tools.contains(container, {
+                    type: 'Point',
+                    coordinates: [20, 20],
+                })
+            ).toBe(false);
+        });
+
+        it('says a polygon inside is contained, and one that sticks out is not', () => {
+            const tools = new TurfGisTools();
+
+            expect(tools.contains(container, square(2, 2).geometry)).toBe(true);
+            expect(tools.contains(container, square(9, 9).geometry)).toBe(
+                false
+            );
+        });
+
+        it('takes a container of several polygons', () => {
+            const several: Geometry = {
+                type: 'MultiPolygon',
+                coordinates: [
+                    square(0, 0, 10).geometry.coordinates as never,
+                    square(20, 20, 10).geometry.coordinates as never,
+                ],
+            };
+            const tools = new TurfGisTools();
+
+            expect(
+                tools.contains(several, {
+                    type: 'Point',
+                    coordinates: [25, 25],
+                })
+            ).toBe(true);
+            expect(
+                tools.contains(several, {
+                    type: 'Point',
+                    coordinates: [15, 15],
+                })
+            ).toBe(false);
+        });
+
+        it('does not say a geometry of a type that it cannot check is contained', () => {
+            const lines: Geometry = {
+                type: 'MultiLineString',
+                coordinates: [
+                    [
+                        [1, 1],
+                        [2, 2],
+                    ],
+                ],
+            };
+
+            expect(new TurfGisTools().contains(container, lines)).toBe(false);
+        });
     });
 });

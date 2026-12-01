@@ -1,15 +1,9 @@
-import { union } from '@turf/union';
-import { intersect } from '@turf/intersect';
-import { featureCollection } from '@turf/helpers';
-import booleanContains from '@turf/boolean-contains';
+import type { FeatureCollection, Geometry as GeoJSONGeometry } from 'geojson';
 import type {
-    Feature as GeoJSONFeature,
-    FeatureCollection,
-    Geometry as GeoJSONGeometry,
-    Polygon as GeoJSONPolygon,
-    MultiPolygon as GeoJSONMultiPolygon,
-} from 'geojson';
-import type { PointFeature } from '../gisTools/gis-tools.types';
+    GisTools,
+    PointFeature,
+    PolygonFeature,
+} from '../gisTools/gis-tools.types';
 
 import {
     Feature,
@@ -26,11 +20,10 @@ import type {
 } from './ol-imports';
 import {
     CIRCLE_SIDES,
-    CONTAINABLE,
     DATA_PROJECTION,
     POLYGONAL_TYPES,
-} from './gis-tools.constants';
-import type { AreaGeometry } from './gis-tools.types';
+} from './ol-geometry-tools.constants';
+import type { AreaGeometry } from './ol-geometry-tools.types';
 
 const geoJsonFormat = new GeoJSON();
 
@@ -42,7 +35,7 @@ const projections = (projection: ProjectionLike) => ({
 
 /**
  * OL has no true "circle" geometry in GeoJSON terms, so approximate it as
- * a polygon before handing it to Turf.
+ * a polygon before handing it to the GIS tools.
  */
 const toPolygonalGeometry = (geometry: Geometry): Geometry =>
     geometry.getType() === 'Circle'
@@ -59,19 +52,23 @@ const toGeoJson = (
         projections(projection)
     ) as GeoJSONGeometry;
 
-/** OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for feeding into Turf's `union()`. */
+/** OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for the union and the intersection of the GIS tools. */
 const toGeoJsonPolygonalFeature = (
     geometry: Geometry,
     projection: ProjectionLike
-): GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon> =>
-    geoJsonFormat.writeFeatureObject(
+): PolygonFeature => {
+    const feature = geoJsonFormat.writeFeatureObject(
         new Feature(toPolygonalGeometry(geometry)),
         projections(projection)
-    ) as GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon>;
+    ) as PolygonFeature;
+
+    // A feature with no properties is written with `null`.
+    return { ...feature, properties: feature.properties ?? {} };
+};
 
 /**
  * The geometries with the GeometryCollections flattened (so a previous merge
- * result can be fed back in), split into the ones Turf can union and the rest.
+ * result can be fed back in), split into the ones that can be unioned and the rest.
  */
 const splitPolygonal = (
     geometries: Geometry[]
@@ -97,7 +94,8 @@ const splitPolygonal = (
  */
 const unionGeometries = (
     geometries: Geometry[],
-    projection: ProjectionLike
+    projection: ProjectionLike,
+    tools: GisTools
 ): AreaGeometry | null => {
     if (geometries.length === 0) return null;
 
@@ -110,7 +108,7 @@ const unionGeometries = (
         const features = polygonal.map((g) =>
             toGeoJsonPolygonalFeature(g, projection)
         );
-        const result = union(featureCollection(features));
+        const result = tools.unionPolygons(features);
         merged = result ? [result.geometry] : features.map((f) => f.geometry);
     }
 
@@ -133,7 +131,8 @@ const unionGeometries = (
  * cluster, transitively. Returns clusters as lists of indices into `features`.
  */
 const clusterByIntersection = (
-    features: Array<GeoJSONFeature<GeoJSONPolygon | GeoJSONMultiPolygon>>
+    features: PolygonFeature[],
+    tools: GisTools
 ): number[][] => {
     const parent = features.map((_, index) => index);
 
@@ -147,7 +146,7 @@ const clusterByIntersection = (
 
     for (let i = 0; i < features.length; i++) {
         for (let j = i + 1; j < features.length; j++) {
-            if (intersect(featureCollection([features[i], features[j]]))) {
+            if (tools.intersectPolygons(features[i], features[j])) {
                 const rootI = find(i);
                 const rootJ = find(j);
                 if (rootI !== rootJ) parent[rootI] = rootJ;
@@ -175,7 +174,8 @@ const clusterByIntersection = (
  */
 const group = (
     geometries: Geometry[],
-    projection: ProjectionLike
+    projection: ProjectionLike,
+    tools: GisTools
 ): AreaGeometry[] => {
     if (geometries.length === 0) return [];
 
@@ -184,19 +184,20 @@ const group = (
     const features = polygonal.map((g) =>
         toGeoJsonPolygonalFeature(g, projection)
     );
-    const clusters = clusterByIntersection(features);
+    const clusters = clusterByIntersection(features, tools);
 
     const groups = clusters
         .map((indices) =>
             unionGeometries(
                 indices.map((i) => polygonal[i]),
-                projection
+                projection,
+                tools
             )
         )
         .filter((g): g is AreaGeometry => !!g);
 
     for (const geometry of rest) {
-        const single = unionGeometries([geometry], projection);
+        const single = unionGeometries([geometry], projection, tools);
         if (single) groups.push(single);
     }
 
@@ -246,22 +247,17 @@ const toPointFeatures = (
         ];
     });
 
-/**
- * Is `geometry` fully contained within `container`?
- * booleanContains accepts MultiPolygon as the container since Turf 7.
- */
+/** Is `geometry` fully contained within `container`, a GeoJSON geometry? */
 const contains = (
     container: object,
     geometry: Geometry,
-    projection: ProjectionLike
-): boolean => {
-    const geoJson = toGeoJson(geometry, projection) as { type: string };
-    if (!CONTAINABLE.has(geoJson.type)) return false;
-    return booleanContains(
+    projection: ProjectionLike,
+    tools: GisTools
+): boolean =>
+    tools.contains(
         container as GeoJSONGeometry,
-        geoJson as unknown as GeoJSONGeometry
+        toGeoJson(geometry, projection)
     );
-};
 
 export {
     unionGeometries,
