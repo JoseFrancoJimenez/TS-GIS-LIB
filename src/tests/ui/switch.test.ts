@@ -53,15 +53,6 @@ describe('Switch', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('is not made inert when it is disabled: its input is, and still announced', () => {
-        const element = create({ text: 'RACE' });
-
-        element.disabled = true;
-
-        expect(element.elems.control.disabled).toBe(true);
-        expect(element.hasAttribute('inert')).toBe(false);
-    });
-
     it('falls back to aria-label, title, then a default name without text', () => {
         const element = create({ title: 'Layer' });
         const { control } = element.elems;

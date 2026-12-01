@@ -338,13 +338,6 @@ describe('Select', () => {
             expect(isOpen(select)).toBe(false);
         });
 
-        it('is not made inert when it is disabled: its field is, and still announced', () => {
-            const select = create(ITEMS, { disabled: '' });
-
-            expect(select.elems.input.disabled).toBe(true);
-            expect(select.hasAttribute('inert')).toBe(false);
-        });
-
         it('does not open when it is disabled, and closes if it becomes disabled', () => {
             const select = create(ITEMS, { disabled: '' });
             expect(select.elems.input.disabled).toBe(true);

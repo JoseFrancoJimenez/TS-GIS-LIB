@@ -7,12 +7,3 @@
 .web-component[hidden] {
     display: none !important;
 }
-
-/* A component that is disabled as a whole is `inert` (see `disabled` in
-   `web-component.ts`), and this dims it. A component that is one control (a
-   button, a switch, a field) is not inert: it disables its own control and dims
-   that, so it is not dimmed twice. `:where()` gives this no weight, so a
-   component or a page that sets its own `opacity` wins. */
-:where(.web-component[disabled][inert]) {
-    opacity: var(--web-component-disabled-opacity, 0.5);
-}

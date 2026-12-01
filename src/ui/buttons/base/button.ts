@@ -17,8 +17,7 @@ const css = ButtonConstants.CSS_CLASSES;
  * then a default label.
  *
  * `aria-expanded` and `aria-controls` set on the host go to the inner button,
- * which is the control: for a button that shows or hides something. So does
- * `disabled`: the component is not made `inert`, its button is disabled.
+ * which is the control: for a button that shows or hides something.
  *
  * Subclasses extend `observedAttributes` and override `afterRender` /
  * `attributeChangedCallback` (calling `super`) to add their own behavior.
@@ -28,7 +27,6 @@ class Button<
 > extends WebComponent<E> {
     static readonly tagName: string = ButtonConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
-    static readonly inertWhenDisabled: boolean = false;
 
     static get observedAttributes(): string[] {
         return [...ButtonConstants.OBSERVED_ATTRIBUTES];
@@ -62,6 +60,15 @@ class Button<
 
     set iconPosition(value: ButtonIconPosition) {
         this.setAttribute('icon-position', value);
+    }
+
+    /** Whether the button cannot be used. */
+    get disabled(): boolean {
+        return this.hasAttribute('disabled');
+    }
+
+    set disabled(value: boolean) {
+        this.toggleAttribute('disabled', value);
     }
 
     /**

@@ -76,16 +76,15 @@ class Toolbar extends WebComponent<ToolbarElements> {
         this.addEventListener('focusin', this.#onFocusIn);
         this.addEventListener('keydown', this.#onKeyDown);
 
-        // Items are added, hidden, disabled or made inert (a component that is
-        // disabled as a whole) after the toolbar renders, and each one changes
-        // which control is the tab stop.
+        // Items are added, hidden or disabled after the toolbar renders, and
+        // each one changes which control is the tab stop.
         new MutationObserver(() => this.#syncTabStops()).observe(
             this.elems.items,
             {
                 childList: true,
                 subtree: true,
                 attributes: true,
-                attributeFilter: ['disabled', 'hidden', 'inert'],
+                attributeFilter: ['disabled', 'hidden'],
             }
         );
     }
@@ -126,20 +125,14 @@ class Toolbar extends WebComponent<ToolbarElements> {
 
     /**
      * The control of an item, or `null` when it has none that is enabled: the
-     * item is, or holds, a native control. One that is inside something inert
-     * (an item that is disabled as a whole) cannot be focused: it is not one.
+     * item is, or holds, a native control.
      */
     #controlOf(item: HTMLElement): HTMLElement | null {
-        const candidates = item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
-            ? [item]
-            : item.querySelectorAll<HTMLElement>(
+        return item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
+            ? item
+            : item.querySelector<HTMLElement>(
                   ToolbarConstants.FOCUSABLE_SELECTOR
               );
-
-        return (
-            [...candidates].find((control) => !control.closest('[inert]')) ??
-            null
-        );
     }
 
     /**

@@ -1,17 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { WebComponent } from '@/components';
 import { Toolbar } from '@/ui/toolbar';
 import { Button } from '@/ui/buttons';
-
-/** An item that is more than a control: it is disabled as a whole. */
-class Group extends WebComponent {
-    override html(): string {
-        return '<button type="button">One</button>';
-    }
-}
-
-customElements.define('toolbar-test-group', Group);
 
 const button = (title: string, disabled = false): Button => {
     const element = new Button();
@@ -136,29 +126,6 @@ describe('Toolbar', () => {
             const toolbar = create(button('A', true), button('B'));
 
             expect(controls(toolbar)[1].tabIndex).toBe(0);
-        });
-
-        it('skips an item that is disabled as a whole: the control in it cannot be focused', async () => {
-            const group = new Group();
-            group.disabled = true;
-            const toolbar = create(group, button('B'));
-            await Promise.resolve();
-
-            expect(controls(toolbar)[1].tabIndex).toBe(0);
-        });
-
-        it('gives the tab stop back to it when it is enabled', async () => {
-            const group = new Group();
-            group.disabled = true;
-            const toolbar = create(group, button('B'));
-            await Promise.resolve();
-
-            group.disabled = false;
-            await Promise.resolve();
-            await Promise.resolve();
-
-            expect(controls(toolbar)[0].tabIndex).toBe(0);
-            expect(controls(toolbar)[1].tabIndex).toBe(-1);
         });
 
         it('moves the tab stop to the control that was focused last', () => {

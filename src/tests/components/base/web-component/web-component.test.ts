@@ -76,24 +76,6 @@ class ExtendingComponent extends RootedComponent {
     static readonly rootClass: RootClasses = ['rooted', 'extending', ''];
 }
 
-/** Has a control of its own that is disabled, and nothing else in it. */
-class ControlsComponent extends WebComponent<{ own: HTMLButtonElement }> {
-    override html(): string {
-        return '<button data-elem="own" disabled></button>';
-    }
-}
-
-/** Is one control: it disables it and is not made inert. */
-class SingleControlComponent extends WebComponent<{ own: HTMLButtonElement }> {
-    static readonly inertWhenDisabled: boolean = false;
-
-    override html(): string {
-        return '<button data-elem="own"></button>';
-    }
-}
-
-customElements.define('wc-controls-component', ControlsComponent);
-customElements.define('wc-single-control-component', SingleControlComponent);
 customElements.define('wc-rooted-component', RootedComponent);
 customElements.define('wc-inheriting-component', InheritingComponent);
 customElements.define('wc-extending-component', ExtendingComponent);
@@ -376,80 +358,6 @@ describe('WebComponent', () => {
                 'web-component',
                 'rooted',
             ]);
-        });
-    });
-
-    describe('disabled', () => {
-        /** The attribute is watched: it takes a microtask to be followed. */
-        const settle = (): Promise<void> => Promise.resolve();
-
-        it('is the attribute, and is not there by default', () => {
-            const element = document.body.appendChild(new PlainComponent());
-            expect(element.disabled).toBe(false);
-
-            element.disabled = true;
-            expect(element.hasAttribute('disabled')).toBe(true);
-            expect(element.disabled).toBe(true);
-
-            element.disabled = false;
-            expect(element.hasAttribute('disabled')).toBe(false);
-        });
-
-        it('makes the whole component inert, at once when it is the property', () => {
-            const element = document.body.appendChild(new PlainComponent());
-
-            element.disabled = true;
-            expect(element.hasAttribute('inert')).toBe(true);
-
-            element.disabled = false;
-            expect(element.hasAttribute('inert')).toBe(false);
-        });
-
-        it('follows the attribute too, when it is set or removed with the DOM', async () => {
-            const element = document.body.appendChild(new PlainComponent());
-
-            element.setAttribute('disabled', '');
-            await settle();
-            expect(element.hasAttribute('inert')).toBe(true);
-
-            element.removeAttribute('disabled');
-            await settle();
-            expect(element.hasAttribute('inert')).toBe(false);
-        });
-
-        it('is inert when it renders if it was disabled before: in the markup or by the property', () => {
-            const marked = new PlainComponent();
-            marked.setAttribute('disabled', '');
-            const set = new PlainComponent();
-            set.disabled = true;
-
-            document.body.append(marked, set);
-
-            expect(marked.hasAttribute('inert')).toBe(true);
-            expect(set.hasAttribute('inert')).toBe(true);
-        });
-
-        it('leaves what is inside as it is: a control that was disabled still is when it is enabled', async () => {
-            const element = document.body.appendChild(new ControlsComponent());
-
-            element.disabled = true;
-            element.disabled = false;
-            await settle();
-
-            expect(element.elems.own.disabled).toBe(true);
-        });
-
-        it('is not made inert by a component that is one control, which disables its own', async () => {
-            const element = document.body.appendChild(
-                new SingleControlComponent()
-            );
-
-            element.disabled = true;
-            element.setAttribute('disabled', '');
-            await settle();
-
-            expect(element.disabled).toBe(true);
-            expect(element.hasAttribute('inert')).toBe(false);
         });
     });
 

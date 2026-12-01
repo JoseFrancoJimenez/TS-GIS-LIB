@@ -364,13 +364,6 @@ describe('Typeahead', () => {
             expect(isOpen(typeahead)).toBe(false);
         });
 
-        it('is not made inert when it is disabled: its field is, and still announced', () => {
-            const typeahead = create(vi.fn(), { disabled: '' });
-
-            expect(typeahead.elems.input.disabled).toBe(true);
-            expect(typeahead.hasAttribute('inert')).toBe(false);
-        });
-
         it('does not search while disabled', async () => {
             const source = vi.fn(filtering(PLACES));
             const typeahead = create(source, { disabled: '' });

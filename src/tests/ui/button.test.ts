@@ -44,15 +44,6 @@ describe('Button', () => {
         expect(control(button).disabled).toBe(true);
     });
 
-    it('is not made inert when it is disabled: its button is, and still announced', () => {
-        const button = create({ text: 'Save' });
-
-        button.disabled = true;
-
-        expect(control(button).disabled).toBe(true);
-        expect(button.hasAttribute('inert')).toBe(false);
-    });
-
     it('needs no aria-label when it has visible text', () => {
         expect(
             control(create({ text: 'Save' })).hasAttribute('aria-label')
