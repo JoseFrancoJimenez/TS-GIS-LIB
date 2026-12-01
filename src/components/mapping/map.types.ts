@@ -113,6 +113,12 @@ interface LibMap {
     removeLayer(id: string): void;
     getLayer(id: string): unknown;
     getLayerLoadErrors(): LayerLoadError[];
+    /**
+     * Asks a layer to load again, such as one that failed: it forgets what it
+     * has and requests it anew. When it loads, its error goes away, as it does
+     * when a layer loads the first time. Throws if there is no such layer.
+     */
+    retryLayer(id: string): void;
     applyLayerRendererFilter(params: unknown): Promise<void>;
     resetLayerRendererFilter(layerId: string): void;
     hitTest(

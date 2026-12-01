@@ -5,9 +5,7 @@ import { appConfig } from './config';
 import { connectMapLayers } from './map';
 import { AppState } from './state';
 import {
-    ClickHistory,
     connectSearch,
-    createInfoText,
     createToolbarWidgets,
     DataAccuracyNotice,
     LayerLoadErrors,
@@ -19,49 +17,42 @@ import type { AppWidgetsRecord, Subscription } from '@/components';
 import type { LibMap } from '@/components/mapping';
 import { ToolbarBuilder } from '@/components/toolbar-builder';
 import { MapUIShell } from '@/ui/mapShell';
-import { Panel } from '@/ui/panel';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
 import { ZoomControl } from '@/widgets/zoomControl';
 
 /** The elements of the template that the application works with. */
 interface ExampleWidgets extends AppWidgetsRecord {
-    infoPanel: Panel;
     clickPopup: Popup;
     clickBody: HTMLElement;
     loadErrors: LayerLoadErrors;
 }
 
 /**
- * Example application: shows the clicked coordinates in a popup, and has
- * toolbars made by the `ToolbarBuilder` from `ui/toolbars.constants.ts`: two on
- * the right (buttons that move the map, and buttons that show a search of
- * places, help, the clicks and the layers in a panel) and two in the bottom
- * corners, whose panels grow upwards. The map is full size: the page gives the
- * application the whole window. The "Map info" panel is placed against the map
- * and capped to its room, so a small window shows it narrower. The map has the scale line of its
- * engine, and a `ZoomControl` widget (the zoom buttons and a slider) that the
- * application puts in the free area of the shell.
+ * Example application, laid out as the one it follows: a title bar over the map,
+ * which takes the rest of the window, and a toolbar in each corner that opens
+ * its tools in a panel (`ui/toolbars.constants.ts`, made by the
+ * `ToolbarBuilder`). A click on the map shows its coordinates in a popup.
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
  * the groups and the order). They go to the `AppState`, which is what the
- * widgets share: the table of contents of the layers (the "Layers" tool) tells
- * the state what the user does with them, turning one on or off or moving it,
- * and `connectMapLayers()` has the map do what the state says.
+ * widgets share: the table of contents of the layers (the "Table of contents"
+ * tool) tells the state what the user does with them, turning one on or off or
+ * moving it, the legend shows the ones that are on, and `connectMapLayers()`
+ * has the map do what the state says. The map has the scale line of its
+ * engine, and a `ZoomControl` widget (the zoom buttons and a slider) at the top
+ * left, over the toolbar of that corner.
  *
- * It has a layout of its own: a title bar over the map, instead of the base
- * application's map alone. The template declares what is there from the start,
- * as tags: the `MapUIShell`, with the info panel, the click popup and two
- * notices in it (the accuracy of the data, and the layers that did not load).
- * The template says `mapHost()` is the shell: the map uses that shell as it is,
- * instead of creating one inside an element. The toolbars, which need the map,
- * are added in `initialize()`.
+ * The template declares what is there from the start, as tags: the
+ * `MapUIShell`, with the click popup and two notices in it (the accuracy of the
+ * data, and the layers that did not load). The template says `mapHost()` is the
+ * shell: the map uses that shell as it is, instead of creating one inside an
+ * element. The toolbars and the zoom control, which need the map, are added in
+ * `initialize()`.
  */
 class GISApplicationExample extends GISApplication<ExampleWidgets> {
     static readonly tagName: string = 'gis-application-example';
 
-    /** The clicks of the map, newest first: what the "Clicks" tool shows. */
-    #clicks = new ClickHistory();
     #clickSubscription: Subscription | null = null;
 
     /** The shell of the template is the map's host. */
@@ -69,20 +60,17 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         return this.elems['map-shell'];
     }
 
-    /** Gives the info panel its text, and the popup the shell to stay inside. */
+    /** Gives the popup the shell to stay inside. */
     afterRender(): void {
         super.afterRender();
-        const { infoPanel, clickPopup } = this.widgets;
 
-        infoPanel.content = createInfoText();
-        // The map is smaller than the window: stay inside it, not the window.
-        clickPopup.boundary = this.elems['map-shell'];
+        // The window has the title bar too: stay inside the map, not the window.
+        this.widgets.clickPopup.boundary = this.elems['map-shell'];
     }
 
     /** A title bar and, under it, the map shell, which takes the rest. */
     html(): string {
         const { tagName: shell } = MapUIShell;
-        const { tagName: panel } = Panel;
         const { tagName: popup } = Popup;
         const { tagName: handle } = DragButton;
         const { tagName: notice } = DataAccuracyNotice;
@@ -93,12 +81,6 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                 <h1>GIS application example</h1>
             </header>
             <${shell} class="example-map" data-elem="map-shell">
-                <!-- Not in a toolbar: placed against the map, in the shell's
-                     free area (what has no \`slot\`). Its CSS (\`.info-panel\`)
-                     caps it to the room the map has left. (The zoom control
-                     sits in the top-left corner.) -->
-                <${panel} class="info-panel" label="Map info" open data-elem="infoPanel" data-app-widget></${panel}>
-
                 <!-- Shows where the map was clicked. The handle in its header
                      moves the popup that holds it. -->
                 <${popup} label="Clicked point" data-elem="clickPopup" data-app-widget>
@@ -128,45 +110,39 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         connectMapLayers(map, AppState);
         this.widgets.loadErrors.connect(map, AppState);
 
-        const widgets = createToolbarWidgets(map, this.#clicks);
+        // A widget does not place itself: the application says where. The
+        // zoom control goes first in the top-left corner, so the toolbar of
+        // that corner, which is added next, is under it.
+        map.shell.addContent(
+            new ZoomControl().configure({ map, slider: true }),
+            'topLeft'
+        );
+
+        const widgets = createToolbarWidgets(map);
         const toolbars = new ToolbarBuilder(map.shell, widgets).buildMany(
             TOOLBARS
         );
-        connectSearch(widgets.search, map, toolbars.panels.toolbox);
+        connectSearch(widgets.search, map, toolbars.topLeft.toolbox);
 
         // The scale line is the one of the map engine, not a widget of ours.
         map.addScaleLine({ units: 'metric', minWidth: 100, maxWidth: 200 });
 
-        // A widget does not place itself: the application says where. The
-        // zoom control goes in the free area of the shell (`manual`), which has
-        // no layout: `gis-application-example.css` places it.
-        map.shell.addContent(
-            new ZoomControl().configure({ map, slider: true }),
-            'manual'
-        );
-
         // The panel opened last is in front, whichever corner it is in.
-        stackPanels(
-            Object.values(toolbars).map(({ toolbox }) => toolbox),
-            [this.widgets.infoPanel]
-        );
+        stackPanels(Object.values(toolbars).map(({ toolbox }) => toolbox));
 
         this.#clickSubscription?.remove();
         this.#clickSubscription = map.on('singleclick', this.#onMapClick);
     }
 
-    /** Shows the clicked coordinates in the popup and in the clicks panel. */
+    /** Shows the clicked coordinates in the popup. */
     #onMapClick = (payload: object): void => {
         const { clickPopup, clickBody } = this.widgets;
         const { coordinate, originalEvent } = payload as MapBrowserEvent;
         const [lon, lat] = toLonLat(coordinate);
         const { clientX, clientY } = originalEvent as MouseEvent;
 
-        const text = `${lon.toFixed(4)}, ${lat.toFixed(4)}`;
-
-        clickBody.textContent = text;
+        clickBody.textContent = `${lon.toFixed(4)}, ${lat.toFixed(4)}`;
         clickPopup.showAt(clientX, clientY);
-        this.#clicks.addClick(text);
     };
 }
 

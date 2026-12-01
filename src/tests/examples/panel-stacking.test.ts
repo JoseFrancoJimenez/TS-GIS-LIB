@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { stackPanels } from '@/examples/app/ui/panel-stacking';
 import { Button } from '@/ui/buttons';
-import { Panel } from '@/ui/panel';
 import { Toolbox } from '@/ui/toolbox';
 
 /** A toolbox with a tool with content for each id. */
@@ -21,14 +20,6 @@ const createToolbox = (...ids: string[]): Toolbox => {
     return document.body.appendChild(toolbox);
 };
 
-/** A panel that is in the page on its own. */
-const createPanel = (open = false): Panel => {
-    const panel = new Panel();
-    panel.label = 'Free';
-    panel.open = open;
-    return document.body.appendChild(panel);
-};
-
 /** The `z-index` of the panel of a toolbox, as the page set it. */
 const zOf = (toolbox: Toolbox): string => toolbox.elems.panel.style.zIndex;
 
@@ -43,7 +34,7 @@ describe('stackPanels', () => {
             createToolbox('t'),
             createToolbox('t'),
         ];
-        stackPanels([a, b, c], []);
+        stackPanels([a, b, c]);
 
         a.active = 't';
         expect(zOf(a)).toBe('1');
@@ -57,7 +48,7 @@ describe('stackPanels', () => {
 
     it('does not follow the order of the toolboxes in the page', () => {
         const [first, second] = [createToolbox('t'), createToolbox('t')];
-        stackPanels([first, second], []);
+        stackPanels([first, second]);
 
         second.active = 't';
         first.active = 't';
@@ -72,7 +63,7 @@ describe('stackPanels', () => {
             createToolbox('t'),
             createToolbox('t'),
         ];
-        stackPanels([a, b, c], []);
+        stackPanels([a, b, c]);
         a.active = 't';
         b.active = 't';
         c.active = 't';
@@ -89,7 +80,7 @@ describe('stackPanels', () => {
             createToolbox('t'),
             createToolbox('t'),
         ];
-        stackPanels([a, b, c], []);
+        stackPanels([a, b, c]);
         a.active = 't';
         b.active = 't';
         c.active = 't';
@@ -102,7 +93,7 @@ describe('stackPanels', () => {
 
     it('brings a toolbox to the front when it changes tool while it is open', () => {
         const [a, b] = [createToolbox('one', 'two'), createToolbox('t')];
-        stackPanels([a, b], []);
+        stackPanels([a, b]);
         a.active = 'one';
         b.active = 't';
         expect(zOf(a)).toBe('1');
@@ -115,7 +106,7 @@ describe('stackPanels', () => {
 
     it('follows a panel that the user closes, which the toolbox turns into toolchange', () => {
         const [a, b] = [createToolbox('t'), createToolbox('t')];
-        stackPanels([a, b], []);
+        stackPanels([a, b]);
         a.active = 't';
         b.active = 't';
 
@@ -126,33 +117,7 @@ describe('stackPanels', () => {
         expect(zOf(b)).toBe('1');
     });
 
-    it('stacks the panels that are in the page on their own with the ones of the toolboxes', () => {
-        const toolbox = createToolbox('t');
-        const free = createPanel();
-        stackPanels([toolbox], [free]);
-
-        free.open = true;
-        expect(free.style.zIndex).toBe('1');
-
-        toolbox.active = 't';
-        expect([free.style.zIndex, zOf(toolbox)]).toEqual(['1', '2']);
-
-        free.open = false;
-        free.open = true;
-        expect([zOf(toolbox), free.style.zIndex]).toEqual(['1', '2']);
-    });
-
-    it('clears the z-index of a panel on its own that is closed', () => {
-        const free = createPanel(true);
-        stackPanels([], [free]);
-        expect(free.style.zIndex).toBe('1');
-
-        free.open = false;
-
-        expect(free.style.zIndex).toBe('');
-    });
-
-    it('ranks what is open when it is called: toolboxes first, then the panels', () => {
+    it('ranks what is open when it is called, in the order it is given', () => {
         const [a, b, idle] = [
             createToolbox('t'),
             createToolbox('t'),
@@ -160,19 +125,16 @@ describe('stackPanels', () => {
         ];
         a.active = 't';
         b.active = 't';
-        const free = createPanel(true);
-        const closed = createPanel();
 
-        stackPanels([a, b, idle], [free, closed]);
+        stackPanels([a, b, idle]);
 
-        expect([zOf(a), zOf(b), free.style.zIndex]).toEqual(['1', '2', '3']);
+        expect([zOf(a), zOf(b)]).toEqual(['1', '2']);
         expect(zOf(idle)).toBe('');
-        expect(closed.style.zIndex).toBe('');
     });
 
     it('does not touch the toolbox, only its panel', () => {
         const toolbox = createToolbox('t');
-        stackPanels([toolbox], []);
+        stackPanels([toolbox]);
 
         toolbox.active = 't';
 
@@ -192,7 +154,7 @@ describe('stackPanels', () => {
                 createToolbox('t'),
                 createToolbox('t'),
             ];
-            stackPanels([a, b, c], []);
+            stackPanels([a, b, c]);
             a.active = 't';
             b.active = 't';
             c.active = 't';
@@ -204,7 +166,7 @@ describe('stackPanels', () => {
 
         it('brings a panel to the front when what is pressed is inside it', () => {
             const [a, b] = [createToolbox('t'), createToolbox('t')];
-            stackPanels([a, b], []);
+            stackPanels([a, b]);
             a.active = 't';
             b.active = 't';
 
@@ -215,7 +177,7 @@ describe('stackPanels', () => {
 
         it('brings it to the front even if what is pressed stops the event', () => {
             const [a, b] = [createToolbox('t'), createToolbox('t')];
-            stackPanels([a, b], []);
+            stackPanels([a, b]);
             a.active = 't';
             b.active = 't';
             const inside = a.elems.panel.elems.content;
@@ -228,21 +190,9 @@ describe('stackPanels', () => {
             expect([zOf(b), zOf(a)]).toEqual(['1', '2']);
         });
 
-        it('brings a panel on its own to the front', () => {
-            const toolbox = createToolbox('t');
-            const free = createPanel(true);
-            stackPanels([toolbox], [free]);
-            toolbox.active = 't';
-            expect(zOf(toolbox)).toBe('2');
-
-            press(free);
-
-            expect([zOf(toolbox), free.style.zIndex]).toEqual(['1', '2']);
-        });
-
         it('changes nothing for the panel that is already in front', () => {
             const [a, b] = [createToolbox('t'), createToolbox('t')];
-            stackPanels([a, b], []);
+            stackPanels([a, b]);
             a.active = 't';
             b.active = 't';
 
@@ -253,14 +203,11 @@ describe('stackPanels', () => {
 
         it('does not stack a panel that is closed', () => {
             const toolbox = createToolbox('t');
-            const free = createPanel();
-            stackPanels([toolbox], [free]);
+            stackPanels([toolbox]);
 
             press(toolbox.elems.panel);
-            press(free);
 
             expect(zOf(toolbox)).toBe('');
-            expect(free.style.zIndex).toBe('');
         });
 
         it('does not bring a panel to the front when another one is pressed', () => {
@@ -269,7 +216,7 @@ describe('stackPanels', () => {
                 createToolbox('t'),
                 createToolbox('t'),
             ];
-            stackPanels([a, b, c], []);
+            stackPanels([a, b, c]);
             a.active = 't';
             b.active = 't';
             c.active = 't';

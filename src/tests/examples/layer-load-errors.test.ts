@@ -4,15 +4,17 @@ import type { LayerLoadError, LibMap } from '@/components/mapping/map.types';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
 import { LayerLoadErrors } from '../../examples/app/ui/layer-load-errors';
+import { Button } from '@/ui/buttons';
 
 /**
  * A map that only knows what the layer load errors ask of it: the layers that
- * fail now, and to be listened to. `fail()` is the map telling that the layers
- * that fail are now these.
+ * fail now, to be listened to, and to try a layer again. `fail()` is the map
+ * telling that the layers that fail are now these.
  */
 const createMap = (failing: string[] = []) => {
     const handlers = new Set<(payload: object) => void>();
     const map = {
+        retryLayer: vi.fn(),
         getLayerLoadErrors: vi.fn((): LayerLoadError[] =>
             failing.map((layerId) => ({ layerId }))
         ),
@@ -47,10 +49,16 @@ const create = (failing: string[] = [], state: State = freshState()) => {
     return { loadErrors, fail, map };
 };
 
+/** What it says of each layer that fails. */
 const lines = (loadErrors: LayerLoadErrors): string[] =>
-    [...loadErrors.querySelectorAll('li')].map(
-        (item) => item.textContent ?? ''
+    [...loadErrors.querySelectorAll('.layer-load-errors__message')].map(
+        (message) => message.textContent ?? ''
     );
+
+/** The buttons that try a layer again, one for each line. */
+const retryButtons = (loadErrors: LayerLoadErrors): Button[] => [
+    ...loadErrors.querySelectorAll<Button>('.layer-load-errors__retry'),
+];
 
 const pillOf = (loadErrors: LayerLoadErrors) => loadErrors.elems.pill;
 
@@ -82,7 +90,6 @@ describe('LayerLoadErrors', () => {
             expect(pillOf(loadErrors).expanded).toBe(true);
             expect(lines(loadErrors)).toHaveLength(1);
             expect(lines(loadErrors)[0]).toContain(first.label);
-            expect(lines(loadErrors)[0]).toContain('Refresh the page');
         });
 
         it('says the failure to a screen reader', () => {
@@ -196,6 +203,41 @@ describe('LayerLoadErrors', () => {
             expect(pillOf(loadErrors).hidden).toBe(true);
             expect(lines(loadErrors)).toEqual([]);
             expect(statusOf(loadErrors)).toBe('');
+        });
+    });
+
+    describe('the button of a layer that fails', () => {
+        it('has a button for each line, named for its layer', () => {
+            const { loadErrors, fail } = create();
+
+            fail(first.id, second.id);
+
+            const buttons = retryButtons(loadErrors);
+            expect(buttons).toHaveLength(2);
+            expect(buttons[0].text).toBe('Try again');
+            expect(buttons[0].title).toContain(first.label);
+            expect(buttons[1].title).toContain(second.label);
+        });
+
+        it('asks the map to load that layer again, and only that one', () => {
+            const { loadErrors, fail, map } = create();
+            fail(first.id, second.id);
+
+            retryButtons(loadErrors)[1].click();
+
+            expect(map.retryLayer).toHaveBeenCalledTimes(1);
+            expect(map.retryLayer).toHaveBeenCalledWith(second.id);
+        });
+
+        it('leaves the line there until the map says the layer loaded', () => {
+            const { loadErrors, fail } = create();
+            fail(first.id);
+
+            retryButtons(loadErrors)[0].click();
+            expect(lines(loadErrors)).toHaveLength(1);
+
+            fail();
+            expect(lines(loadErrors)).toEqual([]);
         });
     });
 

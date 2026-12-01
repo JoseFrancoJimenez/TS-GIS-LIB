@@ -7,6 +7,7 @@
         --pill-border-color: #9c0000;
         --pill-toggle-background: #ff6c6c;
         --pill-color: #0f172a;
+        --pill-max-width: 28rem;
         --pill-max-height: 15rem;
     }
 
@@ -29,9 +30,31 @@
         overflow-wrap: anywhere;
     }
 
+    /* The message and, after it, the button that tries the layer again. */
+    .layer-load-errors__list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
     .layer-load-errors__list li + li {
         padding-top: 0.5rem;
         border-top: 1px solid #000;
+    }
+
+    .layer-load-errors__message {
+        min-width: 0;
+    }
+
+    .layer-load-errors__retry {
+        flex: none;
+        --button-component-min-height: 1.75rem;
+        --button-component-padding: 0.2rem 0.6rem;
+        --button-component-border-color: #9c0000;
+        --button-component-background: rgb(255 255 255 / 55%);
+        --button-component-hover-background: rgb(255 255 255 / 85%);
+        font-size: 0.8125rem;
     }
 
     /* What a screen reader hears when a layer fails: it is not drawn. */

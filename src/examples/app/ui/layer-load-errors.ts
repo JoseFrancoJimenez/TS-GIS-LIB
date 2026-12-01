@@ -1,10 +1,11 @@
 import './layer-load-errors.css';
-import { TEXTS } from './layer-load-errors.constants';
+import { RETRY_ICON, TEXTS } from './layer-load-errors.constants';
 import { AppState } from '../state';
 import type { State } from '../state';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import type { LayerLoadError, LibMap } from '@/components/mapping';
+import { Button } from '@/ui/buttons';
 import { Pill } from '@/ui/pill';
 import { generateId } from '@/utils/core';
 
@@ -16,14 +17,17 @@ interface LayerLoadErrorsElements extends ElemsRecord {
 
 /**
  * The layers of the map that did not load, in a pill: it is hidden while all
- * of them load, and shows a list when one does not, with what to do. A layer
+ * of them load, and shows a list when one does not, with a button for each to
+ * ask the map to load it again (`retryLayer()`). A layer
  * that fails when there was none expands the pill, even if the user had
  * collapsed it; the user collapses it to a round button (the pill's) and it
  * comes back by itself only for a failure that is new. It says each new
  * failure to a screen reader.
  *
  * It follows what the map says (`layerLoadErrorsChanged`) and names a layer as
- * the state does (its label). It is only for this app, so it is not in the
+ * the state does (its label). A layer that loads after the retry goes from the
+ * list by itself, as one that loads at any other time; one that fails again
+ * stays in it. It is only for this app, so it is not in the
  * library: it is a `Pill` of the library with the list, the texts and the rules
  * of this app.
  *
@@ -34,6 +38,7 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     static readonly rootClass: RootClasses = 'layer-load-errors';
 
     #state: State = AppState;
+    #map: LibMap | null = null;
     #headingId = generateId('layer-load-errors-heading');
     /** The layers that are failing now, to tell which failure is new. */
     #failing = new Set<string>();
@@ -41,6 +46,7 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     /** Shows the layers that fail now and follows the map. */
     connect(map: LibMap, state: State = AppState): void {
         this.#state = state;
+        this.#map = map;
 
         this.#show(map.getLayerLoadErrors());
         map.on('layerLoadErrorsChanged', this.#onErrorsChanged);
@@ -99,14 +105,36 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
 
     #buildItem(layerId: string): HTMLLIElement {
         const item = document.createElement('li');
-        item.textContent = this.#message(layerId);
+
+        const message = document.createElement('span');
+        message.className = 'layer-load-errors__message';
+        message.textContent = this.#message(layerId);
+
+        const retry = new Button().configure({
+            text: TEXTS.retry,
+            icon: RETRY_ICON,
+            title: TEXTS.retryTitle(this.#nameOf(layerId)),
+        });
+        retry.classList.add('layer-load-errors__retry');
+        retry.addEventListener('click', () => this.#retry(layerId));
+
+        item.append(message, retry);
         return item;
     }
 
-    /** What it says of a layer: by its label in the state, or by its id. */
+    /** Asks the map to load the layer again. */
+    #retry(layerId: string): void {
+        this.#map?.retryLayer(layerId);
+    }
+
+    /** A layer by its label in the state, or by its id. */
+    #nameOf(layerId: string): string {
+        return this.#state.getLayers().get(layerId)?.label ?? layerId;
+    }
+
+    /** What it says of a layer that did not load. */
     #message(layerId: string): string {
-        const label = this.#state.getLayers().get(layerId)?.label ?? layerId;
-        return TEXTS.failed(label);
+        return TEXTS.failed(this.#nameOf(layerId));
     }
 
     #onErrorsChanged = (payload: object): void => {

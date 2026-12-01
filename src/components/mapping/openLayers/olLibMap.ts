@@ -133,6 +133,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return Array.from(this.#layerLoadErrors.values());
     }
 
+    /** Has the source of the layer forget what it has, so that it asks for it again. */
+    retryLayer(id: string): void {
+        this.getLayer(id).getSource()?.refresh();
+    }
+
     #recordLayerLoadError(layerId: string): MapTypes.LayerLoadError {
         const existingError = this.#layerLoadErrors.get(layerId);
         if (existingError) return existingError;

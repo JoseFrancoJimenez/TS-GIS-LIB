@@ -1,4 +1,3 @@
-import type { Panel } from '@/ui/panel';
 import type { Toolbox } from '@/ui/toolbox';
 
 /**
@@ -11,23 +10,20 @@ import type { Toolbox } from '@/ui/toolbox';
  * The panels do not know each other, nor what they are in: it is this function,
  * the composer, that listens to them. It stacks the panel of each toolbox (it
  * hears `toolchange`, since a toolbox keeps the `openchange` of its panel to
- * itself) and the panels that are in the shell on their own. A toolbox that
- * changes tool while it is open counts as opened again, so it comes to the
- * front. Pressing the pointer anywhere on an open panel brings it to the front
- * too (as it happens, so that what is pressed is already in front when the
- * press ends, and even if what was pressed stops the event).
+ * itself). A toolbox that changes tool while it is open counts as opened
+ * again, so it comes to the front. Pressing the pointer anywhere on an open
+ * panel brings it to the front too (as it happens, so that what is pressed is
+ * already in front when the press ends, and even if what was pressed stops the
+ * event).
  *
  * The panels get a `z-index` of 1, 2, 3... from the back to the front, only
  * while they are open, so the toolbars have to be above all of them (no panel
  * may cover a button): see `--toolbar-z-index` in `gis-application-example.css`.
  *
  * Call it once the toolboxes are in the page. A panel that is open when it is
- * called is put at the back, in the order it is given, toolboxes first.
+ * called is put at the back, in the order it is given.
  */
-const stackPanels = (
-    toolboxes: readonly Toolbox[],
-    panels: readonly Panel[]
-): void => {
+const stackPanels = (toolboxes: readonly Toolbox[]): void => {
     // The elements that are open, from the back to the front.
     const open: HTMLElement[] = [];
 
@@ -58,13 +54,6 @@ const stackPanels = (
 
         track(panel, () => toolbox.active !== null);
         toolbox.addEventListener('toolchange', onToolChange);
-    }
-
-    for (const panel of panels) {
-        const onOpenChange = (): void => update(panel, panel.open);
-
-        track(panel, () => panel.open);
-        panel.addEventListener('openchange', onOpenChange);
     }
 };
 
