@@ -1,4 +1,5 @@
 export { ClickHistory } from './click-history';
+export { LayersLegend } from './layers-legend';
 export { LayersToc } from './layers-toc';
 export { createSearch, connectSearch } from './location-search';
 export { SEARCH_TOOL } from './location-search.constants';

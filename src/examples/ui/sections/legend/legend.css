@@ -1,0 +1,7 @@
+/* A box for a legend. The lines under it are `.demo` (shared/demo.css). */
+.legend-demo {
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}

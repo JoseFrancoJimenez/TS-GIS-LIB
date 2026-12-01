@@ -8,9 +8,10 @@ import type { ToolbarConfig } from '@/components/toolbar-builder';
  * corners, so it grows upwards.
  *
  * The size each panel needs is not here but in `panel-contents.css`, under
- * `.map-toolbox[active='...']` and `.corner-toolbox-right[active='...']`: the
- * clicks and the long lists can grow, so they have a max height and scroll.
- * The ones without one are limited by the room the panel has.
+ * `.map-toolbox[active='...']`, `.corner-toolbox-left[active='...']` and
+ * `.corner-toolbox-right[active='...']`: the clicks, the legend and the long
+ * lists can grow, so they have a max height and scroll. The ones without one
+ * are limited by the room the panel has.
  */
 const TOOLBARS = {
     // The buttons that move the map: they open no panel.
@@ -62,12 +63,13 @@ const TOOLBARS = {
     bottomLeft: {
         position: 'bottomLeft',
         label: 'Bottom left tools',
+        classNames: ['corner-toolbox-left'],
         items: [
             {
                 id: 'legend',
                 type: 'panel',
                 widget: 'legend',
-                title: 'Legend (short)',
+                title: 'Legend',
                 icon: 'fa-solid fa-list',
             },
             {

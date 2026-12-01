@@ -29,6 +29,7 @@ describe('the index of the library', () => {
             expect.arrayContaining([
                 'DragButton',
                 'HomeButton',
+                'Legend',
                 'LocationSearch',
                 'Toc',
             ])
@@ -51,6 +52,7 @@ describe('the index of the library', () => {
         expect(Lib.Button.Button).toBeTypeOf('function');
         expect(Lib.Button.ToggleButton).toBeTypeOf('function');
         expect(Lib.Toc.Toc).toBeTypeOf('function');
+        expect(Lib.Legend.Legend).toBeTypeOf('function');
         expect(Lib.Select.Select).toBeTypeOf('function');
         expect(Lib.Combobox.Combobox).toBeTypeOf('function');
         expect(Lib.ToolbarBuilder.ToolbarBuilder).toBeTypeOf('function');

@@ -1,0 +1,1 @@
+export { LegendExample } from './legend';

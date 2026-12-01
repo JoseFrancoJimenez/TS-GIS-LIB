@@ -37,3 +37,12 @@
     left: 50%;
     transform: translate(-50%, -50%);
 }
+
+/* A control over the map, in its top-left corner, above what is placed in the
+   middle (a small box leaves the two on top of each other). */
+.map-demo-corner {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1;
+}

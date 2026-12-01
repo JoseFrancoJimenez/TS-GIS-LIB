@@ -11,5 +11,9 @@
         "attributions": "© OpenRailwayMap — map data © OpenStreetMap contributors",
         "maxZoom": 19
     },
-    "visible": true
+    "visible": true,
+    "legend": {
+        "icon": "fa-solid fa-train",
+        "subLabel": "Railway lines and stations, from OpenRailwayMap."
+    }
 }

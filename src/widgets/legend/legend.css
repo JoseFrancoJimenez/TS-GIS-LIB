@@ -1,0 +1,129 @@
+legend-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that sizes it, or makes it
+   scroll, wins whatever the order of the stylesheets. */
+:where(.legend-component) {
+    display: block;
+}
+
+.legend-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the legend:
+       --legend-color           the text (default #0f172a)
+       --legend-muted-color     the lines under a label, and the arrow
+                                (default #64748b)
+       --legend-border-color    the lines between the cards (default #e2e8f0)
+    ── */
+    color: var(--legend-color, #0f172a);
+    font-family: inherit;
+
+    .legend__summary {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.7rem 0.5rem;
+        border-bottom: 1px solid var(--legend-border-color, #e2e8f0);
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        /* The arrow: it turns when the card is open. */
+        &::after {
+            content: '\003E';
+            flex: 0 0 auto;
+            margin-left: auto;
+            color: var(--legend-muted-color, #64748b);
+            font-size: 1rem;
+            font-weight: 700;
+            transition: transform 0.18s ease;
+        }
+    }
+
+    .legend__layer[open] > .legend__summary::after {
+        transform: rotate(90deg);
+    }
+
+    .legend__icon {
+        flex: 0 0 auto;
+        width: 1.25rem;
+        text-align: center;
+    }
+
+    .legend__label {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .legend__body {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.6rem 0.5rem 0.75rem 1.25rem;
+        border-bottom: 1px solid var(--legend-border-color, #e2e8f0);
+    }
+
+    .legend__sublabel {
+        color: var(--legend-muted-color, #64748b);
+        font-size: 0.78rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .legend__entries {
+        display: grid;
+        gap: 0.45rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .legend__entry {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .legend__symbol {
+        display: block;
+        flex: 0 0 auto;
+        width: 1.25rem;
+        height: 1.25rem;
+        object-fit: contain;
+    }
+
+    /* A colour, as a small square: it is smaller than a symbol. */
+    .legend__swatch {
+        width: 0.85rem;
+        height: 0.85rem;
+        border: 1px solid rgb(15 23 42 / 20%);
+        border-radius: 0.2rem;
+        background-color: #fff;
+    }
+
+    .legend__text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+    }
+
+    .legend__entry-label {
+        font-size: 0.8125rem;
+        line-height: 1.3;
+    }
+
+    .legend__entry-sublabel {
+        color: var(--legend-muted-color, #64748b);
+        font-size: 0.75rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+}
