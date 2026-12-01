@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import type { LayerConfig } from '../../examples/app/config/config.types';
+import type { TileLayerConfig } from '../../examples/app/config/config.types';
 import { AppState, State } from '../../examples/app/state';
 
-const layer = (id: string, extra: Partial<LayerConfig> = {}): LayerConfig => ({
+const layer = (
+    id: string,
+    extra: Partial<TileLayerConfig> = {}
+): TileLayerConfig => ({
     type: 'tile',
     id,
     label: id.toUpperCase(),
@@ -166,6 +169,53 @@ describe('the state of the app', () => {
             subscription.remove();
             state.updateLayerVisibility({ layerId: 'a', visible: false });
 
+            expect(heard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('filtering a layer', () => {
+        const keepAll = (): boolean => true;
+
+        it('dispatches filterChanged with the layer and what filters it', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('filterChanged', heard);
+
+            state.updateFilter({ layerId: 'a', filterFn: keepAll });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({
+                layerId: 'a',
+                filterFn: keepAll,
+            });
+        });
+
+        it('dispatches the reset of a filter', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('filterChanged', heard);
+
+            state.updateFilter({ layerId: 'b', reset: true });
+
+            expect(heard).toHaveBeenCalledWith({ layerId: 'b', reset: true });
+        });
+
+        it('keeps nothing: it is something to do, not something to read', () => {
+            const state = create();
+
+            state.updateFilter({ layerId: 'a', filterFn: keepAll });
+
+            expect(state.getLayer('a')).toEqual(create().getLayer('a'));
+        });
+
+        it('throws for a layer that is not there, and dispatches nothing', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('filterChanged', heard);
+
+            expect(() =>
+                state.updateFilter({ layerId: 'nope', reset: true })
+            ).toThrow('Layer "nope" is not in the state.');
             expect(heard).not.toHaveBeenCalled();
         });
     });

@@ -1,0 +1,36 @@
+{
+    "type": "vector",
+    "id": "fire-weather-stations",
+    "label": {
+        "en": "Fire weather stations",
+        "fr": "Stations météorologiques (feux de forêt)"
+    },
+    "source": {
+        "type": "wfs",
+        "url": "https://cwfis.cfs.nrcan.gc.ca/geoserver/public/wfs",
+        "typeName": "public:firewx_stns_current",
+        "version": "2.0.0",
+        "attributions": "Natural Resources Canada — Canadian Wildland Fire Information System"
+    },
+    "visible": true,
+    "variable": {
+        "id": "temp",
+        "label": "Temperature",
+        "unit": "°C",
+        "min": -40,
+        "max": 40,
+        "step": 1,
+        "colors": ["#313695", "#74add1", "#ffffbf", "#f46d43", "#a50026"]
+    },
+    "legend": {
+        "icon": "fa-solid fa-tower-observation",
+        "subLabel": "Air temperature at the fire weather stations, in their last report.",
+        "items": [
+            { "label": "−40 °C", "color": "#313695" },
+            { "label": "−20 °C", "color": "#74add1" },
+            { "label": "0 °C", "color": "#ffffbf" },
+            { "label": "20 °C", "color": "#f46d43" },
+            { "label": "40 °C", "color": "#a50026" }
+        ]
+    }
+}

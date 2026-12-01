@@ -16,6 +16,11 @@
     --panel-content-max-height: 20rem;
 }
 
+/* The filter: a field, a slider with two number fields, and two buttons. */
+.top-right-toolbox[active='filter'] {
+    --toolbox-panel-width: 20rem;
+}
+
 /* The legend has a card for each layer that is on: it gets as much room as the
    table of contents, and scrolls when the cards are more than that. */
 .bottom-right-toolbox[active='legend'] {

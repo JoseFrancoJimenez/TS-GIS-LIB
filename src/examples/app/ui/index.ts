@@ -1,5 +1,6 @@
 export { DataAccuracyNotice } from './data-accuracy-notice';
 export { LayerLoadErrors } from './layer-load-errors';
+export { LayersFilter } from './layers-filter';
 export { LayersLegend } from './layers-legend';
 export { LayersToc } from './layers-toc';
 export { createSearch, connectSearch } from './location-search';

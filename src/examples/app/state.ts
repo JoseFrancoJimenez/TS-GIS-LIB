@@ -7,14 +7,25 @@ type LayerParams = { layerId: string; visible: boolean };
 /** The ids of all the layers in the order they are drawn in, the first on top. */
 type LayerOrderParams = { order: string[] };
 
+/**
+ * The filter of a layer: `filterFn` says which features stay (the others are
+ * hidden), and `reset` has all of them again.
+ */
+type FilterParams = {
+    layerId: string;
+    filterFn?: (feature: object) => boolean;
+    reset?: boolean;
+};
+
 type AppStateEvents = {
     layerVisibilityChanged: LayerParams;
     layerOrderChanged: LayerOrderParams;
+    filterChanged: FilterParams;
 };
 
 /**
- * What the widgets of the app share: the layers, which of them are on and the
- * order they are drawn in. A widget changes it with `update...()` and hears the
+ * What the widgets of the app share: the layers, which of them are on, the
+ * order they are drawn in and how they are filtered. A widget changes it with `update...()` and hears the
  * others' changes with `on()`, so none of them knows the others: the table of
  * contents does not touch the map, and the map does not know the table of
  * contents. It is the state that tells each one what changed.
@@ -102,6 +113,16 @@ class State extends Evented<AppStateEvents> {
         this.emit('layerOrderChanged', { order: [...order] });
     }
 
+    /**
+     * Filters a layer: tells whoever draws it which features to show, or to show
+     * them all again. The state does not keep it: it is a thing to do, not
+     * something to read. Throws if there is no such layer.
+     */
+    updateFilter(params: FilterParams): void {
+        this.#get(params.layerId);
+        this.emit('filterChanged', params);
+    }
+
     #get(layerId: string): LayerConfig {
         const layer = this.#layers.get(layerId);
         if (!layer) throw new Error(`Layer "${layerId}" is not in the state.`);
@@ -113,4 +134,4 @@ class State extends Evented<AppStateEvents> {
 const AppState = new State();
 
 export { AppState, State };
-export type { AppStateEvents, LayerParams, LayerOrderParams };
+export type { AppStateEvents, LayerParams, LayerOrderParams, FilterParams };

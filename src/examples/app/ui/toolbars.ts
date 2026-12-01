@@ -1,4 +1,5 @@
 import './toolbars.css';
+import { LayersFilter } from './layers-filter';
 import { LayersLegend } from './layers-legend';
 import { LayersToc } from './layers-toc';
 import { createSearch } from './location-search';
@@ -19,6 +20,13 @@ const createToc = (map: LibMap): LayersToc => {
     return toc;
 };
 
+/** The filter of the layers of points, connected to the state. */
+const createFilter = (): LayersFilter => {
+    const filter = new LayersFilter();
+    filter.connect();
+    return filter;
+};
+
 /** The legend of the layers that are on, connected to the state. */
 const createLegend = (): LayersLegend => {
     const legend = new LayersLegend();
@@ -31,6 +39,7 @@ const createToolbarWidgets = (map: LibMap) => ({
     home: createHome(map),
     search: createSearch(),
     toc: createToc(map),
+    filter: createFilter(),
     legend: createLegend(),
 });
 

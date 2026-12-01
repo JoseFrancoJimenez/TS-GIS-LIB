@@ -11,6 +11,16 @@
     ],
     "layers": [
         {
+            "layerId": "earthquakes",
+            "path": "earthquakes/earthquakes.json",
+            "group": "overlays"
+        },
+        {
+            "layerId": "fire-weather-stations",
+            "path": "fire-weather-stations/fire-weather-stations.json",
+            "group": "overlays"
+        },
+        {
             "layerId": "air-temperature",
             "path": "air-temperature/air-temperature.json",
             "group": "overlays"

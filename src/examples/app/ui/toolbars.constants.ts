@@ -42,6 +42,13 @@ const TOOLBARS = {
                 title: 'Table of contents',
                 icon: 'fa-solid fa-layer-group',
             },
+            {
+                id: 'filter',
+                type: 'panel',
+                widget: 'filter',
+                title: 'Filter layers',
+                icon: 'fa-solid fa-filter',
+            },
         ],
     },
     bottomRight: {

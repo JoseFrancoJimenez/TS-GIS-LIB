@@ -30,6 +30,8 @@ describe('the config of the app', () => {
                 'base-maps',
             ]);
             expect(appConfig.layers.map((layer) => layer.id)).toEqual([
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
                 'topographic',
@@ -42,6 +44,8 @@ describe('the config of the app', () => {
             const [overlays, baseMaps] = appConfig.groups;
 
             expect(overlays.layers.map((layer) => layer.id)).toEqual([
+                'earthquakes',
+                'fire-weather-stations',
                 'air-temperature',
                 'railways',
             ]);
@@ -77,6 +81,44 @@ describe('the config of the app', () => {
 
         it('has at least five layers', () => {
             expect(appConfig.layers.length).toBeGreaterThanOrEqual(5);
+        });
+    });
+
+    describe('the file of each layer of points', () => {
+        const points = Object.values(files).flatMap((file) =>
+            file.type === 'vector' ? [file] : []
+        );
+
+        it('is there: the app has layers of points to filter', () => {
+            expect(points.length).toBeGreaterThanOrEqual(2);
+        });
+
+        it('has features from a GeoServer (WFS) or from GeoJSON', () => {
+            for (const { id, source } of points) {
+                expect(['wfs', 'geojson'], id).toContain(source.type);
+                if (source.type === 'wfs') {
+                    expect(source.typeName, id).toMatch(/\w+:\w+/);
+                }
+            }
+        });
+
+        it('has a number to draw and filter by, with a range and colours from one end to the other', () => {
+            for (const { id, variable } of points) {
+                expect(variable.id, id).toEqual(expect.any(String));
+                expect(variable.unit, id).toEqual(expect.any(String));
+                expect(variable.min, id).toBeLessThan(variable.max);
+                expect(variable.colors.length, id).toBeGreaterThanOrEqual(2);
+                expect(variable.step ?? 1, id).toBeGreaterThan(0);
+            }
+        });
+
+        it('has a legend with the colours of the number, in the same order', () => {
+            for (const { id, variable, legend } of points) {
+                expect(
+                    legend?.items?.map((item) => item.color),
+                    id
+                ).toEqual(variable.colors);
+            }
         });
     });
 
@@ -121,7 +163,10 @@ describe('the config of the app', () => {
         });
 
         it('has tiles of a server that is asked by zoom, column and row, or a WMS', () => {
-            for (const { id, source } of Object.values(files)) {
+            for (const file of Object.values(files)) {
+                if (file.type !== 'tile') continue;
+
+                const { id, source } = file;
                 if (source.type === 'xyz') {
                     expect(source.url, id).toMatch(/\{z\}/);
                     expect(source.url, id).toMatch(/\{x\}/);
@@ -134,9 +179,9 @@ describe('the config of the app', () => {
             }
         });
 
-        it('is a layer of tiles', () => {
+        it('is a layer of tiles or a layer of points', () => {
             for (const file of Object.values(files)) {
-                expect(file.type).toBe('tile');
+                expect(['tile', 'vector']).toContain(file.type);
             }
         });
 

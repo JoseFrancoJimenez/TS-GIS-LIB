@@ -1,19 +1,36 @@
 // @vitest-environment jsdom
+import GeoJSON from 'ol/format/GeoJSON.js';
 import TileLayer from 'ol/layer/Tile.js';
+import VectorLayer from 'ol/layer/Vector.js';
 import TileWMS from 'ol/source/TileWMS.js';
+import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { LibMap } from '@/components/mapping/map.types';
 import { appConfig } from '../../examples/app/config/config';
-import type { LayerConfig } from '../../examples/app/config/config.types';
+import type {
+    LayerConfig,
+    TileLayerConfig,
+    VectorLayerConfig,
+} from '../../examples/app/config/config.types';
 import { createLayer } from '../../examples/app/map/layer-factory';
 import { connectMapLayers } from '../../examples/app/map/map-layers';
 import { State } from '../../examples/app/state';
 
-/** A map that only remembers the layers it is given. */
-const fakeMap = (): LibMap & { addLayer: Mock } =>
-    ({ addLayer: vi.fn() }) as unknown as LibMap & { addLayer: Mock };
+/** A map that only remembers the layers it is given, and the filters it is told. */
+type FakeMap = LibMap & {
+    addLayer: Mock;
+    applyLayerRendererFilter: Mock;
+    resetLayerRendererFilter: Mock;
+};
+
+const fakeMap = (): FakeMap =>
+    ({
+        addLayer: vi.fn(),
+        applyLayerRendererFilter: vi.fn(() => Promise.resolve()),
+        resetLayerRendererFilter: vi.fn(),
+    }) as unknown as FakeMap;
 
 /** The layers a map was given, by id. */
 const addedTo = (map: { addLayer: Mock }): Map<string, TileLayer> =>
@@ -25,7 +42,7 @@ const addedTo = (map: { addLayer: Mock }): Map<string, TileLayer> =>
     );
 
 const connected = (): {
-    map: LibMap & { addLayer: Mock };
+    map: FakeMap;
     state: State;
     layers: Map<string, TileLayer>;
 } => {
@@ -36,7 +53,7 @@ const connected = (): {
     return { map, state, layers: addedTo(map) };
 };
 
-const xyz = (extra: Partial<LayerConfig> = {}): LayerConfig => ({
+const xyz = (extra: Partial<TileLayerConfig> = {}): TileLayerConfig => ({
     type: 'tile',
     id: 'x',
     label: 'X',
@@ -44,9 +61,13 @@ const xyz = (extra: Partial<LayerConfig> = {}): LayerConfig => ({
     ...extra,
 });
 
+/** The layer of tiles that a config of tiles makes. */
+const createTile = (config: LayerConfig): TileLayer =>
+    createLayer(config) as TileLayer;
+
 describe('createLayer', () => {
     it('makes a layer of tiles from a source of tiles by zoom, column and row', () => {
-        const layer = createLayer(xyz());
+        const layer = createTile(xyz());
         const source = layer.getSource();
 
         expect(layer).toBeInstanceOf(TileLayer);
@@ -57,7 +78,7 @@ describe('createLayer', () => {
     });
 
     it('makes a layer of tiles from a WMS, with its parameters', () => {
-        const layer = createLayer(
+        const layer = createTile(
             xyz({
                 source: {
                     type: 'wms',
@@ -77,7 +98,7 @@ describe('createLayer', () => {
     });
 
     it('limits the zoom of the tiles, when the config says so', () => {
-        const limited = createLayer(
+        const limited = createTile(
             xyz({
                 source: {
                     type: 'xyz',
@@ -91,12 +112,12 @@ describe('createLayer', () => {
             8
         );
         expect(
-            (createLayer(xyz()).getSource() as XYZ).getTileGrid()?.getMaxZoom()
+            (createTile(xyz()).getSource() as XYZ).getTileGrid()?.getMaxZoom()
         ).toBeGreaterThan(8);
     });
 
     it('gives the source its attribution', () => {
-        const withIt = createLayer(
+        const withIt = createTile(
             xyz({
                 source: {
                     type: 'xyz',
@@ -107,11 +128,11 @@ describe('createLayer', () => {
         );
 
         expect(withIt.getSource()?.getAttributions()).not.toBeNull();
-        expect(createLayer(xyz()).getSource()?.getAttributions()).toBeNull();
+        expect(createTile(xyz()).getSource()?.getAttributions()).toBeNull();
     });
 
     it('gives a WMS its attribution too', () => {
-        const wms = (attributions?: string): LayerConfig =>
+        const wms = (attributions?: string): TileLayerConfig =>
             xyz({
                 source: {
                     type: 'wms',
@@ -122,18 +143,125 @@ describe('createLayer', () => {
             });
 
         expect(
-            createLayer(wms('By somebody')).getSource()?.getAttributions()
+            createTile(wms('By somebody')).getSource()?.getAttributions()
         ).not.toBeNull();
-        expect(createLayer(wms()).getSource()?.getAttributions()).toBeNull();
+        expect(createTile(wms()).getSource()?.getAttributions()).toBeNull();
     });
 
     it('is on unless the config says it is not, and as opaque as it says', () => {
-        expect(createLayer(xyz()).getVisible()).toBe(true);
-        expect(createLayer(xyz()).getOpacity()).toBe(1);
+        expect(createTile(xyz()).getVisible()).toBe(true);
+        expect(createTile(xyz()).getOpacity()).toBe(1);
 
-        const layer = createLayer(xyz({ visible: false, opacity: 0.4 }));
+        const layer = createTile(xyz({ visible: false, opacity: 0.4 }));
         expect(layer.getVisible()).toBe(false);
         expect(layer.getOpacity()).toBe(0.4);
+    });
+});
+
+describe('createLayer of points', () => {
+    const points = (
+        extra: Partial<VectorLayerConfig> = {}
+    ): VectorLayerConfig => ({
+        type: 'vector',
+        id: 'p',
+        label: 'P',
+        source: { type: 'geojson', url: 'https://example.com/points.json' },
+        variable: {
+            id: 'mag',
+            label: 'Magnitude',
+            unit: 'M',
+            min: 1,
+            max: 5,
+            colors: ['#000000', '#888888', '#ffffff'],
+        },
+        ...extra,
+    });
+
+    it('makes a layer of points from a GeoJSON address, with its attribution', () => {
+        const layer = createLayer(
+            points({
+                source: {
+                    type: 'geojson',
+                    url: 'https://example.com/points.json',
+                    attributions: 'Points by somebody',
+                },
+            })
+        ) as VectorLayer<VectorSource>;
+        const source = layer.getSource();
+
+        expect(layer).toBeInstanceOf(VectorLayer);
+        expect(source).toBeInstanceOf(VectorSource);
+        expect(source?.getUrl()).toBe('https://example.com/points.json');
+        expect(source?.getFormat()).toBeInstanceOf(GeoJSON);
+        expect(source?.getAttributions()).not.toBeNull();
+    });
+
+    it('asks a GeoServer for the type as GeoJSON in degrees, with the version it says', () => {
+        const layer = createLayer(
+            points({
+                source: {
+                    type: 'wfs',
+                    url: 'https://example.com/geoserver/ows',
+                    typeName: 'public:stations',
+                    version: '1.1.0',
+                },
+            })
+        ) as VectorLayer<VectorSource>;
+        const url = new URL(layer.getSource()?.getUrl() as string);
+
+        expect(`${url.origin}${url.pathname}`).toBe(
+            'https://example.com/geoserver/ows'
+        );
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+            service: 'WFS',
+            version: '1.1.0',
+            request: 'GetFeature',
+            typeName: 'public:stations',
+            outputFormat: 'application/json',
+            srsName: 'EPSG:4326',
+        });
+    });
+
+    it('asks for version 2.0.0 of a GeoServer unless the config says another', () => {
+        const layer = createLayer(
+            points({
+                source: {
+                    type: 'wfs',
+                    url: 'https://example.com/geoserver/ows',
+                    typeName: 'public:stations',
+                },
+            })
+        ) as VectorLayer<VectorSource>;
+        const url = new URL(layer.getSource()?.getUrl() as string);
+
+        expect(url.searchParams.get('version')).toBe('2.0.0');
+    });
+
+    it('draws a point in the colour of its number, from the first colour at min to the last at max', () => {
+        const layer = createLayer(points()) as VectorLayer<VectorSource>;
+
+        expect(layer.getStyle()).toMatchObject({
+            'circle-fill-color': [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'mag'], 1],
+                1,
+                '#000000',
+                3,
+                '#888888',
+                5,
+                '#ffffff',
+            ],
+        });
+    });
+
+    it('is on unless the config says it is not, and as opaque as it says', () => {
+        expect(createLayer(points()).getVisible()).toBe(true);
+        expect(createLayer(points()).getOpacity()).toBe(1);
+
+        const layer = createLayer(points({ visible: false, opacity: 0.5 }));
+        expect(layer.getVisible()).toBe(false);
+        expect(layer.getOpacity()).toBe(0.5);
     });
 });
 
@@ -141,7 +269,7 @@ describe('connectMapLayers', () => {
     it('puts every layer of the state on the map, by its id, and has the map watch them load', () => {
         const { map } = connected();
 
-        expect(map.addLayer).toHaveBeenCalledTimes(5);
+        expect(map.addLayer).toHaveBeenCalledTimes(appConfig.layers.length);
         expect(map.addLayer.mock.calls.map(([, id]) => id)).toEqual(
             appConfig.layers.map((layer) => layer.id)
         );
@@ -252,5 +380,48 @@ describe('connectMapLayers', () => {
         for (const layer of layers.values()) {
             expect(layer.getZIndex()).toBeGreaterThanOrEqual(1);
         }
+    });
+
+    describe('the filters', () => {
+        const keep = (): boolean => true;
+
+        it('has the map filter the layer that the state filters', () => {
+            const { map, state } = connected();
+
+            state.updateFilter({ layerId: 'earthquakes', filterFn: keep });
+
+            expect(map.applyLayerRendererFilter).toHaveBeenCalledTimes(1);
+            expect(map.applyLayerRendererFilter).toHaveBeenCalledWith({
+                layerId: 'earthquakes',
+                filterFn: keep,
+            });
+            expect(map.resetLayerRendererFilter).not.toHaveBeenCalled();
+        });
+
+        it('has the map show all the features again when the state resets a filter', () => {
+            const { map, state } = connected();
+
+            state.updateFilter({ layerId: 'earthquakes', reset: true });
+
+            expect(map.resetLayerRendererFilter).toHaveBeenCalledWith(
+                'earthquakes'
+            );
+            expect(map.applyLayerRendererFilter).not.toHaveBeenCalled();
+        });
+
+        it('says nothing more of a layer that cannot load: the map already says it', async () => {
+            const { map, state } = connected();
+            map.applyLayerRendererFilter.mockRejectedValue(
+                new Error('Layer failed to load')
+            );
+            const unhandled = vi.fn();
+            process.on('unhandledRejection', unhandled);
+
+            state.updateFilter({ layerId: 'earthquakes', filterFn: keep });
+            await new Promise((resolve) => setTimeout(resolve));
+
+            process.off('unhandledRejection', unhandled);
+            expect(unhandled).not.toHaveBeenCalled();
+        });
     });
 });

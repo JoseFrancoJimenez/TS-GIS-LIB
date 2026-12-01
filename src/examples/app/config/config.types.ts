@@ -25,15 +25,65 @@ type WmsSourceConfig = {
 type TileSourceConfig = XyzSourceConfig | WmsSourceConfig;
 
 /** A layer of tiles, as the app uses it: its texts are in one language. */
-interface LayerConfig extends BaseLayerConfig {
+interface TileLayerConfig extends BaseLayerConfig {
     type: 'tile';
     source: TileSourceConfig;
 }
 
-/** The same layer as it is written in its json: its texts are in every language. */
-interface RawLayerConfig extends Omit<LayerConfig, 'label'> {
-    label: LocalizedText;
+/** A GeoServer (WFS) that is asked for the features of a type, as GeoJSON. */
+type WfsSourceConfig = {
+    type: 'wfs';
+    /** The address of the service, without the query. */
+    url: string;
+    /** The type of features to ask for, such as `workspace:name`. */
+    typeName: string;
+    /** `2.0.0` by default. */
+    version?: string;
+    attributions?: string;
+};
+
+/** A GeoJSON file, or a service that answers with GeoJSON at an address. */
+type GeoJsonSourceConfig = {
+    type: 'geojson';
+    url: string;
+    attributions?: string;
+};
+
+type VectorSourceConfig = WfsSourceConfig | GeoJsonSourceConfig;
+
+/**
+ * What a layer of points is drawn by, and filtered by: a number that each
+ * feature has. A point is drawn in the colour of its number, from the colour of
+ * `min` to the colour of `max`, with the others evenly between.
+ */
+interface VariableConfig {
+    /** The property of the features that has the number. */
+    id: string;
+    label: string;
+    /** What the number is measured in. It goes after the labels of the filter. */
+    unit: string;
+    min: number;
+    max: number;
+    /** What a step of the filter is. 1 by default. */
+    step?: number;
+    /** At least two. */
+    colors: string[];
 }
+
+/** A layer of points, as the app uses it: its texts are in one language. */
+interface VectorLayerConfig extends BaseLayerConfig {
+    type: 'vector';
+    source: VectorSourceConfig;
+    variable: VariableConfig;
+}
+
+/** A layer of the app. */
+type LayerConfig = TileLayerConfig | VectorLayerConfig;
+
+/** The same layer as it is written in its json: its texts are in every language. */
+type RawLayerConfig =
+    | (Omit<TileLayerConfig, 'label'> & { label: LocalizedText })
+    | (Omit<VectorLayerConfig, 'label'> & { label: LocalizedText });
 
 /** A layer of `config.json`: where its file is, and the group it is in. */
 interface LayerReference {
@@ -79,6 +129,12 @@ export type {
     XyzSourceConfig,
     WmsSourceConfig,
     TileSourceConfig,
+    TileLayerConfig,
+    WfsSourceConfig,
+    GeoJsonSourceConfig,
+    VectorSourceConfig,
+    VariableConfig,
+    VectorLayerConfig,
     LayerConfig,
     RawLayerConfig,
     LayerReference,

@@ -1,0 +1,51 @@
+/* The filter: the field of the layer, the slider, a note on how to use it, and
+   the two buttons. */
+.layers-filter {
+    display: block;
+
+    .layers-filter__select {
+        --select-width: 100%;
+        display: block;
+        margin-bottom: 1rem;
+    }
+
+    /* The filter has a Reset of its own: it resets the points of the map too.
+       The slider's rule has the same specificity as this one, so it names the
+       slider to win whatever the order of the stylesheets. */
+    .slider-component .slider__reset {
+        display: none;
+    }
+
+    .layers-filter__details {
+        margin: 0.5rem 0 0;
+        padding: 0.55rem 0.65rem;
+        border: 1px solid #dbeafe;
+        border-radius: 0.3rem;
+        background: #eff6ff;
+        color: #1e3a8a;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        ul {
+            margin: 0.35rem 0 0;
+            padding-left: 1.05rem;
+            list-style: disc;
+        }
+
+        li + li {
+            margin-top: 0.2rem;
+        }
+    }
+
+    .layers-filter__buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+}
