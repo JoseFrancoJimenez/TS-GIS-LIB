@@ -41,7 +41,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     constructor(config: MapTypes.MapConfig) {
         super();
 
-        this.olMap = new OL.Map({ view: this.#createView(config) });
+        this.olMap = new OL.Map({
+            view: this.#createView(config),
+            controls: OL.defaultControls({ zoom: config.zoomControl ?? true }),
+        });
         this.#attributionControl = this.olMap
             .getControls()
             .getArray()
@@ -187,6 +190,20 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         } else if (!visible && isVisible) {
             this.olMap.removeControl(this.#attributionControl);
         }
+    }
+
+    /**
+     * Adds the scale line of OpenLayers to the map: a bar that says how far
+     * across it is.
+     *
+     * @returns A subscription that takes the scale line off the map.
+     */
+    addScaleLine(options: MapTypes.ScaleLineOptions = {}): Subscription {
+        const { units = 'metric', minWidth, maxWidth } = options;
+        const control = new OL.ScaleLine({ units, minWidth, maxWidth });
+        this.olMap.addControl(control);
+
+        return { remove: () => this.olMap.removeControl(control) };
     }
 
     /**
@@ -407,6 +424,22 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
+     * Zooms in or out by `delta` levels, with an animation, as the zoom buttons
+     * of OpenLayers do: the view stops at the zoom it can reach.
+     */
+    zoomBy(delta: number): void {
+        const view = this.olMap.getView();
+        const zoom = view.getZoom();
+        if (zoom === undefined) return;
+
+        view.cancelAnimations();
+        view.animate({
+            zoom: view.getConstrainedZoom(zoom + delta) ?? zoom,
+            duration: 250,
+        });
+    }
+
+    /**
      * The least and the most the view can zoom. The view keeps the map inside
      * its extent, which stops it zooming out sooner than the range it was made
      * with, and by how much depends on the size of the map: this is the zoom
@@ -421,26 +454,6 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
             min: reachable(view.getMinZoom()),
             max: reachable(view.getMaxZoom()),
         };
-    }
-
-    /**
-     * The metres of the ground that a pixel covers at the centre of the view:
-     * the resolution of the view, corrected for where it is on the globe (a
-     * pixel of a Web Mercator map covers less ground the further from the
-     * equator it is). `NaN` while the view has no resolution or centre yet.
-     */
-    getGroundResolution(): number {
-        const view = this.olMap.getView();
-        const resolution = view.getResolution();
-        const center = view.getCenter();
-        if (resolution === undefined || !center) return NaN;
-
-        return OL.getPointResolution(
-            view.getProjection(),
-            resolution,
-            center,
-            'm'
-        );
     }
 
     /**

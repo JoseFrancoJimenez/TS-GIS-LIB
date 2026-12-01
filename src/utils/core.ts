@@ -96,34 +96,6 @@ const nauticalMilesToKilometres = (nauticalMiles: number): number => {
     return nauticalMiles * KILOMETRES_PER_NAUTICAL_MILE;
 };
 
-/** Converts millimetres to metres. */
-const millimetresToMetres = (millimetres: number): number => millimetres * 1e-3;
-
-/** Converts kilometres to metres. */
-const kilometresToMetres = (kilometres: number): number => kilometres * 1000;
-
-/** Converts nautical miles to metres. */
-const nauticalMilesToMetres = (nauticalMiles: number): number =>
-    kilometresToMetres(nauticalMilesToKilometres(nauticalMiles));
-
-/** Converts (international) inches to metres. */
-const inchesToMetres = (inches: number): number => inches * 0.0254;
-
-/** Converts (international) feet to metres. */
-const feetToMetres = (feet: number): number => feet * 0.3048;
-
-/** Converts (international) miles to metres. */
-const milesToMetres = (miles: number): number => miles * 1609.344;
-
-/** Converts US survey inches to metres: a metre is 39.37 of them. */
-const usInchesToMetres = (inches: number): number => inches / 39.37;
-
-/** Converts US survey feet to metres: a foot is 1200/3937 of a metre. */
-const usFeetToMetres = (feet: number): number => (feet * 1200) / 3937;
-
-/** Converts US survey miles (5280 US survey feet) to metres. */
-const usMilesToMetres = (miles: number): number => usFeetToMetres(miles * 5280);
-
 export {
     generateId,
     clamp,
@@ -131,13 +103,4 @@ export {
     buildGradient,
     downloadBlob,
     nauticalMilesToKilometres,
-    millimetresToMetres,
-    kilometresToMetres,
-    nauticalMilesToMetres,
-    inchesToMetres,
-    feetToMetres,
-    milesToMetres,
-    usInchesToMetres,
-    usFeetToMetres,
-    usMilesToMetres,
 };

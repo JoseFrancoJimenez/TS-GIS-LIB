@@ -1,0 +1,55 @@
+zoom-control-component:not(:defined) {
+    display: none;
+}
+
+/* Layout of the host, at zero specificity: a page that places it wins whatever
+   the order of the stylesheets. */
+:where(.zoom-control-component) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: fit-content;
+}
+
+.zoom-control-component {
+    /* ── Public API ────────────────────────────────────────────────────────
+       Set these on the host to restyle the zoom control:
+       --zoom-control-height        how tall the slider is (default 8rem)
+       --zoom-control-width         how wide the slider is (default 1.5rem)
+       --zoom-control-color         the colour of the part of the slider that
+                                    is filled (default blue, as the switch's)
+       --zoom-control-background    behind the buttons and the slider
+                                    (default white)
+    ── */
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #d5dce6;
+    border-radius: 0.3rem;
+    background: var(--zoom-control-background, #fff);
+
+    /* The buttons are square, as the ones of a toolbar, with no border of their own. */
+    .zoom-control__button {
+        --button-component-border-color: transparent;
+        --button-component-padding: 0;
+        --button-component-min-width: 2rem;
+        --button-component-min-height: 2rem;
+    }
+
+    .zoom-control__slider {
+        display: block;
+        box-sizing: border-box;
+        width: var(--zoom-control-width, 1.5rem);
+        height: var(--zoom-control-height, 8rem);
+        margin: 0;
+        accent-color: var(--zoom-control-color, #5b8af5);
+        cursor: pointer;
+        /* Vertical, with the least zoom at the bottom: `rtl` puts the end of
+           the track, the most zoom, at the top. */
+        direction: rtl;
+        writing-mode: vertical-lr;
+    }
+
+    .zoom-control__slider:disabled {
+        cursor: not-allowed;
+    }
+}

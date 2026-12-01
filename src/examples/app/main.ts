@@ -8,7 +8,10 @@ try {
     const applicationElement = new GISApplicationExample();
     document.getElementById('app')!.appendChild(applicationElement);
 
-    applicationElement.initialize(new OlLibMap(MapDefaults.DEFAULT_MAP_CONFIG));
+    // The zoom buttons are the `ZoomControl` widget of the application.
+    applicationElement.initialize(
+        new OlLibMap({ ...MapDefaults.DEFAULT_MAP_CONFIG, zoomControl: false })
+    );
 
     console.log('Application element created and mounted successfully');
 } catch (error) {

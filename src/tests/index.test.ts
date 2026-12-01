@@ -31,8 +31,7 @@ describe('the index of the library', () => {
                 'HomeButton',
                 'Legend',
                 'LocationSearch',
-                'ScaleLine',
-                'ZoomSlider',
+                'ZoomControl',
                 'Toc',
             ])
         );
@@ -55,8 +54,7 @@ describe('the index of the library', () => {
         expect(Lib.Button.ToggleButton).toBeTypeOf('function');
         expect(Lib.Toc.Toc).toBeTypeOf('function');
         expect(Lib.Legend.Legend).toBeTypeOf('function');
-        expect(Lib.ScaleLine.ScaleLine).toBeTypeOf('function');
-        expect(Lib.ZoomSlider.ZoomSlider).toBeTypeOf('function');
+        expect(Lib.ZoomControl.ZoomControl).toBeTypeOf('function');
         expect(Lib.Select.Select).toBeTypeOf('function');
         expect(Lib.Combobox.Combobox).toBeTypeOf('function');
         expect(Lib.ToolbarBuilder.ToolbarBuilder).toBeTypeOf('function');

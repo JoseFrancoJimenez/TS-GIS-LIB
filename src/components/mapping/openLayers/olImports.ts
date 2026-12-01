@@ -40,17 +40,13 @@ export { default as RegularShape } from 'ol/style/RegularShape.js';
 export { default as Icon } from 'ol/style/Icon.js';
 
 // Controls
+export { defaults as defaultControls } from 'ol/control/defaults.js';
 export { default as Attribution } from 'ol/control/Attribution.js';
 export { default as ScaleLine } from 'ol/control/ScaleLine.js';
 export { default as ZoomSlider } from 'ol/control/ZoomSlider.js';
 
 // Utilities
-export {
-    fromLonLat,
-    getPointResolution,
-    toLonLat,
-    transformExtent,
-} from 'ol/proj';
+export { fromLonLat, toLonLat, transformExtent } from 'ol/proj';
 export { unByKey } from 'ol/Observable.js';
 export { getUid } from 'ol/util.js';
 

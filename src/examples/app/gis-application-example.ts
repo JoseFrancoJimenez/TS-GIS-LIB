@@ -20,8 +20,7 @@ import { MapUIShell } from '@/ui/mapShell';
 import { Panel } from '@/ui/panel';
 import { Popup } from '@/ui/popup';
 import { DragButton } from '@/widgets/dragButton';
-import { ScaleLine } from '@/widgets/scaleLine';
-import { ZoomSlider } from '@/widgets/zoomSlider';
+import { ZoomControl } from '@/widgets/zoomControl';
 
 /** The elements of the template that the application works with. */
 interface ExampleWidgets extends AppWidgetsRecord {
@@ -37,8 +36,9 @@ interface ExampleWidgets extends AppWidgetsRecord {
  * places, help, the clicks and the layers in a panel) and two in the bottom
  * corners, whose panels grow upwards. The map is small on purpose, to see how
  * the panels behave when there is little room. The "Map info" panel is placed
- * against the map and capped to its room. The map has a scale line and a
- * zoom slider, widgets of the library that the application puts in its corners.
+ * against the map and capped to its room. The map has the scale line of its
+ * engine, and a `ZoomControl` widget (the zoom buttons and a slider) that the
+ * application puts in the free area of the shell.
  *
  * The layers of the map are in `config/`, a file for each (`config.json` has
  * the groups and the order). They go to the `AppState`, which is what the
@@ -89,9 +89,8 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
             <${shell} class="example-map" data-elem="map-shell">
                 <!-- Not in a toolbar: placed against the map, in the shell's
                      free area (what has no \`slot\`). Its CSS (\`.info-panel\`)
-                     caps it to the room the map has left. (The OpenLayers
-                     zoom control and the zoom slider sit in the top-left
-                     corner.) -->
+                     caps it to the room the map has left. (The zoom control
+                     sits in the top-left corner.) -->
                 <${panel} class="info-panel" label="Map info" open data-elem="infoPanel" data-app-widget></${panel}>
 
                 <!-- Shows where the map was clicked. The handle in its header
@@ -120,22 +119,13 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         );
         connectSearch(widgets.search, map, toolbars.panels.toolbox);
 
-        // A widget does not place itself: the application says where. These
-        // two go in the free area of the shell (`manual`), which has no layout:
-        // `gis-application-example.css` places each one.
-        map.shell.addContent(
-            new ScaleLine().configure({
-                map,
-                units: 'metric',
-                minWidth: 100,
-                maxWidth: 200,
-            }),
-            'manual'
-        );
-        map.shell.addContent(
-            new ZoomSlider().configure({ map, label: 'Map zoom control' }),
-            'manual'
-        );
+        // The scale line is the one of the map engine, not a widget of ours.
+        map.addScaleLine({ units: 'metric', minWidth: 100, maxWidth: 200 });
+
+        // A widget does not place itself: the application says where. The
+        // zoom control goes in the free area of the shell (`manual`), which has
+        // no layout: `gis-application-example.css` places it.
+        map.shell.addContent(new ZoomControl().configure({ map }), 'manual');
 
         // The panel opened last is in front, whichever corner it is in.
         stackPanels(

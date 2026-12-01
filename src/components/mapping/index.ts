@@ -25,6 +25,8 @@ export type {
     LibMapEvents,
     MapConfig,
     MapExtent,
+    ScaleLineOptions,
+    ScaleLineUnits,
     ZoomRange,
 } from './map.types.ts';
 export type {

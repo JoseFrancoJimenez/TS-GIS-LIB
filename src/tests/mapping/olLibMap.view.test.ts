@@ -1,15 +1,37 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubResizeObserver } from './stub-resize-observer';
 import type { MapConfig } from '@/components/mapping/map.types';
 import { OlLibMap } from '@/components/mapping/openLayers/olLibMap';
 
-const create = (config: MapConfig = {}): OlLibMap =>
-    new OlLibMap({ center: [-106.3468, 56.1304], zoom: 4, ...config });
+beforeEach(stubResizeObserver);
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+const create = (config: MapConfig = {}): AnimatedMap =>
+    new AnimatedMap({ center: [-106.3468, 56.1304], zoom: 4, ...config });
 
 /** A map whose size can be changed, as a window does. */
 class ResizableMap extends OlLibMap {
     resize(size: [number, number]): void {
         this.olMap.setSize(size);
+    }
+}
+
+/** A map that lets a test watch its view. */
+class AnimatedMap extends OlLibMap {
+    /** The zoom each animation of the view is sent to, and how long it takes. */
+    watchAnimations(): { zoom: number; duration: number }[] {
+        const animations: { zoom: number; duration: number }[] = [];
+        const view = this.olMap.getView();
+        const animate = view.animate.bind(view);
+        view.animate = ((options: { zoom: number; duration: number }) => {
+            animations.push({ zoom: options.zoom, duration: options.duration });
+            animate(options);
+        }) as typeof view.animate;
+        return animations;
     }
 }
 
@@ -54,18 +76,36 @@ describe('OlLibMap view', () => {
         });
     });
 
-    describe('getGroundResolution()', () => {
-        it('is the metres that a pixel covers, which is a positive number', () => {
-            expect(create().getGroundResolution()).toBeGreaterThan(0);
+    describe('zoomBy()', () => {
+        it('zooms in by the levels it is told to, with an animation', () => {
+            const map = create();
+            const animations = map.watchAnimations();
+
+            map.zoomBy(1);
+
+            expect(animations).toHaveLength(1);
+            expect(animations[0].zoom).toBeCloseTo(5);
+            expect(animations[0].duration).toBeGreaterThan(0);
+            // It is on its way: the zoom has not changed yet.
+            expect(map.getZoom()).toBeCloseTo(4);
         });
 
-        it('is half as many at the next zoom', () => {
+        it('zooms out with a negative number', () => {
             const map = create();
-            const before = map.getGroundResolution();
+            const animations = map.watchAnimations();
 
-            map.setZoom(map.getZoom() + 1);
+            map.zoomBy(-1);
 
-            expect(map.getGroundResolution() / before).toBeCloseTo(0.5, 3);
+            expect(animations[0].zoom).toBeCloseTo(3);
+        });
+
+        it('stops at the most the map can zoom', () => {
+            const map = create({ maxZoom: 5 });
+            const animations = map.watchAnimations();
+
+            map.zoomBy(3);
+
+            expect(animations[0].zoom).toBeCloseTo(5);
         });
     });
 

@@ -17,6 +17,11 @@ interface MapConfig {
     minZoom?: number;
     /** Maximum allowed zoom level. */
     maxZoom?: number;
+    /**
+     * Whether the map draws the zoom buttons of its engine. They are there by
+     * default; a page that has the `ZoomControl` widget turns them off.
+     */
+    zoomControl?: boolean;
 }
 
 /** Initial home information for the map. */
@@ -70,6 +75,19 @@ interface AddLayerOptions {
     track?: boolean;
 }
 
+/** What the scale line measures in. */
+type ScaleLineUnits = 'degrees' | 'imperial' | 'us' | 'nautical' | 'metric';
+
+/** Options for `LibMap.addScaleLine`. */
+interface ScaleLineOptions {
+    /** What the scale line measures in. Defaults to `'metric'`. */
+    units?: ScaleLineUnits;
+    /** The least width of the line, in pixels. */
+    minWidth?: number;
+    /** The most width of the line, in pixels. */
+    maxWidth?: number;
+}
+
 /** The least and the most the map can zoom. */
 interface ZoomRange {
     min: number;
@@ -89,6 +107,8 @@ interface LibMap {
     readonly shell: MapUIShell;
     setBaseMap(layer: unknown): void;
     showAttribution(visible: boolean): void;
+    /** Adds a scale line to the map. Remove the subscription to take it off. */
+    addScaleLine(options?: ScaleLineOptions): Subscription;
     addLayer(layer: unknown, id: string, options?: AddLayerOptions): void;
     removeLayer(id: string): void;
     getLayer(id: string): unknown;
@@ -106,13 +126,14 @@ interface LibMap {
     getZoom(): number;
     /** Sets the zoom, at once and without animation: the slider calls it as it moves. */
     setZoom(zoom: number): void;
+    /**
+     * Zooms in (a positive `delta`) or out (a negative one) by that many levels,
+     * with an animation: what the zoom buttons do. It stops where the map can
+     * go no further.
+     */
+    zoomBy(delta: number): void;
     /** The least and the most the map can really zoom, now (it depends on its size). */
     getZoomRange(): ZoomRange;
-    /**
-     * How many metres of the ground a pixel of the map covers at its centre:
-     * what a scale line needs to say how far across a bar of pixels is.
-     */
-    getGroundResolution(): number;
     /**
      * `viewchange` is the map's own event for any change of what the map shows
      * (the zoom, where its centre is, or its size), as it happens: a widget
@@ -133,5 +154,7 @@ export type {
     MapExtent,
     Subscription,
     AddLayerOptions,
+    ScaleLineOptions,
+    ScaleLineUnits,
     ZoomRange,
 };
