@@ -8,10 +8,8 @@ const TOOLBOX_PLACEMENTS = ['right', 'left', 'below', 'above'] as const;
 type ToolboxPlacement = (typeof TOOLBOX_PLACEMENTS)[number];
 
 /**
- * The edge of the toolbar the panel lines up with: for a panel beside it
- * (`left` or `right`), the top (`start`) or the bottom (`end`); for a panel
- * below or above it, the left (`start`) or the right (`end`). The first one is
- * the default.
+ * The edge of the toolbar the panel lines up with: top or bottom for a panel
+ * beside it, left or right for one below or above. The first is the default.
  */
 const TOOLBOX_ALIGNMENTS = ['start', 'end'] as const;
 
@@ -24,23 +22,11 @@ type ToolboxAlignment = (typeof TOOLBOX_ALIGNMENTS)[number];
 interface ToolboxTool {
     /** Names the tool for `active` and `removeTool()`. */
     id: string;
-    /**
-     * Header of the panel while this tool is active. Only a tool with
-     * `content` has a use for it.
-     */
+    /** Header of the panel while this tool is active (only for a tool with `content`). */
     title?: string;
-    /**
-     * The button in the toolbar: any button. The toolbox listens to its
-     * `click` and sets nothing on it. Showing that the tool is open (a pressed
-     * state, say) is up to whoever made the button, who can follow `active` or
-     * the `toolchange` event.
-     */
+    /** The button in the toolbar: any button. The toolbox listens to its `click` and sets nothing on it. */
     button: HTMLElement;
-    /**
-     * What the panel shows. It stays in the page while the tool is closed.
-     * Without it the tool is an action: its button opens nothing and whoever
-     * builds it listens to it, or to the `toolclick` of the toolbox.
-     */
+    /** What the panel shows; it stays in the page while closed. Without it the tool is an action: its button opens nothing. */
     content?: HTMLElement;
 }
 
