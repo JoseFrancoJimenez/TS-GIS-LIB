@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WebComponent } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Dropdown } from '@/ui/dropdown/dropdown';
+import { NestedList } from '@/ui/nestedList';
 import { Popup } from '@/ui/popup/popup';
 import { Select, Typeahead } from '@/ui/combobox';
 import { Switch } from '@/ui/switch/switch';
@@ -98,32 +100,76 @@ describe('WebComponent.configure', () => {
         const rivers = { id: 'rivers', name: 'Rivers' };
         const lakes = { id: 'lakes', name: 'Lakes' };
 
-        it('sets them in the order of the object: items before value keeps the value', () => {
-            const select = new Select<typeof rivers>().configure({
+        it('sets them in the order of the object', () => {
+            const order: string[] = [];
+            const button = new Button();
+            Object.defineProperty(button, 'icon', {
+                set: () => order.push('icon'),
+            });
+            Object.defineProperty(button, 'text', {
+                set: () => order.push('text'),
+            });
+
+            button.configure({ text: 'a', icon: 'b' });
+
+            expect(order).toEqual(['text', 'icon']);
+        });
+
+        it('sets the ones a component lists as last after the rest, in the order of its list', () => {
+            const order: string[] = [];
+            class Ordered extends WebComponent {
+                protected override readonly configureLast = ['b', 'a'];
+                set a(_: number) {
+                    order.push('a');
+                }
+                set b(_: number) {
+                    order.push('b');
+                }
+                set c(_: number) {
+                    order.push('c');
+                }
+                set d(_: number) {
+                    order.push('d');
+                }
+            }
+            customElements.define('wc-configure-ordered', Ordered);
+
+            new Ordered().configure({ a: 1, c: 1, b: 1, d: 1 });
+
+            expect(order).toEqual(['c', 'd', 'b', 'a']);
+        });
+
+        it('keeps the value of a select whichever comes first, the items or the value', () => {
+            const valueFirst = new Select<typeof rivers>().configure({
+                value: lakes,
+                items: [rivers, lakes],
+            });
+            const itemsFirst = new Select<typeof rivers>().configure({
                 items: [rivers, lakes],
                 value: lakes,
             });
 
-            expect(select.value).toBe(lakes);
+            expect(valueFirst.value).toBe(lakes);
+            expect(itemsFirst.value).toBe(lakes);
         });
 
-        it('sets them in the order of the object: value before items drops it', () => {
-            const select = new Select<typeof rivers>().configure({
-                value: lakes,
-                items: [rivers, lakes],
-            });
-
-            expect(select.value).toBeUndefined();
-        });
-
-        it('sets the label of a typeahead before its value, so the field shows it', () => {
+        it('shows the label of a typeahead value whichever comes first, the label or the value', () => {
             const typeahead = new Typeahead<typeof rivers>().configure({
-                itemLabel: (place) => place.name,
                 value: rivers,
+                itemLabel: (place) => place.name,
             });
             document.body.append(typeahead);
 
             expect(typeahead.elems.input.value).toBe('Rivers');
+        });
+
+        it('expands the groups of a nested list whichever comes first, the groups or the items', () => {
+            const list = new NestedList().configure({
+                expandedIds: ['water'],
+                items: [{ id: 'water', label: 'Water', children: [] }],
+            });
+
+            expect(list.expandedIds).toEqual(['water']);
         });
     });
 

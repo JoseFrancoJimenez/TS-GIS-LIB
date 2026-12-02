@@ -101,6 +101,9 @@ class NestedList extends WebComponent<NestedListElements> {
     static readonly tagName: string = NestedListConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The groups to expand have to be in the items. */
+    protected override readonly configureLast = ['expandedIds'];
+
     #items: readonly NestedListItem[] = [];
     #renderLeaf: NestedListRender<NestedListLeaf> | null = null;
     #renderGroup: NestedListRender<NestedListGroup> | null = null;

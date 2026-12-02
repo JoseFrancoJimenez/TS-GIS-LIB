@@ -53,6 +53,9 @@ abstract class Combobox<
     /** The list under the field. */
     protected readonly dropdown = new Dropdown<T>();
 
+    /** The value needs the items (and their labels) to be there. */
+    protected override readonly configureLast = ['value'];
+
     /** The class the list has in the stylesheet of the field. */
     protected abstract readonly dropdownClass: string;
 

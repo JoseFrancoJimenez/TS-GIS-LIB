@@ -64,6 +64,14 @@ class WebComponent<
     /** Class, or classes, added to the host when it renders. Empty adds none. */
     static readonly rootClass: RootClasses = '';
 
+    /**
+     * The properties that `configure()` sets after the others, because they
+     * depend on them: the `value` of a select needs its `items` to be there. A
+     * component that has some lists them here, in the order they are to be set,
+     * so the order of the object given to `configure()` does not matter.
+     */
+    protected readonly configureLast: readonly string[] = [];
+
     #elems: T | null = null;
     #slots = new Map<string, HTMLElement>();
     #rendered = false;
@@ -136,14 +144,22 @@ class WebComponent<
      * property through; one that gets through anyway (plain JavaScript) is not
      * set, with a warning in development.
      *
-     * Order matters when one property depends on another: set the `items` of a
-     * select before its `value`, the `itemLabel` of a typeahead before its
-     * `value`.
+     * They are set in the order of the object, except the ones the component
+     * lists in `configureLast` (the `value` of a select, say): those go after
+     * the rest, in the order of that list, so they never depend on the order of
+     * the object.
      */
     configure(props: ComponentProps<this>): this {
-        for (const [name, value] of Object.entries(props)) {
-            if (value === undefined) continue;
+        const entries = Object.entries(props).filter(
+            ([, value]) => value !== undefined
+        );
+        const last = this.configureLast;
+        const first = entries.filter(([name]) => !last.includes(name));
+        const later = entries
+            .filter(([name]) => last.includes(name))
+            .sort(([a], [b]) => last.indexOf(a) - last.indexOf(b));
 
+        for (const [name, value] of [...first, ...later]) {
             if (name in this) {
                 Object.assign(this, { [name]: value });
             } else if (import.meta.env.DEV) {
