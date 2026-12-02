@@ -2,6 +2,7 @@ export { BaseLibMap } from './base-lib-map.ts';
 export { OlLibMap } from './openLayers/ol-lib-map.ts';
 export { DrawTools } from './openLayers/draw-tools.ts';
 export type {
+    FigureType,
     GeometryTypeName,
     DrawToolsOptions,
     DrawToolsEvents,
@@ -9,7 +10,7 @@ export type {
 export * as OlGeometryTools from './openLayers/ol-geometry-tools.ts';
 export { TurfGisTools } from './gisTools/turf-gis-tools.ts';
 export type {
-    BufferPointRequest,
+    BufferRequest,
     FeatureProperties,
     GisTools,
     PointFeature,

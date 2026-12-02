@@ -1,5 +1,6 @@
-/* The area of interest: a note, the shape and Undo, Select and Delete, Apply
-   and Clear, and a line that says whether an area is applied. */
+/* The area of interest: a note, the shape and Undo, Select and Delete, the
+   distance and the unit of a buffer, Apply and Clear, and a line that says
+   whether an area is applied. */
 .area-of-interest {
     display: flex;
     flex-direction: column;
@@ -56,6 +57,34 @@
         }
     }
 
+    /* The distance and the unit of a buffer, of the shape and of the selection. */
+    .area-of-interest__buffer {
+        flex-wrap: wrap;
+        font-size: 0.875rem;
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        input,
+        select {
+            padding: 0.25rem 0.4rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.375rem;
+            font: inherit;
+        }
+
+        input {
+            width: 5.5rem;
+        }
+
+        :disabled {
+            opacity: 0.5;
+        }
+    }
+
     .area-of-interest__message {
         margin: 0;
         padding: 0.38rem 0.9rem;
@@ -72,6 +101,13 @@
         border-color: #bbf7d0;
         background: #ecfdf5;
         color: #064e3b;
+    }
+
+    /* A buffer could not be drawn. */
+    .area-of-interest__message--problem {
+        border-color: #fecaca;
+        background: #fef2f2;
+        color: #7f1d1d;
     }
 
     .area-of-interest__details {

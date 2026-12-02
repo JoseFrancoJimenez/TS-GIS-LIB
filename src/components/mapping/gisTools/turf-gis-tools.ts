@@ -1,11 +1,11 @@
 import { booleanContains } from '@turf/boolean-contains';
-import { featureCollection, point } from '@turf/helpers';
+import { featureCollection } from '@turf/helpers';
 import { intersect } from '@turf/intersect';
 import { union } from '@turf/union';
 import type { Feature, Geometry } from 'geojson';
 import { CONTAINABLE_TYPES } from './turf-gis-tools.constants';
 import type {
-    BufferPointRequest,
+    BufferRequest,
     FeatureProperties,
     GisTools,
     PolygonFeature,
@@ -39,7 +39,10 @@ const toPolygonFeature = (
  */
 class TurfGisTools implements GisTools {
     /**
-     * Uses Turf buffer to generate a circle-like polygon from a point feature.
+     * Uses Turf buffer to generate the area around a feature: a circle-like
+     * polygon for a point, a wider shape for a line or a polygon. Turf gives the
+     * area the properties it is given, so the feature goes in with a copy of them
+     * and the result does not share them with the request.
      *
      * `@turf/buffer` is imported here, when it is needed, and not at the top of
      * the file, on purpose. It depends on `@turf/jsts`, a single minified file of
@@ -48,19 +51,19 @@ class TurfGisTools implements GisTools {
      * intersection (`polyclip-ts`) are small and are trimmed to what is called. A
      * normal `import` would put JSTS in the main bundle of every page that uses
      * the map; with `import()` the bundler makes a file of its own, which is
-     * downloaded the first time a point is buffered, and a page that never does it
-     * never gets it. That is why this is the one `async` operation.
+     * downloaded the first time something is buffered, and a page that never does
+     * it never gets it. That is why this is the one `async` operation.
      */
-    async bufferPoint(
-        request: BufferPointRequest
-    ): Promise<PolygonFeature | null> {
+    async buffer(request: BufferRequest): Promise<PolygonFeature | null> {
         const { buffer } = await import('@turf/buffer');
-        const turfPoint = point(request.feature.geometry.coordinates, {
-            ...(request.feature.properties ?? {}),
-        });
-        const buffered = buffer(turfPoint, request.distance, {
-            units: request.unit,
-        }) as Feature<Geometry, FeatureProperties> | null;
+        const buffered = buffer(
+            {
+                ...request.feature,
+                properties: { ...request.feature.properties },
+            },
+            request.distance,
+            { units: request.unit }
+        ) as Feature<Geometry, FeatureProperties> | null | undefined;
 
         return toPolygonFeature(buffered);
     }

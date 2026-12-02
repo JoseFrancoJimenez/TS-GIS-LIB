@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
+import type { Point as GeoPoint, Polygon as GeoPolygon } from 'geojson';
 import Feature from 'ol/Feature.js';
 import type OLMap from 'ol/Map.js';
 import BaseEvent from 'ol/events/Event.js';
+import Circle from 'ol/geom/Circle.js';
 import Point from 'ol/geom/Point.js';
 import Polygon from 'ol/geom/Polygon.js';
 import Draw, { DrawEvent } from 'ol/interaction/Draw.js';
 import type Layer from 'ol/layer/Layer.js';
 import type VectorLayer from 'ol/layer/Vector.js';
+import { fromLonLat } from 'ol/proj.js';
 import type VectorSource from 'ol/source/Vector.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from '../mapping/stub-resize-observer';
 import { State } from '../../examples/app/state';
 import { AreaOfInterest } from '../../examples/app/ui/area-of-interest';
 import { OlLibMap } from '@/components/mapping';
-import type { DrawTools } from '@/components/mapping';
+import type { DrawTools, PolygonFeature } from '@/components/mapping';
 import type { Button, ToggleButton } from '@/ui/buttons';
 
 beforeEach(stubResizeObserver);
@@ -86,9 +89,12 @@ const create = () => {
         tools,
         aoiChanged,
         source: map.figures().getSource()!,
+        distance: named<HTMLInputElement>('distance'),
+        unit: named<HTMLSelectElement>('unit'),
         undo: named<Button>('undo'),
         select: named<ToggleButton>('select'),
         remove: named<Button>('remove'),
+        bufferSelected: named<Button>('bufferSelected'),
         apply: named<Button>('apply'),
         clear: named<Button>('clear'),
         message: named('message'),
@@ -112,6 +118,40 @@ const draft = (x: number, y: number, size = 1000): Feature<Polygon> => {
     return feature;
 };
 
+/** What the GIS tools give for a buffer: a square around the point where the map starts (lon/lat). */
+const AREA: PolygonFeature = {
+    type: 'Feature',
+    properties: {},
+    geometry: {
+        type: 'Polygon',
+        coordinates: [
+            [
+                [-0.01, -0.01],
+                [0.01, -0.01],
+                [0.01, 0.01],
+                [-0.01, 0.01],
+                [-0.01, -0.01],
+            ],
+        ],
+    },
+};
+
+/** The user clicks the map while Buffer is the shape: OpenLayers ends the point, and then puts it on the layer. */
+const drawPoint = (
+    map: ProbeMap,
+    source: VectorSource,
+    at: number[] = [0, 0]
+): Feature<Point> => {
+    const point = new Feature(new Point(at));
+    map.interaction()!.dispatchEvent(new DrawEvent('drawend', point));
+    source.addFeature(point);
+    return point;
+};
+
+/** Lets what is asynchronous go on. */
+const flush = (): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve));
+
 /** The radio button of a shape. */
 const shapeButton = (widget: AreaOfInterest, shape: string): HTMLInputElement =>
     widget.elems.shapes.querySelector(`input[value="${shape}"]`)!;
@@ -120,10 +160,24 @@ describe('AreaOfInterest', () => {
     describe('without a map', () => {
         it('has nothing to use, and says that there is no area of interest', () => {
             const widget = document.body.appendChild(new AreaOfInterest());
-            const { undo, select, remove, apply, clear, message } =
-                widget.elems;
+            const {
+                undo,
+                select,
+                remove,
+                bufferSelected,
+                apply,
+                clear,
+                message,
+            } = widget.elems;
 
-            for (const button of [undo, select, remove, apply, clear]) {
+            for (const button of [
+                undo,
+                select,
+                remove,
+                bufferSelected,
+                apply,
+                clear,
+            ]) {
                 expect((button as Button).disabled).toBe(true);
             }
             expect(message.textContent).toBe('No area of interest selected.');
@@ -145,12 +199,22 @@ describe('AreaOfInterest', () => {
             expect(map.figures().getZIndex()).toBe(1000);
         });
 
-        it('has nothing to undo, select, delete, apply or clear at the start', () => {
-            const { undo, select, remove, apply, clear, message } = create();
+        it('has nothing to undo, select, delete, buffer, apply or clear at the start', () => {
+            const {
+                undo,
+                select,
+                remove,
+                bufferSelected,
+                apply,
+                clear,
+                message,
+            } = create();
 
             expect(
-                [undo, select, remove, apply, clear].map((b) => b.disabled)
-            ).toEqual([true, true, true, true, true]);
+                [undo, select, remove, bufferSelected, apply, clear].map(
+                    (b) => b.disabled
+                )
+            ).toEqual([true, true, true, true, true, true]);
             expect(message.textContent).toBe('No area of interest selected.');
         });
 
@@ -388,6 +452,18 @@ describe('AreaOfInterest', () => {
 
             expect(tools.isActive).toBe(true);
         });
+
+        it('keeps the select mode, if it was on', () => {
+            const { widget, source, select, apply, tools } = create();
+            widget.start();
+            source.addFeature(draft(0, 0));
+            select.click();
+
+            apply.click();
+
+            expect(tools.isSelecting).toBe(true);
+            expect(select.pressed).toBe(true);
+        });
     });
 
     describe('when an applied area is deleted', () => {
@@ -485,6 +561,500 @@ describe('AreaOfInterest', () => {
             clear.click();
 
             expect(cancel).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('Buffer', () => {
+        /** Buffer is the shape, and drawing is on; the GIS tools give `AREA` for a buffer. */
+        const buffering = () => {
+            const created = create();
+            shapeButton(created.widget, 'Point').click();
+            created.widget.start();
+            const buffer = vi
+                .spyOn(created.widget.gisTools, 'buffer')
+                .mockResolvedValue(AREA);
+            return { ...created, buffer };
+        };
+
+        it('is a shape: picking it draws points', () => {
+            const { widget, tools } = create();
+            widget.start();
+            const start = vi.spyOn(tools, 'start');
+
+            shapeButton(widget, 'Point').click();
+
+            expect(start).toHaveBeenCalledWith('Point');
+        });
+
+        it('starts at a kilometer', () => {
+            const { distance, unit } = create();
+
+            expect(distance.value).toBe('1');
+            expect(unit.value).toBe('kilometers');
+        });
+
+        it('has a distance and a unit that are on with a map, whatever the shape', () => {
+            const { widget, distance, unit } = create();
+            expect([distance.disabled, unit.disabled]).toEqual([false, false]);
+
+            shapeButton(widget, 'Point').click();
+            shapeButton(widget, 'Circle').click();
+
+            expect([distance.disabled, unit.disabled]).toEqual([false, false]);
+        });
+
+        it('has them off without a map', () => {
+            const { widget, distance, unit } = create();
+            shapeButton(widget, 'Point').click();
+
+            widget.configure({ map: null });
+
+            expect([distance.disabled, unit.disabled]).toEqual([true, true]);
+        });
+
+        it('asks the GIS tools for the area around the point, at the distance and in the unit that are picked', () => {
+            const { map, source, distance, unit, buffer } = buffering();
+            distance.value = '2.5';
+            unit.value = 'miles';
+
+            drawPoint(map, source, fromLonLat([-75.7, 45.4]));
+
+            expect(buffer).toHaveBeenCalledTimes(1);
+            const request = buffer.mock.calls[0][0];
+            expect(request.distance).toBe(2.5);
+            expect(request.unit).toBe('miles');
+            expect(request.feature.geometry.type).toBe('Point');
+            const [longitude, latitude] = (request.feature.geometry as GeoPoint)
+                .coordinates;
+            expect(longitude).toBeCloseTo(-75.7);
+            expect(latitude).toBeCloseTo(45.4);
+        });
+
+        it('turns the point into that area, a figure like the others: drawn, and not applied', async () => {
+            const { map, source, tools } = buffering();
+
+            const point = drawPoint(map, source);
+            await flush();
+
+            expect(point.getGeometry()?.getType()).toBe('Polygon');
+            expect(point.get('type')).toBe('single');
+            expect(tools.features).toEqual([point]);
+        });
+
+        it('makes the area with Turf unless the page gives other GIS tools', async () => {
+            const { widget, map, source } = create();
+            shapeButton(widget, 'Point').click();
+            widget.start();
+
+            const point = drawPoint(map, source, fromLonLat([-75.7, 45.4]));
+
+            await vi.waitFor(() =>
+                expect(point.getGeometry()?.getType()).toBe('Polygon')
+            );
+        });
+
+        it('lets Apply join it, and it is the area of interest', async () => {
+            const { map, source, apply, state } = buffering();
+            const point = drawPoint(map, source);
+            await flush();
+
+            apply.click();
+
+            expect(point.get('type')).toBe('single');
+            expect(state.getAOI()?.type).toBe('Polygon');
+        });
+
+        it('keeps Apply off until the area is there', async () => {
+            const { map, source, apply, buffer } = buffering();
+            let finish!: (area: PolygonFeature) => void;
+            buffer.mockReturnValue(
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+            );
+
+            drawPoint(map, source);
+            expect(apply.disabled).toBe(true);
+
+            finish(AREA);
+            await flush();
+
+            expect(apply.disabled).toBe(false);
+        });
+
+        it('leaves a polygon that is drawn alone', async () => {
+            const { map, source, buffer } = buffering();
+            const polygon = draft(0, 0);
+            map.interaction()!.dispatchEvent(new DrawEvent('drawend', polygon));
+            source.addFeature(polygon);
+            await flush();
+
+            expect(buffer).not.toHaveBeenCalled();
+            expect(polygon.getGeometry()?.getType()).toBe('Polygon');
+        });
+
+        describe('when it cannot be drawn', () => {
+            it('takes the point away and says why, if the GIS tools fail', async () => {
+                const { map, source, tools, apply, message, buffer } =
+                    buffering();
+                buffer.mockRejectedValue(new Error('boom'));
+
+                drawPoint(map, source);
+                await flush();
+
+                expect(tools.features).toEqual([]);
+                expect(message.textContent).toBe(
+                    'The buffer could not be drawn: boom'
+                );
+                expect(
+                    message.classList.contains(
+                        'area-of-interest__message--problem'
+                    )
+                ).toBe(true);
+                expect(apply.disabled).toBe(true);
+            });
+
+            it('takes the point away if there is no area around it', async () => {
+                const { map, source, tools, message, buffer } = buffering();
+                buffer.mockResolvedValue(null);
+
+                drawPoint(map, source);
+                await flush();
+
+                expect(tools.features).toEqual([]);
+                expect(message.textContent).toBe(
+                    'The buffer could not be drawn: there is no area around it.'
+                );
+            });
+
+            it.each(['0', '-3', ''])(
+                'takes the point away, without asking the GIS tools, if the distance is "%s"',
+                async (value) => {
+                    const { map, source, tools, distance, message, buffer } =
+                        buffering();
+                    distance.value = value;
+
+                    drawPoint(map, source);
+                    await flush();
+
+                    expect(buffer).not.toHaveBeenCalled();
+                    expect(tools.features).toEqual([]);
+                    expect(message.textContent).toBe(
+                        'The buffer could not be drawn: the distance must be greater than zero.'
+                    );
+                }
+            );
+
+            it('is not said any more after the next buffer', async () => {
+                const { map, source, message, buffer } = buffering();
+                buffer.mockRejectedValueOnce(new Error('boom'));
+                drawPoint(map, source);
+                await flush();
+
+                drawPoint(map, source);
+                await flush();
+
+                expect(message.textContent).toBe(
+                    'No area of interest selected.'
+                );
+                expect(
+                    message.classList.contains(
+                        'area-of-interest__message--problem'
+                    )
+                ).toBe(false);
+            });
+
+            it('is not said any more after Apply', async () => {
+                const { map, source, apply, message, buffer } = buffering();
+                buffer.mockRejectedValue(new Error('boom'));
+                drawPoint(map, source);
+                await flush();
+                source.addFeature(draft(0, 0));
+
+                apply.click();
+
+                expect(message.textContent).toBe('Area of interest applied.');
+            });
+
+            it('is not said any more after Clear', async () => {
+                const { map, source, clear, message, buffer } = buffering();
+                buffer.mockRejectedValue(new Error('boom'));
+                drawPoint(map, source);
+                await flush();
+                source.addFeature(draft(0, 0));
+
+                clear.click();
+
+                expect(message.textContent).toBe(
+                    'No area of interest selected.'
+                );
+            });
+        });
+
+        it('does not break when the map is let go of while the area is made', async () => {
+            const { widget, map, source, message, buffer } = buffering();
+            let finish!: (area: PolygonFeature) => void;
+            buffer.mockReturnValue(
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+            );
+            drawPoint(map, source);
+
+            widget.configure({ map: null });
+            finish(AREA);
+            await flush();
+
+            expect(message.textContent).toBe('No area of interest selected.');
+        });
+    });
+
+    describe('Buffer selected', () => {
+        /** Two figures are drawn, drawing is on, and the GIS tools give `AREA` for a buffer. */
+        const drawn = () => {
+            const created = create();
+            const first = draft(0, 0);
+            const second = draft(100000, 100000);
+            created.source.addFeatures([first, second]);
+            created.widget.start();
+            created.select.click();
+            const buffer = vi
+                .spyOn(created.widget.gisTools, 'buffer')
+                .mockResolvedValue(AREA);
+            return { ...created, first, second, buffer };
+        };
+
+        /** A figure that is applied is selected, and the GIS tools give `AREA` for a buffer. */
+        const applied = () => {
+            const created = create();
+            created.source.addFeature(draft(0, 0));
+            created.widget.start();
+            created.apply.click();
+            created.select.click();
+            const [figure] = created.tools.features;
+            created.map.clickOn(figure);
+            const buffer = vi
+                .spyOn(created.widget.gisTools, 'buffer')
+                .mockResolvedValue(AREA);
+            return { ...created, figure, buffer };
+        };
+
+        /** The west edge of an area, in longitude. */
+        const west = (area: GeoPolygon | null): number =>
+            Math.min(...area!.coordinates[0].map(([longitude]) => longitude));
+
+        it('is off until a figure is selected', () => {
+            const { map, first, bufferSelected } = drawn();
+            expect(bufferSelected.disabled).toBe(true);
+
+            map.clickOn(first);
+
+            expect(bufferSelected.disabled).toBe(false);
+        });
+
+        it('asks the GIS tools for the area around each figure that is selected, at the distance and in the unit that are picked', () => {
+            const {
+                map,
+                first,
+                second,
+                distance,
+                unit,
+                bufferSelected,
+                buffer,
+            } = drawn();
+            distance.value = '3';
+            unit.value = 'feet';
+            map.clickOn(first);
+            map.clickOn(second);
+
+            bufferSelected.click();
+
+            expect(buffer).toHaveBeenCalledTimes(2);
+            for (const [request] of buffer.mock.calls) {
+                expect(request.distance).toBe(3);
+                expect(request.unit).toBe('feet');
+                expect(request.feature.geometry.type).toBe('Polygon');
+            }
+        });
+
+        it('asks for a circle as the polygon that approximates it', () => {
+            const { map, source, bufferSelected, buffer } = drawn();
+            const circle = new Feature(new Circle([0, 0], 500));
+            circle.set('type', 'single');
+            source.addFeature(circle);
+            map.clickOn(circle);
+
+            bufferSelected.click();
+
+            expect(buffer.mock.calls[0][0].feature.geometry.type).toBe(
+                'Polygon'
+            );
+        });
+
+        it('turns each of them into that area, and leaves the others alone: they stay drawn, and selected', async () => {
+            const { map, tools, first, second, bufferSelected } = drawn();
+            const untouched = second.getGeometry();
+            map.clickOn(first);
+
+            bufferSelected.click();
+            await flush();
+
+            expect(first.getGeometry()!.getExtent()[0]).toBeLessThan(0);
+            expect(second.getGeometry()).toBe(untouched);
+            expect(first.get('type')).toBe('single');
+            expect(tools.selected).toEqual([first]);
+        });
+
+        it('keeps itself and Apply off while the area is made', async () => {
+            const { map, first, apply, bufferSelected, buffer } = drawn();
+            let finish!: (area: PolygonFeature) => void;
+            buffer.mockReturnValue(
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+            );
+            map.clickOn(first);
+
+            bufferSelected.click();
+            expect(bufferSelected.disabled).toBe(true);
+            expect(apply.disabled).toBe(true);
+
+            finish(AREA);
+            await flush();
+
+            expect(bufferSelected.disabled).toBe(false);
+            expect(apply.disabled).toBe(false);
+        });
+
+        it('lets Apply join it, as a figure that is drawn', async () => {
+            const { map, first, apply, bufferSelected, state } = drawn();
+            map.clickOn(first);
+            bufferSelected.click();
+            await flush();
+
+            apply.click();
+
+            expect(state.getAOI()?.type).toBe('MultiPolygon');
+        });
+
+        it('does not touch the area of interest for a figure that is only drawn', async () => {
+            const { map, first, bufferSelected, aoiChanged } = drawn();
+            map.clickOn(first);
+
+            bufferSelected.click();
+            await flush();
+
+            expect(aoiChanged).not.toHaveBeenCalled();
+        });
+
+        it('changes the area of interest for a figure that is applied', async () => {
+            const { bufferSelected, state, aoiChanged } = applied();
+            const before = west(state.getAOI() as GeoPolygon);
+
+            bufferSelected.click();
+            await flush();
+
+            expect(aoiChanged).toHaveBeenCalledTimes(2);
+            expect(west(state.getAOI() as GeoPolygon)).toBeCloseTo(-0.01, 5);
+            expect(before).toBeCloseTo(0, 5);
+        });
+
+        it('does not tell the state anything if the map is let go of while the area is made', async () => {
+            const { widget, bufferSelected, aoiChanged, buffer } = applied();
+            let finish!: (area: PolygonFeature) => void;
+            buffer.mockReturnValue(
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+            );
+            bufferSelected.click();
+
+            widget.configure({ map: null });
+            finish(AREA);
+            await flush();
+
+            expect(aoiChanged).toHaveBeenCalledTimes(1);
+        });
+
+        describe('when it cannot be made', () => {
+            it('leaves the figure as it was and says why, if the GIS tools fail', async () => {
+                const { map, tools, first, bufferSelected, message, buffer } =
+                    drawn();
+                buffer.mockRejectedValue(new Error('boom'));
+                const before = first.getGeometry();
+                map.clickOn(first);
+
+                bufferSelected.click();
+                await flush();
+
+                expect(first.getGeometry()).toBe(before);
+                expect(tools.features).toContain(first);
+                expect(message.textContent).toBe(
+                    'The buffer could not be drawn: boom'
+                );
+                expect(
+                    message.classList.contains(
+                        'area-of-interest__message--problem'
+                    )
+                ).toBe(true);
+                expect(bufferSelected.disabled).toBe(false);
+            });
+
+            it('leaves the figure as it was if there is no area around it', async () => {
+                const { map, first, bufferSelected, message, buffer } = drawn();
+                buffer.mockResolvedValue(null);
+                const before = first.getGeometry();
+                map.clickOn(first);
+
+                bufferSelected.click();
+                await flush();
+
+                expect(first.getGeometry()).toBe(before);
+                expect(message.textContent).toBe(
+                    'The buffer could not be drawn: there is no area around it.'
+                );
+            });
+
+            it.each(['0', '-3', ''])(
+                'leaves the figure as it was, without asking the GIS tools, if the distance is "%s"',
+                async (value) => {
+                    const {
+                        map,
+                        first,
+                        distance,
+                        bufferSelected,
+                        message,
+                        buffer,
+                    } = drawn();
+                    distance.value = value;
+                    const before = first.getGeometry();
+                    map.clickOn(first);
+
+                    bufferSelected.click();
+                    await flush();
+
+                    expect(buffer).not.toHaveBeenCalled();
+                    expect(first.getGeometry()).toBe(before);
+                    expect(message.textContent).toBe(
+                        'The buffer could not be drawn: the distance must be greater than zero.'
+                    );
+                }
+            );
+
+            it('is not said any more after the next buffer', async () => {
+                const { map, first, bufferSelected, message, buffer } = drawn();
+                buffer.mockRejectedValueOnce(new Error('boom'));
+                map.clickOn(first);
+                bufferSelected.click();
+                await flush();
+
+                bufferSelected.click();
+                await flush();
+
+                expect(message.textContent).toBe(
+                    'No area of interest selected.'
+                );
+            });
         });
     });
 

@@ -4,9 +4,10 @@
     --toolbox-panel-width: 20rem;
 }
 
-/* The area of interest: a note, the shape, the buttons and a status line. */
+/* The area of interest: a note, the shape (three of them, and Undo beside them),
+   the distance of a buffer, the buttons and a status line. */
 .top-left-toolbox[active='aoi'] {
-    --toolbox-panel-width: 21rem;
+    --toolbox-panel-width: 23rem;
 }
 
 /* The search fills the panel, and so does its list. */

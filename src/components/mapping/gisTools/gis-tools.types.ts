@@ -6,8 +6,9 @@ type PointFeature = Feature<Point, FeatureProperties>;
 type PolygonGeometry = Polygon | MultiPolygon;
 type PolygonFeature = Feature<PolygonGeometry, FeatureProperties>;
 
-type BufferPointRequest = {
-    feature: PointFeature;
+type BufferRequest = {
+    /** What the area is made around: a point, a line or a polygon, in lon/lat. */
+    feature: Feature<Geometry, FeatureProperties>;
     distance: number;
     unit: 'meters' | 'kilometers' | 'feet' | 'miles' | 'nauticalmiles';
 };
@@ -20,21 +21,25 @@ type BufferPointRequest = {
  *
  * `null` means there is no result (two polygons that do not touch have no
  * intersection, say). A failure of the library is an error, and it is thrown.
- * Everything is synchronous but `bufferPoint`, for a reason that is not the
+ * Everything is synchronous but `buffer`, for a reason that is not the
  * operation: see there.
  */
 interface GisTools {
     /**
-     * Builds a buffered polygon from a lon/lat point using the configured
-     * distance unit.
+     * Builds the area around a lon/lat feature, as far from it as `distance`
+     * says in the `unit` it is given: a circle-like polygon around a point, a
+     * wider shape around a line or a polygon (a smaller polygon, if the distance
+     * is negative). The result keeps a copy of the properties of the feature.
+     * `null` if there is no such area: a polygon that a negative distance takes
+     * all of, or a geometry collection.
      *
      * It is the only operation that is asynchronous, because of the size of what
      * does it: buffering needs a library (JSTS, about 270 KB minified, in a single
      * file that a bundler cannot trim) that nothing else here comes near. It is
-     * loaded the first time a point is buffered, so that a page that never does it
-     * never downloads it. The other operations are small and are always there.
+     * loaded the first time something is buffered, so that a page that never does
+     * it never downloads it. The other operations are small and are always there.
      */
-    bufferPoint(request: BufferPointRequest): Promise<PolygonFeature | null>;
+    buffer(request: BufferRequest): Promise<PolygonFeature | null>;
     /** Dissolves multiple polygon features into a merged surface. `null` if there is none. */
     unionPolygons(
         features: PolygonFeature[],
@@ -54,7 +59,7 @@ interface GisTools {
 }
 
 export type {
-    BufferPointRequest,
+    BufferRequest,
     FeatureProperties,
     GisTools,
     PointFeature,

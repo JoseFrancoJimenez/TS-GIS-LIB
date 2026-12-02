@@ -11,6 +11,12 @@ type GeometryTypeName =
     | 'MultiPolygon'
     | 'GeometryCollection';
 
+/**
+ * What a figure on the layer is, as its `type` attribute says: `'single'` is a
+ * finished figure (drawn, or added by hand), `'merged'` is the result of `merge()`.
+ */
+type FigureType = 'single' | 'merged';
+
 type DrawToolsOptions = {
     /** Style of this instance's layer. Can be replaced later with the `style` setter. */
     style?: OL.StyleLike;
@@ -29,4 +35,4 @@ type DrawToolsEvents = {
     select: { features: OL.Feature[] };
 };
 
-export type { GeometryTypeName, DrawToolsOptions, DrawToolsEvents };
+export type { FigureType, GeometryTypeName, DrawToolsOptions, DrawToolsEvents };

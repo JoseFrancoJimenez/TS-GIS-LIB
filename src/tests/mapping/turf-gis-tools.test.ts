@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Geometry } from 'geojson';
+import type { Feature, Geometry } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import type { PointFeature, PolygonFeature } from '@/components/mapping';
 import { TurfGisTools } from '@/components/mapping';
@@ -43,11 +43,11 @@ const boundsOf = (feature: PolygonFeature) => {
 };
 
 describe('TurfGisTools', () => {
-    describe('bufferPoint()', () => {
+    describe('buffer()', () => {
         it('draws a polygon around a point, at the distance it is given', async () => {
             const tools = new TurfGisTools();
 
-            const circle = await tools.bufferPoint({
+            const circle = await tools.buffer({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -64,7 +64,7 @@ describe('TurfGisTools', () => {
         });
 
         it('keeps the properties of the point', async () => {
-            const circle = await new TurfGisTools().bufferPoint({
+            const circle = await new TurfGisTools().buffer({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -73,19 +73,110 @@ describe('TurfGisTools', () => {
             expect(circle?.properties).toMatchObject({ name: 'Ottawa' });
         });
 
+        it('gives the area its own properties, not the ones of the feature', async () => {
+            const circle = await new TurfGisTools().buffer({
+                feature: ottawa,
+                distance: 1,
+                unit: 'kilometers',
+            });
+
+            expect(circle?.properties).not.toBe(ottawa.properties);
+        });
+
         it('measures in the unit it is told', async () => {
             const tools = new TurfGisTools();
             const request = { feature: ottawa, distance: 1 } as const;
 
             const miles = boundsOf(
-                (await tools.bufferPoint({ ...request, unit: 'miles' }))!
+                (await tools.buffer({ ...request, unit: 'miles' }))!
             );
             const kilometers = boundsOf(
-                (await tools.bufferPoint({ ...request, unit: 'kilometers' }))!
+                (await tools.buffer({ ...request, unit: 'kilometers' }))!
             );
 
             // A mile is 1.609 kilometres.
             expect(miles.width / kilometers.width).toBeCloseTo(1.609, 1);
+        });
+
+        it('draws a wider polygon around a polygon, one that holds it', async () => {
+            const tools = new TurfGisTools();
+            const lot = square(0, 0, 0.1);
+
+            const grown = await tools.buffer({
+                feature: lot,
+                distance: 5,
+                unit: 'kilometers',
+            });
+
+            expect(grown?.geometry.type).toBe('Polygon');
+            expect(boundsOf(grown!).width).toBeGreaterThan(0.18);
+            expect(boundsOf(grown!).width).toBeLessThan(0.2);
+            expect(tools.contains(grown!.geometry, lot.geometry)).toBe(true);
+        });
+
+        it('draws a polygon around a line', async () => {
+            const road: Feature<Geometry, Record<string, unknown>> = {
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                    type: 'LineString',
+                    coordinates: [
+                        [0, 0],
+                        [0.1, 0.1],
+                    ],
+                },
+            };
+
+            const around = await new TurfGisTools().buffer({
+                feature: road,
+                distance: 3,
+                unit: 'kilometers',
+            });
+
+            expect(around?.geometry.type).toBe('Polygon');
+            expect(boundsOf(around!).width).toBeGreaterThan(0.1);
+        });
+
+        it('draws a smaller polygon inside a polygon, for a negative distance', async () => {
+            const lot = square(0, 0, 0.1);
+
+            const shrunk = await new TurfGisTools().buffer({
+                feature: lot,
+                distance: -2,
+                unit: 'kilometers',
+            });
+
+            expect(boundsOf(shrunk!).width).toBeLessThan(0.1);
+            expect(boundsOf(shrunk!).width).toBeGreaterThan(0.05);
+        });
+
+        it('has no area for a polygon that a negative distance takes all of', async () => {
+            const area = await new TurfGisTools().buffer({
+                feature: square(0, 0, 0.1),
+                distance: -20,
+                unit: 'kilometers',
+            });
+
+            expect(area).toBeNull();
+        });
+
+        it('has no area for a collection of geometries', async () => {
+            const collection: Feature<Geometry, Record<string, unknown>> = {
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                    type: 'GeometryCollection',
+                    geometries: [square(0, 0, 0.1).geometry],
+                },
+            };
+
+            const area = await new TurfGisTools().buffer({
+                feature: collection,
+                distance: 1,
+                unit: 'kilometers',
+            });
+
+            expect(area).toBeNull();
         });
     });
 

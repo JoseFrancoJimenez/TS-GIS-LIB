@@ -4,6 +4,7 @@ import * as geometryTools from './ol-geometry-tools';
 import type {
     DrawToolsEvents,
     DrawToolsOptions,
+    FigureType,
     GeometryTypeName,
 } from './draw-tools.types';
 import type { GisTools } from '../gisTools/gis-tools.types';
@@ -13,7 +14,8 @@ import { Evented } from '@/components';
  * Draw-only tool that owns its own layer.
  *
  * Feature attributes:
- * - `type` — `'single'` for a finished figure, `'merged'` for the result of `merge()`.
+ * - `type` — `'single'` for a finished figure (drawn, or put there with
+ *   `addFeature()`), `'merged'` for the result of `merge()` (or put there as such).
  *
  * Events:
  * - `changed` — the layer's features or the sketch state changed.
@@ -140,6 +142,19 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#draw?.abortDrawing();
     }
 
+    /**
+     * Put a figure that was not drawn here on this instance's layer (an area that
+     * was saved, say) as a finished figure, or as an applied one: `type` is what
+     * the figure's `type` attribute is set to. Does nothing for a feature that is
+     * on the layer already.
+     */
+    addFeature(feature: OL.Feature, type: FigureType = 'single'): void {
+        if (this.#source.hasFeature(feature)) return;
+
+        feature.set('type', type);
+        this.#source.addFeature(feature);
+    }
+
     /** Remove a single feature from this instance's layer. Does nothing for a feature that is not on it. */
     deleteFeature(feature: OL.Feature): void {
         if (!this.#source.hasFeature(feature)) return;
@@ -177,7 +192,12 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#clearSelection();
     }
 
-    /** Group intersecting/overlapping features and union each group into a `'merged'` feature, replacing the layer's contents. Returns null if there was nothing to merge. */
+    /**
+     * Group intersecting/overlapping features and union each group into a
+     * `'merged'` feature, replacing the layer's contents. Returns null if there
+     * was nothing to merge. The layer is never empty for whoever listens to
+     * `changed`: it is swapped, not emptied and then filled.
+     */
     merge(): OL.Feature[] | null {
         const features = this.features;
         if (!features.length) return null;
@@ -202,7 +222,9 @@ class DrawTools extends Evented<DrawToolsEvents> {
                 })
         );
         this.#clearSelection();
-        this.#source.clear();
+        // Fast: the source does not announce each feature that goes (`clear()` of
+        // the source would, and the layer would be empty by the last one).
+        this.#source.clear(true);
         this.#source.addFeatures(merged);
 
         return merged;

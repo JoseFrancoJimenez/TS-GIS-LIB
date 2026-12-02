@@ -52,6 +52,12 @@ describe('toGeoJson()', () => {
         expect(coordinates[0]).toBeCloseTo(-75.7, 5);
         expect(coordinates[1]).toBeCloseTo(45.4, 5);
     });
+
+    it('writes a circle, which GeoJSON has not, as the polygon that approximates it', () => {
+        const geometry = geometryTools.toGeoJson(new Circle([0, 0], 1), GEO);
+
+        expect(geometry.type).toBe('Polygon');
+    });
 });
 
 describe('geometryFromGeoJson()', () => {

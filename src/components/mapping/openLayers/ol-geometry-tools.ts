@@ -42,13 +42,13 @@ const toPolygonalGeometry = (geometry: Geometry): Geometry =>
         ? fromCircle(geometry as Circle, CIRCLE_SIDES)
         : geometry;
 
-/** OL geometry -> GeoJSON geometry object, in `DATA_PROJECTION`. */
+/** OL geometry -> GeoJSON geometry object, in `DATA_PROJECTION`. A Circle, which GeoJSON has not, goes as the polygon that approximates it. */
 const toGeoJson = (
     geometry: Geometry,
     projection: ProjectionLike
 ): GeoJSONGeometry =>
     geoJsonFormat.writeGeometryObject(
-        geometry,
+        toPolygonalGeometry(geometry),
         projections(projection)
     ) as GeoJSONGeometry;
 
@@ -103,7 +103,7 @@ const unionGeometries = (
 
     let merged: GeoJSONGeometry[] = [];
     if (polygonal.length === 1) {
-        merged = [toGeoJson(toPolygonalGeometry(polygonal[0]), projection)];
+        merged = [toGeoJson(polygonal[0], projection)];
     } else if (polygonal.length > 1) {
         const features = polygonal.map((g) =>
             toGeoJsonPolygonalFeature(g, projection)

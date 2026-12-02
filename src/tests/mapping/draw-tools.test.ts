@@ -444,6 +444,64 @@ describe('DrawTools', () => {
         });
     });
 
+    describe('adding', () => {
+        it('addFeature() puts a figure on the layer, as a finished one, and says it changed', () => {
+            const { tools, heard } = create();
+            const onChanged = heard('changed');
+            const feature = square(0, 0);
+
+            tools.addFeature(feature);
+
+            expect(tools.features).toEqual([feature]);
+            expect(feature.get('type')).toBe('single');
+            expect(onChanged).toHaveBeenCalledWith({ type: 'add' });
+        });
+
+        it('addFeature() can put it as an applied one, so it is one of the merged', () => {
+            const { tools } = create();
+            const feature = square(0, 0);
+
+            tools.addFeature(feature, 'merged');
+
+            expect(feature.get('type')).toBe('merged');
+            expect(tools.merged).toEqual([feature]);
+        });
+
+        it('addFeature() does nothing for a feature that is on the layer already: its type stays', () => {
+            const { tools, heard } = create();
+            const feature = square(0, 0);
+            tools.addFeature(feature, 'merged');
+            const onChanged = heard('changed');
+
+            tools.addFeature(feature);
+
+            expect(feature.get('type')).toBe('merged');
+            expect(onChanged).not.toHaveBeenCalled();
+            expect(tools.features).toEqual([feature]);
+        });
+
+        it('a figure that is added is merged with the others, as a drawn one is', () => {
+            const { tools } = create();
+            tools.addFeature(square(0, 0));
+            tools.addFeature(square(500, 500));
+
+            const merged = tools.merge();
+
+            expect(merged).toHaveLength(1);
+            expect(tools.merged).toEqual(merged);
+        });
+
+        it('a figure that is added is deleted as a drawn one is', () => {
+            const { tools } = create();
+            const feature = square(0, 0);
+            tools.addFeature(feature);
+
+            tools.deleteFeature(feature);
+
+            expect(tools.features).toEqual([]);
+        });
+    });
+
     describe('deleting', () => {
         it('deleteFeature() takes a feature off the layer and says so', () => {
             const { tools, source, heard } = create();
@@ -533,6 +591,18 @@ describe('DrawTools', () => {
             ]);
             expect(tools.features).toEqual(merged);
             expect(tools.merged).toEqual(merged);
+        });
+
+        it('never lets the layer be seen empty on the way: what it says finds the result there', () => {
+            const { tools, source } = create();
+            source.addFeatures([square(0, 0), square(500, 500)]);
+            const seen: number[] = [];
+            tools.on('changed', () => seen.push(tools.features.length));
+
+            tools.merge();
+
+            expect(seen.length).toBeGreaterThan(0);
+            expect(seen).not.toContain(0);
         });
 
         it('clears the selection', () => {
