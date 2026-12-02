@@ -160,6 +160,47 @@ describe('Legend', () => {
             expect(swatch?.style.backgroundColor).toBe('');
         });
 
+        it('draws the picture of the whole legend, with the label of the layer as its description', () => {
+            const legend = create([
+                {
+                    id: 'temperature',
+                    label: 'Temperature',
+                    image: '/temperature-legend.png',
+                },
+            ]);
+            const image = cardOf(legend, 'Temperature').querySelector(
+                'img.legend__image'
+            );
+
+            expect(image?.getAttribute('src')).toBe('/temperature-legend.png');
+            expect(image?.getAttribute('alt')).toBe('Temperature');
+        });
+
+        it('draws the picture under the entries', () => {
+            const legend = create([
+                {
+                    id: 'temperature',
+                    label: 'Temperature',
+                    entries: [{ label: 'Hot', color: 'red' }],
+                    image: '/temperature-legend.png',
+                },
+            ]);
+            const body = cardOf(legend, 'Temperature').querySelector('div')!;
+
+            expect([...body.children].map((child) => child.localName)).toEqual([
+                'ul',
+                'img',
+            ]);
+        });
+
+        it('has no picture when the layer has none', () => {
+            const legend = create();
+
+            expect(
+                cardOf(legend, 'Roads').querySelector('img.legend__image')
+            ).toBeNull();
+        });
+
         it('has no list when the layer has no entries', () => {
             const legend = create();
 

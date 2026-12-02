@@ -24,11 +24,11 @@
         "icon": "fa-solid fa-house-crack",
         "subLabel": "Earthquakes of the last 30 days in Canada and the lands around it, by magnitude.",
         "items": [
-            { "label": "M 1", "color": "#ffffb2" },
-            { "label": "M 2.5", "color": "#fecc5c" },
-            { "label": "M 4", "color": "#fd8d3c" },
-            { "label": "M 5.5", "color": "#f03b20" },
-            { "label": "M 7", "color": "#bd0026" }
+            { "label": "M 1", "color": "#ffffb2", "symbol": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' fill='%23ffffb2' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" },
+            { "label": "M 2.5", "color": "#fecc5c", "symbol": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' fill='%23fecc5c' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" },
+            { "label": "M 4", "color": "#fd8d3c", "symbol": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' fill='%23fd8d3c' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" },
+            { "label": "M 5.5", "color": "#f03b20", "symbol": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' fill='%23f03b20' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" },
+            { "label": "M 7", "color": "#bd0026", "symbol": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' fill='%23bd0026' stroke='%23999' stroke-width='1'/%3E%3C/svg%3E" }
         ]
     }
 }

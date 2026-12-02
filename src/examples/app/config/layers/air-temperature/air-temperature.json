@@ -20,16 +20,6 @@
     "legend": {
         "icon": "fa-solid fa-temperature-half",
         "subLabel": "Air temperature at 2 m above the ground.",
-        "items": [
-            { "label": "40 °C", "color": "#550000" },
-            { "label": "30 °C", "color": "#b60000" },
-            { "label": "20 °C", "color": "#fd3200" },
-            { "label": "10 °C", "color": "#fdbd00" },
-            { "label": "0 °C", "color": "#b7fd46" },
-            { "label": "−10 °C", "color": "#33fc86" },
-            { "label": "−20 °C", "color": "#008ffd" },
-            { "label": "−30 °C", "color": "#0000ec" },
-            { "label": "−40 °C", "color": "#00007f" }
-        ]
+        "image": "https://geo.weather.gc.ca/geomet?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetLegendGraphic&LAYER=HRDPS.CONTINENTAL_TT&FORMAT=image/png"
     }
 }

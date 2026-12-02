@@ -22,6 +22,12 @@ interface LegendLayer {
     icon?: string;
     /** What the symbols of the layer stand for. A layer with none has only its text. */
     entries?: readonly LegendEntry[];
+    /**
+     * The address of a picture of the whole legend, as a service draws it (a WMS
+     * `GetLegendGraphic`, say). It goes under the entries, as big as it is, up to
+     * the width of the card. Its description is the label of the layer.
+     */
+    image?: string;
     /** Whether the card is shown. It is unless it says `false`. */
     visible?: boolean;
     /** Marks drawn after its label, in this order. The `id` of each is unique among the layer's badges. */

@@ -56,8 +56,9 @@ const create = <K extends keyof HTMLElementTagNameMap>(
  * - `layers` property: the layers, from the top. A layer has an `id` (unique), a
  *   `label`, and optionally a `sublabel`, an `icon` (Font Awesome classes) and
  *   `entries`: a `label` (and `sublabel`) with a `symbol` (an image address) or
- *   a `color` (a swatch). A layer is shown unless it says `visible: false`.
- *   Giving the layers again replaces the cards, and so closes them.
+ *   a `color` (a swatch). Or an `image`: the picture of the whole legend, as a
+ *   service draws it. A layer is shown unless it says `visible: false`. Giving
+ *   the layers again replaces the cards, and so closes them.
  * - `setVisible(id, visible)`: shows or hides a card; it keeps its place and
  *   whether it was open. Unknown ids are ignored.
  * - `badges` of a layer: marks after its label (see `Badges`), such as filtered
@@ -198,6 +199,9 @@ class Legend extends WebComponent {
         if (layer.entries?.length) {
             body.append(this.#buildEntries(layer.entries));
         }
+        if (layer.image) {
+            body.append(this.#buildImage(layer.image, layer.label));
+        }
 
         card.append(summary, body);
         return card;
@@ -241,6 +245,14 @@ class Legend extends WebComponent {
         const icon = create('i', `${classes} ${css.icon}`);
         icon.setAttribute('aria-hidden', 'true');
         return icon;
+    }
+
+    /** The picture of the whole legend of a layer, as a service draws it. */
+    #buildImage(src: string, label: string): HTMLElement {
+        const image = create('img', css.image);
+        image.src = src;
+        image.alt = label;
+        return image;
     }
 
     #buildEntries(entries: readonly LegendEntry[]): HTMLElement {

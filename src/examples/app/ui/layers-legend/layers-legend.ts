@@ -69,6 +69,7 @@ class LayersLegend extends Legend {
                               icon: legend.icon,
                               sublabel: legend.subLabel,
                               entries: legend.items,
+                              image: legend.image,
                               badges: layerBadges(state, id),
                           },
                       ]
@@ -79,7 +80,6 @@ class LayersLegend extends Legend {
     #onLayerVisibilityChanged = ({ layerId, visible }: LayerParams): void => {
         this.setVisible(layerId, visible);
     };
-
 }
 
 customElements.define(LayersLegend.tagName, LayersLegend);

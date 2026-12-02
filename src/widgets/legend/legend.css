@@ -85,6 +85,14 @@ legend-component:not(:defined) {
         list-style: none;
     }
 
+    /* The picture of the whole legend: as big as it is, up to the card. */
+    .legend__image {
+        display: block;
+        justify-self: start;
+        max-width: 100%;
+        height: auto;
+    }
+
     .legend__entry {
         display: flex;
         align-items: center;

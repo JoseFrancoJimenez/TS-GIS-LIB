@@ -9,6 +9,7 @@ const CSS_CLASSES = {
     body: 'legend__body',
     sublabel: 'legend__sublabel',
     entries: 'legend__entries',
+    image: 'legend__image',
     entry: 'legend__entry',
     symbol: 'legend__symbol',
     swatch: 'legend__swatch',

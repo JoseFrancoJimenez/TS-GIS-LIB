@@ -67,6 +67,28 @@ describe('LayersLegend', () => {
         );
     });
 
+    it('draws each item of the earthquakes with its own symbol, a circle as on the map', () => {
+        const { legend } = create();
+        const layer = withLegend.find(({ id }) => id === 'earthquakes');
+        const card = cards(legend)[withLegend.indexOf(layer!)];
+
+        expect(card.querySelectorAll('li img')).toHaveLength(
+            layer?.legend?.items?.length ?? -1
+        );
+        expect(card.querySelectorAll('.legend__swatch')).toHaveLength(0);
+    });
+
+    it('draws the legend of a layer as the picture that its service gives', () => {
+        const { legend } = create();
+        const layer = withLegend.find((each) => each.legend?.image);
+        const card = cards(legend)[withLegend.indexOf(layer!)];
+
+        expect(layer).toBeDefined();
+        expect(
+            card.querySelector('img.legend__image')?.getAttribute('src')
+        ).toBe(layer?.legend?.image);
+    });
+
     it('shows the layers that are on, as the state says when it connects', () => {
         const state = freshState();
         const [first, ...others] = withLegend;

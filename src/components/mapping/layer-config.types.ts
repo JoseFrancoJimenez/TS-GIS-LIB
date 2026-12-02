@@ -11,7 +11,9 @@ interface BaseLayerConfig {
 /** One swatch or symbol entry shown in a layer legend. */
 interface LegendItem {
     label: string;
-    color: string;
+    /** The colour of the swatch, when there is no `symbol`. */
+    color?: string;
+    /** The address of a small image (a URL or a `data:` one), as a service gives it for each item. */
     symbol?: string;
 }
 
@@ -21,6 +23,8 @@ interface Legend {
     label: string;
     subLabel: string;
     items: LegendItem[];
+    /** The address of a picture of the whole legend, as a service draws it. */
+    image?: string;
 }
 
 /** Configuration for a vector layer and its variable-driven styling. */
