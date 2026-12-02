@@ -66,8 +66,7 @@ const isApplied = (feature: Feature): boolean =>
  * - `start()` / `stop()`: the page calls them when the tool is opened / put away.
  * - `active`: whether it is drawing or selecting; the page leaves the map alone
  *   meanwhile.
- * - `state`: where the area is told (`AppState` by default). `gisTools`: what
- *   joins the figures and makes the buffers.
+ * - `state`: where the area is told (`AppState` by default).
  */
 class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     static readonly tagName: string = 'area-of-interest';
@@ -75,8 +74,6 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
 
     /** The state it tells the applied area to. */
     state: State = AppState;
-    /** Joins the figures and makes the buffers. */
-    gisTools = new GisTools();
 
     #map: OlLibMap | null = null;
     #tools: DrawTools | null = null;
@@ -351,7 +348,7 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
         const { distance, unit } = this.elems;
         if (!(Number(distance.value) > 0)) throw new Error(TEXTS.badDistance);
 
-        const area = await this.gisTools.buffer({
+        const area = await GisTools.buffer({
             feature: {
                 type: 'Feature',
                 properties: {},
@@ -378,8 +375,7 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
             geometries.length > 0
                 ? OlGeometryTools.unionGeometries(
                       geometries,
-                      map.getProjection(),
-                      this.gisTools
+                      map.getProjection()
                   )
                 : null;
 

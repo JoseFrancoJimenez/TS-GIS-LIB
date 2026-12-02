@@ -9,11 +9,7 @@ import Polygon from 'ol/geom/Polygon.js';
 import { fromLonLat } from 'ol/proj.js';
 import VectorSource from 'ol/source/Vector.js';
 import { describe, expect, it } from 'vitest';
-import { GisTools } from '@/components/mapping';
 import * as geometryTools from '@/components/mapping/openLayers/ol-geometry-tools';
-
-/** The geometry library the functions are given: the real one, as the map has it. */
-const tools = new GisTools();
 
 /** The projection of the data, so that what goes in is what comes out. */
 const GEO = 'EPSG:4326';
@@ -135,15 +131,11 @@ describe('toPointFeatures()', () => {
 
 describe('unionGeometries()', () => {
     it('has nothing to give for nothing', () => {
-        expect(geometryTools.unionGeometries([], GEO, tools)).toBeNull();
+        expect(geometryTools.unionGeometries([], GEO)).toBeNull();
     });
 
     it('gives a single polygon as it is, as a feature', () => {
-        const result = geometryTools.unionGeometries(
-            [square(0, 0)],
-            GEO,
-            tools
-        );
+        const result = geometryTools.unionGeometries([square(0, 0)], GEO);
 
         expect(result).toEqual({
             type: 'Feature',
@@ -155,8 +147,7 @@ describe('unionGeometries()', () => {
     it('joins polygons that overlap into one', () => {
         const result = geometryTools.unionGeometries(
             [square(0, 0), square(1, 1)],
-            GEO,
-            tools
+            GEO
         );
 
         expect(result?.geometry.type).toBe('Polygon');
@@ -165,8 +156,7 @@ describe('unionGeometries()', () => {
     it('keeps polygons that do not touch together, as a multipolygon', () => {
         const result = geometryTools.unionGeometries(
             [square(0, 0), square(10, 10)],
-            GEO,
-            tools
+            GEO
         );
 
         expect(result?.geometry.type).toBe('MultiPolygon');
@@ -175,8 +165,7 @@ describe('unionGeometries()', () => {
     it('takes a circle as a polygon of 128 sides', () => {
         const result = geometryTools.unionGeometries(
             [new Circle([0, 0], 1)],
-            GEO,
-            tools
+            GEO
         );
 
         const geometry = result?.geometry as {
@@ -191,8 +180,7 @@ describe('unionGeometries()', () => {
     it('keeps what is not a polygon, with the polygons, in a collection', () => {
         const result = geometryTools.unionGeometries(
             [square(0, 0), square(1, 1), new Point([20, 20])],
-            GEO,
-            tools
+            GEO
         );
 
         const geometry = result?.geometry as {
@@ -206,15 +194,13 @@ describe('unionGeometries()', () => {
     it('flattens a collection first, so that a result can be given back', () => {
         const first = geometryTools.unionGeometries(
             [square(0, 0), new Point([20, 20])],
-            GEO,
-            tools
+            GEO
         );
         const collection = geometryTools.toGeometry(first!, GEO);
 
         const again = geometryTools.unionGeometries(
             [collection, square(1, 1)],
-            GEO,
-            tools
+            GEO
         );
 
         const geometry = again?.geometry as {
@@ -228,14 +214,13 @@ describe('unionGeometries()', () => {
 
 describe('group()', () => {
     it('has no groups for nothing', () => {
-        expect(geometryTools.group([], GEO, tools)).toEqual([]);
+        expect(geometryTools.group([], GEO)).toEqual([]);
     });
 
     it('puts the polygons that touch in a group, joined, and the others in their own', () => {
         const groups = geometryTools.group(
             [square(0, 0), square(1, 1), square(10, 10)],
-            GEO,
-            tools
+            GEO
         );
 
         expect(groups).toHaveLength(2);
@@ -249,8 +234,7 @@ describe('group()', () => {
         // The first and the third do not touch, but both overlap the second.
         const groups = geometryTools.group(
             [square(0, 0), square(1.5, 0), square(3, 0)],
-            GEO,
-            tools
+            GEO
         );
 
         expect(groups).toHaveLength(1);
@@ -260,8 +244,7 @@ describe('group()', () => {
     it('leaves each geometry that is not a polygon in a group of its own', () => {
         const groups = geometryTools.group(
             [square(0, 0), new Point([20, 20]), new Point([30, 30])],
-            GEO,
-            tools
+            GEO
         );
 
         expect(types(groups.map(({ geometry }) => geometry))).toEqual([
@@ -277,11 +260,7 @@ describe('group()', () => {
             new Point([20, 20]),
         ]);
 
-        const groups = geometryTools.group(
-            [collection, square(1, 1)],
-            GEO,
-            tools
-        );
+        const groups = geometryTools.group([collection, square(1, 1)], GEO);
 
         expect(types(groups.map(({ geometry }) => geometry))).toEqual([
             'Polygon',
@@ -292,11 +271,7 @@ describe('group()', () => {
 
 describe('toGeometry()', () => {
     it('gives a result of the union back as a geometry of the map', () => {
-        const feature = geometryTools.unionGeometries(
-            [square(0, 0)],
-            GEO,
-            tools
-        )!;
+        const feature = geometryTools.unionGeometries([square(0, 0)], GEO)!;
 
         const geometry = geometryTools.toGeometry(feature, GEO);
 
@@ -322,21 +297,19 @@ describe('contains()', () => {
     };
 
     it('says a point inside is contained, and one outside is not', () => {
+        expect(geometryTools.contains(container, new Point([5, 5]), GEO)).toBe(
+            true
+        );
         expect(
-            geometryTools.contains(container, new Point([5, 5]), GEO, tools)
-        ).toBe(true);
-        expect(
-            geometryTools.contains(container, new Point([20, 20]), GEO, tools)
+            geometryTools.contains(container, new Point([20, 20]), GEO)
         ).toBe(false);
     });
 
     it('says a polygon inside is contained, and one that sticks out is not', () => {
-        expect(
-            geometryTools.contains(container, square(2, 2), GEO, tools)
-        ).toBe(true);
-        expect(
-            geometryTools.contains(container, square(9, 9), GEO, tools)
-        ).toBe(false);
+        expect(geometryTools.contains(container, square(2, 2), GEO)).toBe(true);
+        expect(geometryTools.contains(container, square(9, 9), GEO)).toBe(
+            false
+        );
     });
 
     it('takes a container of several polygons', () => {
@@ -356,12 +329,12 @@ describe('contains()', () => {
             ],
         };
 
-        expect(
-            geometryTools.contains(several, new Point([25, 25]), GEO, tools)
-        ).toBe(true);
-        expect(
-            geometryTools.contains(several, new Point([15, 15]), GEO, tools)
-        ).toBe(false);
+        expect(geometryTools.contains(several, new Point([25, 25]), GEO)).toBe(
+            true
+        );
+        expect(geometryTools.contains(several, new Point([15, 15]), GEO)).toBe(
+            false
+        );
     });
 
     it('does not say a geometry of a type it cannot check is contained', () => {
@@ -372,8 +345,6 @@ describe('contains()', () => {
             ],
         ]);
 
-        expect(geometryTools.contains(container, lines, GEO, tools)).toBe(
-            false
-        );
+        expect(geometryTools.contains(container, lines, GEO)).toBe(false);
     });
 });

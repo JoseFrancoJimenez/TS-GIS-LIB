@@ -1,5 +1,5 @@
 import type { FeatureCollection, Geometry as GeoJSONGeometry } from 'geojson';
-import type { GisTools } from '../gisTools/gis-tools';
+import * as gisTools from '../gisTools/gis-tools';
 import type { PointFeature, PolygonFeature } from '../gisTools/gis-tools.types';
 
 import {
@@ -91,8 +91,7 @@ const splitPolygonal = (
  */
 const unionGeometries = (
     geometries: Geometry[],
-    projection: ProjectionLike,
-    tools: GisTools
+    projection: ProjectionLike
 ): AreaGeometry | null => {
     if (geometries.length === 0) return null;
 
@@ -105,7 +104,7 @@ const unionGeometries = (
         const features = polygonal.map((g) =>
             toGeoJsonPolygonalFeature(g, projection)
         );
-        const result = tools.unionPolygons(features);
+        const result = gisTools.unionPolygons(features);
         merged = result ? [result.geometry] : features.map((f) => f.geometry);
     }
 
@@ -127,10 +126,7 @@ const unionGeometries = (
  * features whose polygonal intersection is non-empty end up in the same
  * cluster, transitively. Returns clusters as lists of indices into `features`.
  */
-const clusterByIntersection = (
-    features: PolygonFeature[],
-    tools: GisTools
-): number[][] => {
+const clusterByIntersection = (features: PolygonFeature[]): number[][] => {
     const parent = features.map((_, index) => index);
 
     const find = (index: number): number => {
@@ -143,7 +139,7 @@ const clusterByIntersection = (
 
     for (let i = 0; i < features.length; i++) {
         for (let j = i + 1; j < features.length; j++) {
-            if (tools.intersectPolygons(features[i], features[j])) {
+            if (gisTools.intersectPolygons(features[i], features[j])) {
                 const rootI = find(i);
                 const rootJ = find(j);
                 if (rootI !== rootJ) parent[rootI] = rootJ;
@@ -171,8 +167,7 @@ const clusterByIntersection = (
  */
 const group = (
     geometries: Geometry[],
-    projection: ProjectionLike,
-    tools: GisTools
+    projection: ProjectionLike
 ): AreaGeometry[] => {
     if (geometries.length === 0) return [];
 
@@ -181,20 +176,19 @@ const group = (
     const features = polygonal.map((g) =>
         toGeoJsonPolygonalFeature(g, projection)
     );
-    const clusters = clusterByIntersection(features, tools);
+    const clusters = clusterByIntersection(features);
 
     const groups = clusters
         .map((indices) =>
             unionGeometries(
                 indices.map((i) => polygonal[i]),
-                projection,
-                tools
+                projection
             )
         )
         .filter((g): g is AreaGeometry => !!g);
 
     for (const geometry of rest) {
-        const single = unionGeometries([geometry], projection, tools);
+        const single = unionGeometries([geometry], projection);
         if (single) groups.push(single);
     }
 
@@ -248,10 +242,9 @@ const toPointFeatures = (
 const contains = (
     container: object,
     geometry: Geometry,
-    projection: ProjectionLike,
-    tools: GisTools
+    projection: ProjectionLike
 ): boolean =>
-    tools.contains(
+    gisTools.contains(
         container as GeoJSONGeometry,
         toGeoJson(geometry, projection)
     );

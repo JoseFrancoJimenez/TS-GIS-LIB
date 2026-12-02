@@ -45,9 +45,7 @@ const boundsOf = (feature: PolygonFeature) => {
 describe('GisTools', () => {
     describe('buffer()', () => {
         it('draws a polygon around a point, at the distance it is given', async () => {
-            const tools = new GisTools();
-
-            const circle = await tools.buffer({
+            const circle = await GisTools.buffer({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -64,7 +62,7 @@ describe('GisTools', () => {
         });
 
         it('keeps the properties of the point', async () => {
-            const circle = await new GisTools().buffer({
+            const circle = await GisTools.buffer({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -74,7 +72,7 @@ describe('GisTools', () => {
         });
 
         it('gives the area its own properties, not the ones of the feature', async () => {
-            const circle = await new GisTools().buffer({
+            const circle = await GisTools.buffer({
                 feature: ottawa,
                 distance: 1,
                 unit: 'kilometers',
@@ -84,14 +82,13 @@ describe('GisTools', () => {
         });
 
         it('measures in the unit it is told', async () => {
-            const tools = new GisTools();
             const request = { feature: ottawa, distance: 1 } as const;
 
             const miles = boundsOf(
-                (await tools.buffer({ ...request, unit: 'miles' }))!
+                (await GisTools.buffer({ ...request, unit: 'miles' }))!
             );
             const kilometers = boundsOf(
-                (await tools.buffer({ ...request, unit: 'kilometers' }))!
+                (await GisTools.buffer({ ...request, unit: 'kilometers' }))!
             );
 
             // A mile is 1.609 kilometres.
@@ -99,10 +96,9 @@ describe('GisTools', () => {
         });
 
         it('draws a wider polygon around a polygon, one that holds it', async () => {
-            const tools = new GisTools();
             const lot = square(0, 0, 0.1);
 
-            const grown = await tools.buffer({
+            const grown = await GisTools.buffer({
                 feature: lot,
                 distance: 5,
                 unit: 'kilometers',
@@ -111,7 +107,7 @@ describe('GisTools', () => {
             expect(grown?.geometry.type).toBe('Polygon');
             expect(boundsOf(grown!).width).toBeGreaterThan(0.18);
             expect(boundsOf(grown!).width).toBeLessThan(0.2);
-            expect(tools.contains(grown!.geometry, lot.geometry)).toBe(true);
+            expect(GisTools.contains(grown!.geometry, lot.geometry)).toBe(true);
         });
 
         it('draws a polygon around a line', async () => {
@@ -127,7 +123,7 @@ describe('GisTools', () => {
                 },
             };
 
-            const around = await new GisTools().buffer({
+            const around = await GisTools.buffer({
                 feature: road,
                 distance: 3,
                 unit: 'kilometers',
@@ -140,7 +136,7 @@ describe('GisTools', () => {
         it('draws a smaller polygon inside a polygon, for a negative distance', async () => {
             const lot = square(0, 0, 0.1);
 
-            const shrunk = await new GisTools().buffer({
+            const shrunk = await GisTools.buffer({
                 feature: lot,
                 distance: -2,
                 unit: 'kilometers',
@@ -151,7 +147,7 @@ describe('GisTools', () => {
         });
 
         it('has no area for a polygon that a negative distance takes all of', async () => {
-            const area = await new GisTools().buffer({
+            const area = await GisTools.buffer({
                 feature: square(0, 0, 0.1),
                 distance: -20,
                 unit: 'kilometers',
@@ -170,7 +166,7 @@ describe('GisTools', () => {
                 },
             };
 
-            const area = await new GisTools().buffer({
+            const area = await GisTools.buffer({
                 feature: collection,
                 distance: 1,
                 unit: 'kilometers',
@@ -182,20 +178,17 @@ describe('GisTools', () => {
 
     describe('unionPolygons()', () => {
         it('has nothing to give for nothing', () => {
-            expect(new GisTools().unionPolygons([])).toBeNull();
+            expect(GisTools.unionPolygons([])).toBeNull();
         });
 
         it('joins polygons that overlap into one', () => {
-            const merged = new GisTools().unionPolygons([
-                square(0, 0),
-                square(1, 1),
-            ]);
+            const merged = GisTools.unionPolygons([square(0, 0), square(1, 1)]);
 
             expect(merged?.geometry.type).toBe('Polygon');
         });
 
         it('keeps polygons that do not touch as a multipolygon', () => {
-            const merged = new GisTools().unionPolygons([
+            const merged = GisTools.unionPolygons([
                 square(0, 0),
                 square(10, 10),
             ]);
@@ -207,7 +200,7 @@ describe('GisTools', () => {
             const first = square(0, 0);
             first.properties = { name: 'first' };
 
-            const merged = new GisTools().unionPolygons([first, square(1, 1)], {
+            const merged = GisTools.unionPolygons([first, square(1, 1)], {
                 name: 'merged',
             });
 
@@ -217,7 +210,7 @@ describe('GisTools', () => {
 
     describe('intersectPolygons()', () => {
         it('gives the part that two polygons share', () => {
-            const shared = new GisTools().intersectPolygons(
+            const shared = GisTools.intersectPolygons(
                 square(0, 0),
                 square(1, 1)
             );
@@ -230,12 +223,12 @@ describe('GisTools', () => {
 
         it('gives nothing for polygons that do not touch', () => {
             expect(
-                new GisTools().intersectPolygons(square(0, 0), square(10, 10))
+                GisTools.intersectPolygons(square(0, 0), square(10, 10))
             ).toBeNull();
         });
 
         it('gives the result the properties it is told', () => {
-            const shared = new GisTools().intersectPolygons(
+            const shared = GisTools.intersectPolygons(
                 square(0, 0),
                 square(1, 1),
                 { name: 'shared' }
@@ -254,7 +247,7 @@ describe('GisTools', () => {
             } as unknown as PolygonFeature;
 
             expect(() =>
-                new GisTools().unionPolygons([notAPolygon, square(0, 0)])
+                GisTools.unionPolygons([notAPolygon, square(0, 0)])
             ).toThrow();
         });
 
@@ -266,7 +259,7 @@ describe('GisTools', () => {
             } as unknown as PolygonFeature;
 
             expect(() =>
-                new GisTools().intersectPolygons(notAPolygon, square(0, 0))
+                GisTools.intersectPolygons(notAPolygon, square(0, 0))
             ).toThrow();
         });
     });
@@ -275,16 +268,14 @@ describe('GisTools', () => {
         const container = square(0, 0, 10).geometry;
 
         it('says a point inside is contained, and one outside is not', () => {
-            const tools = new GisTools();
-
             expect(
-                tools.contains(container, {
+                GisTools.contains(container, {
                     type: 'Point',
                     coordinates: [5, 5],
                 })
             ).toBe(true);
             expect(
-                tools.contains(container, {
+                GisTools.contains(container, {
                     type: 'Point',
                     coordinates: [20, 20],
                 })
@@ -292,10 +283,10 @@ describe('GisTools', () => {
         });
 
         it('says a polygon inside is contained, and one that sticks out is not', () => {
-            const tools = new GisTools();
-
-            expect(tools.contains(container, square(2, 2).geometry)).toBe(true);
-            expect(tools.contains(container, square(9, 9).geometry)).toBe(
+            expect(GisTools.contains(container, square(2, 2).geometry)).toBe(
+                true
+            );
+            expect(GisTools.contains(container, square(9, 9).geometry)).toBe(
                 false
             );
         });
@@ -308,16 +299,14 @@ describe('GisTools', () => {
                     square(20, 20, 10).geometry.coordinates as never,
                 ],
             };
-            const tools = new GisTools();
-
             expect(
-                tools.contains(several, {
+                GisTools.contains(several, {
                     type: 'Point',
                     coordinates: [25, 25],
                 })
             ).toBe(true);
             expect(
-                tools.contains(several, {
+                GisTools.contains(several, {
                     type: 'Point',
                     coordinates: [15, 15],
                 })
@@ -335,7 +324,7 @@ describe('GisTools', () => {
                 ],
             };
 
-            expect(new GisTools().contains(container, lines)).toBe(false);
+            expect(GisTools.contains(container, lines)).toBe(false);
         });
     });
 });

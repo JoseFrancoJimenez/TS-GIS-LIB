@@ -7,7 +7,6 @@ import type {
     FigureType,
     GeometryTypeName,
 } from './draw-tools.types';
-import type { GisTools } from '../gisTools/gis-tools';
 import { Evented } from '@/components';
 
 /**
@@ -29,7 +28,6 @@ import { Evented } from '@/components';
  */
 class DrawTools extends Evented<DrawToolsEvents> {
     #map: OL.Map;
-    #gisTools: GisTools;
     #source = new OL.VectorSource();
     #layer: OL.VectorLayer<OL.VectorSource>;
     #draw?: OL.Draw;
@@ -40,18 +38,12 @@ class DrawTools extends Evented<DrawToolsEvents> {
 
     /**
      * @param map The map of OpenLayers the tools draw on.
-     * @param gisTools What `merge()` unions and intersects the figures with.
      * @param options The style and the `zIndex` of the layer, and the select style.
      */
-    constructor(
-        map: OL.Map,
-        gisTools: GisTools,
-        options: DrawToolsOptions = {}
-    ) {
+    constructor(map: OL.Map, options: DrawToolsOptions = {}) {
         super();
 
         this.#map = map;
-        this.#gisTools = gisTools;
         this.#selectStyle = options.selectStyle ?? DEFAULT_SELECT_STYLE;
         this.#layer = new OL.VectorLayer({
             source: this.#source,
@@ -204,11 +196,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
             .map((f) => f.getGeometry())
             .filter((g): g is OL.Geometry => !!g);
 
-        const groups = geometryTools.group(
-            geometries,
-            projection,
-            this.#gisTools
-        );
+        const groups = geometryTools.group(geometries, projection);
         if (!groups.length) return null;
 
         const merged = groups.map(

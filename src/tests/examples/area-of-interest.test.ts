@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from '../mapping/stub-resize-observer';
 import { State } from '../../examples/app/state';
 import { AreaOfInterest } from '../../examples/app/ui/area-of-interest';
-import { OlLibMap } from '@/components/mapping';
+import { GisTools, OlLibMap } from '@/components/mapping';
 import type { DrawTools, PolygonFeature } from '@/components/mapping';
 import type { Button, ToggleButton } from '@/ui/buttons';
 
@@ -570,9 +570,7 @@ describe('AreaOfInterest', () => {
             const created = create();
             shapeButton(created.widget, 'Point').click();
             created.widget.start();
-            const buffer = vi
-                .spyOn(created.widget.gisTools, 'buffer')
-                .mockResolvedValue(AREA);
+            const buffer = vi.spyOn(GisTools, 'buffer').mockResolvedValue(AREA);
             return { ...created, buffer };
         };
 
@@ -641,7 +639,7 @@ describe('AreaOfInterest', () => {
             expect(tools.features).toEqual([point]);
         });
 
-        it('makes the area with Turf unless the page gives other GIS tools', async () => {
+        it('makes the area with Turf', async () => {
             const { widget, map, source } = create();
             shapeButton(widget, 'Point').click();
             widget.start();
@@ -818,9 +816,7 @@ describe('AreaOfInterest', () => {
             created.source.addFeatures([first, second]);
             created.widget.start();
             created.select.click();
-            const buffer = vi
-                .spyOn(created.widget.gisTools, 'buffer')
-                .mockResolvedValue(AREA);
+            const buffer = vi.spyOn(GisTools, 'buffer').mockResolvedValue(AREA);
             return { ...created, first, second, buffer };
         };
 
@@ -833,9 +829,7 @@ describe('AreaOfInterest', () => {
             created.select.click();
             const [figure] = created.tools.features;
             created.map.clickOn(figure);
-            const buffer = vi
-                .spyOn(created.widget.gisTools, 'buffer')
-                .mockResolvedValue(AREA);
+            const buffer = vi.spyOn(GisTools, 'buffer').mockResolvedValue(AREA);
             return { ...created, figure, buffer };
         };
 
