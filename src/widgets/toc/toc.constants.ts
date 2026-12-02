@@ -1,11 +1,11 @@
-const tagName = 'gis-toc-component';
+const tagName = 'toc-component';
 
 const CSS_CLASSES = {
-    root: 'gis-toc-component',
-    list: 'gis-toc__list',
-    row: 'gis-toc__row',
-    icon: 'gis-toc__icon',
-    switch: 'gis-toc__switch',
+    root: 'toc-component',
+    list: 'toc__list',
+    row: 'toc__row',
+    icon: 'toc__icon',
+    switch: 'toc__switch',
 } as const;
 
 /** Name of the event dispatched when the user presses a badge that is clickable. */

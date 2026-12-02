@@ -4,7 +4,7 @@ import type { Switch } from '@/ui/switch';
 import { appConfig } from '../../examples/app/config/config';
 import { State } from '../../examples/app/state';
 import { LayersToc } from '../../examples/app/ui/layers-toc';
-import type { GisToc } from '@/widgets/gisToc';
+import type { Toc } from '@/widgets/toc';
 
 /** A toc that has the state it is given, before it is in the page. */
 const connected = (state: State): LayersToc => {
@@ -29,7 +29,7 @@ const failing = (state: State, ...layerIds: string[]): void => {
 const create = (
     state: State = freshState()
 ): {
-    toc: GisToc;
+    toc: Toc;
     state: State;
     fail: (...layerIds: string[]) => void;
 } => {
@@ -44,13 +44,13 @@ const freshState = (): State => {
     return state;
 };
 
-const li = (toc: GisToc, id: string): HTMLElement =>
+const li = (toc: Toc, id: string): HTMLElement =>
     toc.querySelector(`li[data-id="${id}"]`) as HTMLElement;
 
-const switchOf = (toc: GisToc, id: string): Switch =>
+const switchOf = (toc: Toc, id: string): Switch =>
     li(toc, id).querySelector('switch-component') as Switch;
 
-const rowsOf = (toc: GisToc): string[] =>
+const rowsOf = (toc: Toc): string[] =>
     [...toc.querySelectorAll<HTMLElement>('li[data-id]')].map(
         (each) => each.dataset.id as string
     );
@@ -126,8 +126,8 @@ describe('the table of contents of the app', () => {
         it('cannot move a layer or a group: it has no handle and no buttons to do it', () => {
             const { toc } = create();
 
-            expect(toc.querySelector('.gis-toc__handle')).toBeNull();
-            expect(toc.querySelector('.gis-toc__move')).toBeNull();
+            expect(toc.querySelector('.toc__handle')).toBeNull();
+            expect(toc.querySelector('.toc__move')).toBeNull();
         });
 
         it('opens the groups', () => {
@@ -216,7 +216,7 @@ describe('the table of contents of the app', () => {
         const [first, second] = appConfig.layers;
 
         /** The titles of the badges of a layer. */
-        const badgesOf = (toc: GisToc, id: string): string[] =>
+        const badgesOf = (toc: Toc, id: string): string[] =>
             [
                 ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
             ].map((badge) => badge.title);
@@ -312,7 +312,7 @@ describe('the table of contents of the app', () => {
     describe('the marks of a layer that cannot be loaded', () => {
         const [first, second] = appConfig.layers;
 
-        const badgesOf = (toc: GisToc, id: string): string[] =>
+        const badgesOf = (toc: Toc, id: string): string[] =>
             [
                 ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
             ].map((badge) => badge.title);

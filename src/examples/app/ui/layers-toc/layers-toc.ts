@@ -3,8 +3,8 @@ import { appConfig } from '../../config';
 import { AppState } from '../../state';
 import type { LayerFailedParams, LayerParams, State } from '../../state';
 import type { Subscription } from '@/components';
-import { GisToc } from '@/widgets/gisToc';
-import type { GisTocItem, GisTocVisibleChangeDetail } from '@/widgets/gisToc';
+import { Toc } from '@/widgets/toc';
+import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
 /**
  * The table of contents of the layers of the app: the groups and the layers of
@@ -25,7 +25,7 @@ import type { GisTocItem, GisTocVisibleChangeDetail } from '@/widgets/gisToc';
  * of the app (`AppState`) unless the page gives another, before the toc is in
  * the page. The layers have to be in it (`initializeLayers()`) already.
  */
-class LayersToc extends GisToc {
+class LayersToc extends Toc {
     static readonly tagName: string = 'layers-toc';
 
     /** The state it shows and tells. Set it before the toc is in the page. */
@@ -59,26 +59,27 @@ class LayersToc extends GisToc {
      * The groups and the layers of the config, in the order the layers are
      * drawn in, each layer as the state says it is now.
      */
-    #layerItems(): GisTocItem[] {
+    #layerItems(): TocItem[] {
         const { state } = this;
 
-        return appConfig.groups.map((group): GisTocItem => ({
-            id: group.id,
-            label: group.label,
-            children: group.layers.map((layer) => ({
-                id: layer.id,
-                label: layer.label,
-                visible: state.getLayer(layer.id).visible,
-                disabled: state.isLayerFailed(layer.id),
-                badges: layerBadges(state, layer.id),
-            })),
-        }));
+        return appConfig.groups.map(
+            (group): TocItem => ({
+                id: group.id,
+                label: group.label,
+                children: group.layers.map((layer) => ({
+                    id: layer.id,
+                    label: layer.label,
+                    visible: state.getLayer(layer.id).visible,
+                    disabled: state.isLayerFailed(layer.id),
+                    badges: layerBadges(state, layer.id),
+                })),
+            })
+        );
     }
 
     #onVisibleChange = (event: Event): void => {
-        const { id, visible } = (
-            event as CustomEvent<GisTocVisibleChangeDetail>
-        ).detail;
+        const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
+            .detail;
         this.state.updateLayerVisibility({ layerId: id, visible });
     };
 

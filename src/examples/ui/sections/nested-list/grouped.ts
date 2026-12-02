@@ -76,7 +76,7 @@ class NestedListGroupedExample extends WebComponent<NestedListGroupedExampleElem
                      item goes in (\`null\` is the top of the list) and where
                      it ends up among its new siblings. The list gives the
                      user no way to do it: a page that has one calls
-                     \`move\`, as the GisToc widget does. \`move\` keeps the rows
+                     \`move\`, as the Toc widget does. \`move\` keeps the rows
                      (and the focus), keeps the groups as they are expanded
                      or collapsed, and dispatches nothing. It says whether
                      anything changed, and \`locate\` says where an item is.

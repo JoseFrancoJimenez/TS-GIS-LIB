@@ -34,7 +34,7 @@ describe('the index of the library', () => {
                 'Legend',
                 'LocationSearch',
                 'ZoomControl',
-                'GisToc',
+                'Toc',
             ])
         );
     });
@@ -54,7 +54,7 @@ describe('the index of the library', () => {
     it('gives each namespace the class it is named after', () => {
         expect(Lib.Button.Button).toBeTypeOf('function');
         expect(Lib.Button.ToggleButton).toBeTypeOf('function');
-        expect(Lib.GisToc.GisToc).toBeTypeOf('function');
+        expect(Lib.Toc.Toc).toBeTypeOf('function');
         expect(Lib.Legend.Legend).toBeTypeOf('function');
         expect(Lib.ZoomControl.ZoomControl).toBeTypeOf('function');
         expect(Lib.Select.Select).toBeTypeOf('function');

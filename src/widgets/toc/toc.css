@@ -1,45 +1,45 @@
-gis-toc-component:not(:defined) {
+toc-component:not(:defined) {
     display: none;
 }
 
 /* Layout of the host, at zero specificity: a page that sizes or places it wins
    whatever the order of the stylesheets. */
-:where(.gis-toc-component) {
+:where(.toc-component) {
     display: block;
 }
 
-.gis-toc-component {
+.toc-component {
     /* ── Public API ────────────────────────────────────────────────────────
        Set these on the host to restyle the toc:
-       --gis-toc-indent   how far the items of a group are from the group
+       --toc-indent   how far the items of a group are from the group
                       (default 1.5em)
-       --gis-toc-gap      space between the parts of a row (default 0.5rem)
+       --toc-gap      space between the parts of a row (default 0.5rem)
        The nested list's own variables (--nested-list-*) work here too.
     ── */
-    --nested-list-indent: var(--gis-toc-indent, 1.5em);
+    --nested-list-indent: var(--toc-indent, 1.5em);
 
     /* A layer: the switch takes the room there is. */
     .nested-list__leaf > .nested-list__extras {
         flex: 1 1 auto;
     }
 
-    .gis-toc__row {
+    .toc__row {
         display: flex;
         flex: 1 1 auto;
         align-items: center;
-        gap: var(--gis-toc-gap, 0.5rem);
+        gap: var(--toc-gap, 0.5rem);
         min-width: 0;
     }
 
     /* What kind of layer it is, before its switch. */
-    .gis-toc__icon {
+    .toc__icon {
         flex: none;
         width: 1.25em;
         color: color-mix(in srgb, currentcolor 70%, transparent);
         text-align: center;
     }
 
-    .gis-toc__switch {
+    .toc__switch {
         flex: 1 1 auto;
         min-width: 0;
     }
