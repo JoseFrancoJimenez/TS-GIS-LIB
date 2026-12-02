@@ -7,7 +7,7 @@ import type {
     FigureType,
     GeometryTypeName,
 } from './draw-tools.types';
-import type { GisTools } from '../gisTools/gis-tools.types';
+import type { GisTools } from '../gisTools/gis-tools';
 import { Evented } from '@/components';
 
 /**
@@ -143,10 +143,8 @@ class DrawTools extends Evented<DrawToolsEvents> {
     }
 
     /**
-     * Put a figure that was not drawn here on this instance's layer (an area that
-     * was saved, say) as a finished figure, or as an applied one: `type` is what
-     * the figure's `type` attribute is set to. Does nothing for a feature that is
-     * on the layer already.
+     * Put a figure that was not drawn here (a saved area, say) on this instance's
+     * layer, with `type` as its `type` attribute. Does nothing if it is on it already.
      */
     addFeature(feature: OL.Feature, type: FigureType = 'single'): void {
         if (this.#source.hasFeature(feature)) return;
@@ -195,8 +193,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
     /**
      * Group intersecting/overlapping features and union each group into a
      * `'merged'` feature, replacing the layer's contents. Returns null if there
-     * was nothing to merge. The layer is never empty for whoever listens to
-     * `changed`: it is swapped, not emptied and then filled.
+     * was nothing to merge. The layer is swapped, never seen empty by `changed`.
      */
     merge(): OL.Feature[] | null {
         const features = this.features;
@@ -222,8 +219,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
                 })
         );
         this.#clearSelection();
-        // Fast: the source does not announce each feature that goes (`clear()` of
-        // the source would, and the layer would be empty by the last one).
+        // Fast clear: no event per feature, so no `changed` finds the layer empty.
         this.#source.clear(true);
         this.#source.addFeatures(merged);
 

@@ -13,8 +13,7 @@ import {
 import { DrawTools } from './draw-tools';
 import type { DrawToolsOptions } from './draw-tools.types';
 import { BaseLibMap } from '../base-lib-map';
-import type { GisTools } from '../gisTools/gis-tools.types';
-import { TurfGisTools } from '../gisTools/turf-gis-tools';
+import { GisTools } from '../gisTools/gis-tools';
 import * as MapDefaults from '../map-defaults';
 import type * as MapTypes from '../map.types';
 import type { Subscription } from '@/components';
@@ -50,8 +49,8 @@ import type { Subscription } from '@/components';
 class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     protected olMap: OL.Map;
     protected layerStateTracker: LayerStateTracker;
-    /** What the tools of the map (the `DrawTools`) use for the geometry: a subclass can use another library. */
-    protected gisTools: GisTools = new TurfGisTools();
+    /** What the tools of the map (the `DrawTools`) use for the geometry: a subclass can give its own `GisTools`. */
+    protected gisTools = new GisTools();
     protected layers = new Map<string, OL.Layer>();
     protected filteredFeatures = new WeakMap<
         OL.VectorLayer<OL.VectorSource>,

@@ -3,11 +3,10 @@ import { featureCollection } from '@turf/helpers';
 import { intersect } from '@turf/intersect';
 import { union } from '@turf/union';
 import type { Feature, Geometry } from 'geojson';
-import { CONTAINABLE_TYPES } from './turf-gis-tools.constants';
+import { CONTAINABLE_TYPES } from './gis-tools.constants';
 import type {
     BufferRequest,
     FeatureProperties,
-    GisTools,
     PolygonFeature,
     PolygonGeometry,
 } from './gis-tools.types';
@@ -33,26 +32,23 @@ const toPolygonFeature = (
 };
 
 /**
- * The `GisTools` made with Turf: the only code that imports it. The operations
- * are the ones of the interface, and a failure of Turf is thrown, not hidden in
- * a `null`: `null` is only "no result".
+ * Geometry operations in GeoJSON (buffer, union, intersection, containment),
+ * made with Turf. It is the only code that imports Turf.
+ *
+ * `null` means "no result" (two polygons that do not touch have no
+ * intersection). A failure of Turf is thrown, not hidden in a `null`.
  */
-class TurfGisTools implements GisTools {
+class GisTools {
     /**
-     * Uses Turf buffer to generate the area around a feature: a circle-like
-     * polygon for a point, a wider shape for a line or a polygon. Turf gives the
-     * area the properties it is given, so the feature goes in with a copy of them
-     * and the result does not share them with the request.
+     * The area around a lon/lat feature (a point, a line or a polygon), as far
+     * from it as `distance` in the `unit`. A negative distance shrinks a polygon.
+     * `null` if there is no such area (a polygon shrunk to nothing, a geometry
+     * collection). The result gets a copy of the feature's properties.
      *
-     * `@turf/buffer` is imported here, when it is needed, and not at the top of
-     * the file, on purpose. It depends on `@turf/jsts`, a single minified file of
-     * about 270 KB that a bundler cannot trim (all of it comes in if any of it
-     * does), and nothing else that is used from Turf is near that size: union and
-     * intersection (`polyclip-ts`) are small and are trimmed to what is called. A
-     * normal `import` would put JSTS in the main bundle of every page that uses
-     * the map; with `import()` the bundler makes a file of its own, which is
-     * downloaded the first time something is buffered, and a page that never does
-     * it never gets it. That is why this is the one `async` operation.
+     * It is `async` because `@turf/buffer` is loaded with `import()`, the first
+     * time it is needed: it brings `@turf/jsts`, about 270 KB that cannot be
+     * trimmed, which a normal `import` would put in the main bundle of every page
+     * that uses the map. The other operations are small and are always loaded.
      */
     async buffer(request: BufferRequest): Promise<PolygonFeature | null> {
         const { buffer } = await import('@turf/buffer');
@@ -68,7 +64,7 @@ class TurfGisTools implements GisTools {
         return toPolygonFeature(buffered);
     }
 
-    /** Unions a polygon collection into one dissolved surface. */
+    /** Dissolves polygon features into one merged surface. `null` if there is none. */
     unionPolygons(
         features: PolygonFeature[],
         properties: FeatureProperties = {}
@@ -85,7 +81,7 @@ class TurfGisTools implements GisTools {
         return toPolygonFeature(merged);
     }
 
-    /** Uses Turf intersect to compute intersection geometry for two polygon surfaces. */
+    /** The geometric intersection between two polygon features, or `null` if they do not share any area. */
     intersectPolygons(
         first: PolygonFeature,
         second: PolygonFeature,
@@ -99,7 +95,7 @@ class TurfGisTools implements GisTools {
         return toPolygonFeature(intersection);
     }
 
-    /** Uses Turf booleanContains, which accepts a MultiPolygon as the container since Turf 7. */
+    /** Is `geometry` fully inside `container`? Not if its type cannot be checked. */
     contains(container: Geometry, geometry: Geometry): boolean {
         return (
             CONTAINABLE_TYPES.has(geometry.type) &&
@@ -108,4 +104,4 @@ class TurfGisTools implements GisTools {
     }
 }
 
-export { TurfGisTools };
+export { GisTools };

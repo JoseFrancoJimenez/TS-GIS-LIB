@@ -1,9 +1,6 @@
 import type { FeatureCollection, Geometry as GeoJSONGeometry } from 'geojson';
-import type {
-    GisTools,
-    PointFeature,
-    PolygonFeature,
-} from '../gisTools/gis-tools.types';
+import type { GisTools } from '../gisTools/gis-tools';
+import type { PointFeature, PolygonFeature } from '../gisTools/gis-tools.types';
 
 import {
     Feature,

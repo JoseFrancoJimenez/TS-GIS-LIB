@@ -19,11 +19,10 @@ import { AppState } from '../../state';
 import type { State } from '../../state';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';
-import { OlGeometryTools, TurfGisTools } from '@/components/mapping';
+import { GisTools, OlGeometryTools } from '@/components/mapping';
 import type {
     DrawTools,
     GeometryTypeName,
-    GisTools,
     OlLibMap,
 } from '@/components/mapping';
 import { Button, ToggleButton } from '@/ui/buttons';
@@ -38,47 +37,37 @@ const isApplied = (feature: Feature): boolean =>
 /**
  * The area of interest of the app: the user draws polygons, circles or buffers
  * on the map, and Apply joins them into the area of interest, which it tells the
- * state (`updateAOI()`). It is only for this app, so it is not in the library: it
- * is the buttons and a line of status over the `DrawTools` of the map, which draw,
- * select, delete and merge the figures on a layer of their own. What is drawn
- * and not applied is dashed blue, what is applied is yellow and what is selected
- * is red. It does not follow the state: it is the one that tells it.
+ * state (`updateAOI()`). It is only for this app: the buttons and a status line
+ * over the `DrawTools` of the map, which keep the figures on a layer of their
+ * own. Drawn and not applied is dashed blue, applied is yellow, selected is red.
+ * It does not follow the state: it is the one that tells it.
  *
- * - **Draw.** The shape (a polygon, a circle or a buffer) picks what the map
- *   draws, and changing it starts drawing the other one. Undo takes the last
- *   point of the shape that is being drawn off.
- * - **Buffer.** A click on the map draws a point, and the point becomes the area
- *   around it: as far from it as the distance says, in the unit that is picked.
- *   It is a figure like the others (drawn, not applied), so it can be selected,
- *   deleted and applied. The `gisTools` make it, which can take a moment the
- *   first time, so Apply waits. If it cannot be made, the point is taken away
- *   and the line says why.
- * - **Buffer selected.** The same for the figures that are selected: each one
- *   becomes the area around it, with the same distance and unit. It stays what it
- *   was (drawn or applied, and selected); if it cannot be made, it is left as it
- *   was and the line says why. An applied figure that is buffered changes the
- *   area of interest, as one that is deleted does.
- * - **Select and Delete.** Select is a mode: clicking a figure selects it, and
- *   clicking it again unselects it. Delete removes the ones that are selected,
- *   and the area of interest is updated if one that was applied goes. Leaving the
- *   mode (or having nothing left to select) goes back to drawing.
- * - **Apply and Clear.** Apply joins everything that is drawn into the area of
- *   interest, which replaces the one that was applied before. Clear cancels the
- *   shape that is being drawn and removes every figure; if there was an area
- *   applied, the state has none any more.
- * - A line says whether an area of interest is applied.
+ * - **Draw.** The shape (polygon, circle or buffer) picks what the map draws.
+ *   Undo takes the last point of the shape being drawn off.
+ * - **Buffer.** A click draws a point, which becomes the area around it, as far
+ *   as the distance says in the unit picked. It is a figure like the others
+ *   (drawn, not applied). Apply waits while it is made (the first time it loads
+ *   Turf's buffer). If it cannot be made, the point goes and the line says why.
+ * - **Buffer selected.** The same for the selected figures. Each one stays what it
+ *   was (drawn or applied, selected); if it cannot be made, it is left as it was
+ *   and the line says why. Buffering an applied figure updates the area of
+ *   interest, as deleting one does.
+ * - **Select and Delete.** Select is a mode: a click selects a figure, another
+ *   unselects it. Delete removes the selected ones, and updates the area of
+ *   interest if an applied one goes. Leaving the mode (or having nothing left to
+ *   select) goes back to drawing.
+ * - **Apply and Clear.** Apply joins everything drawn into the area of interest,
+ *   replacing the one applied before. Clear cancels the shape being drawn and
+ *   removes every figure (and the area, if there was one).
+ * - A status line says whether an area of interest is applied.
  *
- * - `map` property: the map it draws on. Setter only, as in the other widgets
- *   that act on the map. It makes the `DrawTools` (`createDrawTools()`) and lets
- *   go of the ones it had; without a map everything is off.
- * - `start()`: starts drawing the shape that is picked: the page does it when
- *   the tool is opened. `stop()` turns drawing and selecting off: the page does
- *   it when the tool is put away. This widget does not know where it is.
- * - `active` property: whether it is drawing or selecting, which the page uses to
- *   leave the map alone (not to show where it was clicked, say).
- * - `state` property: the state it tells the area to. It is the one of the app
- *   (`AppState`) unless the page gives another, before it is used. `gisTools`:
- *   what the figures are joined and the buffers are made with, Turf by default.
+ * - `map`: the map it draws on (setter only). It makes the `DrawTools` and lets
+ *   go of the old ones; without a map everything is off.
+ * - `start()` / `stop()`: the page calls them when the tool is opened / put away.
+ * - `active`: whether it is drawing or selecting; the page leaves the map alone
+ *   meanwhile.
+ * - `state`: where the area is told (`AppState` by default). `gisTools`: what
+ *   joins the figures and makes the buffers.
  */
 class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     static readonly tagName: string = 'area-of-interest';
@@ -86,20 +75,20 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
 
     /** The state it tells the applied area to. */
     state: State = AppState;
-    /** What the figures are joined with to make the area, and the buffers are made with. */
-    gisTools: GisTools = new TurfGisTools();
+    /** Joins the figures and makes the buffers. */
+    gisTools = new GisTools();
 
     #map: OlLibMap | null = null;
     #tools: DrawTools | null = null;
     #subscriptions: Subscription[] = [];
-    /** Whether the tool is open: only then does it draw, as when it is put away it must not. */
+    /** Whether the tool is open: only then does it draw. */
     #running = false;
-    /** How many buffers are being made: what each one is the area around is not changed yet. */
+    /** How many buffers are being made. */
     #pending = 0;
     /** Why the last buffer could not be drawn, until the next buffer, Apply or Clear. */
     #problem: string | null = null;
 
-    /** The map the figures are drawn on: it has the draw tools made, and the old ones let go of. */
+    /** The map the figures are drawn on: makes the draw tools, and lets go of the old ones. */
     set map(map: OlLibMap | null) {
         this.#release();
 
@@ -244,12 +233,11 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     }
 
     /**
-     * Shows what the tools are now: which buttons can be used (each one needs
-     * something: a shape to undo, a figure to select, a selection to delete or to
-     * buffer, a draft to apply, anything to clear), whether the distance and the
-     * unit can be set (they need a map) and whether an area is applied, or what
-     * went wrong with a buffer. It derives them from the tools, and does not keep
-     * them.
+     * Shows what the tools are now: which buttons can be used (each needs
+     * something: a shape to undo, a figure to select, a selection to delete or
+     * buffer, a draft to apply, anything to clear), and whether an area is
+     * applied or what went wrong with a buffer. It derives all of it from the
+     * tools and keeps none.
      */
     #sync(): void {
         if (!this.rendered) return;
@@ -299,10 +287,9 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     }
 
     /**
-     * The figure becomes the area around it. It stays as it was until the GIS
-     * tools say what is around it (which is why Apply waits), and it stays as it
-     * was if they cannot: the line says why, and the answer is whether it could
-     * be done.
+     * The figure becomes the area around it (Apply waits meanwhile). If that
+     * cannot be done it stays as it was and the line says why. Answers whether
+     * it could be done.
      */
     async #buffer(figure: Feature): Promise<boolean> {
         const geometry = figure.getGeometry();
@@ -325,9 +312,9 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     }
 
     /**
-     * A point was drawn: that is a buffer. A point is not an area, so the one
-     * that cannot be made one is taken away, which has to wait for the point to
-     * be on the layer: OpenLayers puts it there after `drawend`.
+     * A point was drawn: that is a buffer. If it cannot be made one, the point is
+     * taken away. That happens after `await`, on purpose: OpenLayers puts the
+     * point on the layer only after `drawend`.
      */
     async #bufferPoint(point: Feature): Promise<void> {
         this.#problem = null;
@@ -353,10 +340,9 @@ class AreaOfInterest extends WebComponent<AreaOfInterestElements> {
     }
 
     /**
-     * The area as far from `figure` as the distance says, in the unit that is
-     * picked. It throws if that cannot be: a distance that is not more than zero,
-     * or a figure that the GIS tools have no area for. It is `async` so that the
-     * caller always goes on after the figure is on the layer, never before.
+     * The area as far from `figure` as the distance says, in the unit picked.
+     * Throws if the distance is not more than zero or there is no such area. It
+     * is `async` so that its callers always go on after the figure is on the layer.
      */
     async #areaAround(
         figure: Geometry,

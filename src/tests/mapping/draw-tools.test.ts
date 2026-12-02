@@ -12,7 +12,7 @@ import Style from 'ol/style/Style.js';
 import VectorSource from 'ol/source/Vector.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from './stub-resize-observer';
-import { DrawTools, TurfGisTools } from '@/components/mapping';
+import { DrawTools, GisTools } from '@/components/mapping';
 import type { DrawToolsOptions } from '@/components/mapping';
 
 const created: DrawTools[] = [];
@@ -33,7 +33,7 @@ const create = (options: DrawToolsOptions = {}) => {
     const map = new OLMap({
         view: new View({ projection: 'EPSG:3857', center: [0, 0], zoom: 2 }),
     });
-    const tools = new DrawTools(map, new TurfGisTools(), options);
+    const tools = new DrawTools(map, new GisTools(), options);
     created.push(tools);
     const layer = map.getLayers().getArray()[0] as VectorLayer<VectorSource>;
     const source = layer.getSource()!;
