@@ -21,7 +21,11 @@ const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
     (target as MultiEventTarget).on(types, fn);
 
 /**
- * Tracks the loading state of layers on an OpenLayers map
+ * Follows what the layers of an OpenLayers map load. It says `busy` when
+ * something starts loading and `idle` when it is all over, `layerLoadSuccess` or
+ * `layerLoadError` for each layer, and it can wait for a layer (`loadLayer()`).
+ * A load that never ends is given up after a timeout, and the layer is reported
+ * as failed.
  */
 class LayerStateTracker extends Evented {
     #map: OLMap;
@@ -209,7 +213,8 @@ class LayerStateTracker extends Evented {
     }
 
     /**
-     * Marks a layer as no longer loading, removing it from the loaded and loading sets.
+     * Forgets that a layer is loaded or loading, so that the next `loadLayer()`
+     * asks for its data again.
      */
     invalidate(layer: Layer): void {
         this.#loadedLayers.delete(layer);

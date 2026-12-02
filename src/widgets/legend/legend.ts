@@ -118,7 +118,7 @@ class Legend extends WebComponent {
         this.#place();
     }
 
-    /** Shows or hides the card of a layer. */
+    /** Shows or hides the card of a layer. It does not touch the map: the page says what is on it. */
     setVisible(id: string, visible: boolean): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;

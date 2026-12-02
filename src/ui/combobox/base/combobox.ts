@@ -70,7 +70,11 @@ abstract class Combobox<
         this.dropdown.renderItem = this.#drawItem;
     }
 
-    /** The text of an item. */
+    /**
+     * How an item is written as text: a function the page sets (by default the
+     * item as a string, which only suits strings). The field shows it for the
+     * value, and the list for each item, unless `renderItem` draws the list.
+     */
     get itemLabel(): (item: T) => string {
         return this.#itemLabel;
     }

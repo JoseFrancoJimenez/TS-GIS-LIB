@@ -240,7 +240,7 @@ class Popup extends WebComponent<PopupElements> {
         }
     }
 
-    /** The panel, which holds the content. */
+    /** The popup is a `Panel` and adds only the position: the panel holds the content. */
     html(): string {
         return `<${Panel.tagName} class="${css.panel}" data-elem="panel"></${Panel.tagName}>`;
     }

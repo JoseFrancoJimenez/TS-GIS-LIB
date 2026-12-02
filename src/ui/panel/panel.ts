@@ -21,10 +21,6 @@ const css = PanelConstants.CSS_CLASSES;
  * shell.addContent(panel, 'topLeft');
  * ```
  *
- * Formerly `Overlay`. Its names changed with it: the tag was
- * `overlay-component`, the CSS variables `--overlay-*`, and the classes
- * `overlay__*` (`overlay__panel` is now `panel__body`).
- *
  * - `open` attribute: the state. A closed panel is hidden.
  * - `label` attribute: the header text, also the panel's accessible name.
  * - Children of the host go into the panel when it renders. `content`

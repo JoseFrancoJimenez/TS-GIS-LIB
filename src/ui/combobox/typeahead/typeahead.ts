@@ -231,7 +231,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         `;
     }
 
-    /** What the typeahead says depends on the texts, and it does not search when disabled. */
+    /** Besides what any combobox syncs: a typeahead that gets disabled gives up its search, and one that is enabled shows its state again (its texts may have changed). */
     protected override syncAttributes(): void {
         super.syncAttributes();
         if (this.disabled) this.#abandonSearch();

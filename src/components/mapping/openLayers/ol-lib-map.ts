@@ -58,7 +58,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     #layerLoadErrors = new Map<string, MapTypes.LayerLoadError>();
 
     /**
-     * Creates an LibMap wrapper around a new OL map instance.
+     * Makes an OpenLayers map from `config`. Its home view is `center` and `zoom`
+     * (or the defaults): what `zoomToHome()` goes back to.
      * @param config Map construction options.
      */
     constructor(config: MapTypes.MapConfig) {
@@ -166,7 +167,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return Array.from(this.#layerLoadErrors.values());
     }
 
-    /** Has the source of the layer forget what it has, so that it asks for it again. */
+    /** Makes the source of the layer forget what it has, so that it asks for it again. */
     retryLayer(id: string): void {
         this.getLayer(id).getSource()?.refresh();
     }
@@ -259,7 +260,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Adds an OL layer to the map.
+     * Puts a layer on the map as `id`, which has to be new (it throws if the id
+     * is taken). It goes at `options.index`, 1 by default: over the base map,
+     * which is at 0. With `options.track` the map follows what the layer loads
+     * (`busy`, `idle`, `layerLoadSuccess`, `layerLoadError`).
      */
     addLayer(
         layer: OL.Layer,
@@ -281,7 +285,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Removes an OL layer from the map by its ID.
+     * Takes a layer off the map, stops following what it loads and forgets its
+     * load error, if it had one. Throws if there is no layer with that `id`.
      */
     removeLayer(id: string): void {
         const layer = this.getLayer(id);
@@ -317,6 +322,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return this.layerStateTracker.loadLayer(layer);
     }
 
+    /**
+     * Makes a vector layer (with an empty source if `options` has none) and puts
+     * it on the map as `id`, at index 1, as `addLayer()` does. With `track` the
+     * map follows what it loads.
+     */
     createVectorLayer(
         id: string,
         options: OL.VectorLayerOptions,
@@ -448,7 +458,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Zooms to specified coordinates
+     * Moves the view to a place, in longitude and latitude, with a one second
+     * animation (it cuts short one that was going on). The zoom is 14 unless
+     * `zoom` says another.
      */
     zoomTo(
         longitude: number,
@@ -540,7 +552,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
 
     /**
      * Subscribe to a LibMap event or any native OL map event through a single API.
-     * Own events (`layerAdded`, `layerRemoved`) are typed; all other strings are forwarded to OL.
+     * The events of the map (`LibMapEvents`) are typed; all other strings are forwarded to OL.
      */
     override on<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,
@@ -558,7 +570,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     }
 
     /**
-     * Subscribe to an event exactly once. Own events are typed; all other strings are forwarded to OL.
+     * Subscribe to an event exactly once. The events of the map are typed; all other strings are forwarded to OL.
      * Cancel before the event fires by calling `Subscription.remove()` on the returned value.
      */
     override once<K extends keyof MapTypes.LibMapEvents & string>(
@@ -576,6 +588,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return this.#subscribe(event, handler, true);
     }
 
+    /** The projection of the view: the one the coordinates of the map are in. */
     getProjection(): OL.Projection {
         return this.olMap.getView().getProjection();
     }

@@ -156,7 +156,7 @@ class Slider extends WebComponent<SliderElements> {
         this.setAttribute('upper-label', value);
     }
 
-    /** The hint of the number field of the lower thumb. */
+    /** The tooltip (`title`) of the number field of the lower thumb. */
     get lowerInputTitle(): string {
         return (
             this.getAttribute('lower-input-title') || DEFAULTS.lowerInputTitle
@@ -167,7 +167,7 @@ class Slider extends WebComponent<SliderElements> {
         this.setAttribute('lower-input-title', value);
     }
 
-    /** The hint of the number field of the upper thumb. */
+    /** The tooltip (`title`) of the number field of the upper thumb. */
     get upperInputTitle(): string {
         return (
             this.getAttribute('upper-input-title') || DEFAULTS.upperInputTitle
@@ -187,7 +187,7 @@ class Slider extends WebComponent<SliderElements> {
         this.setAttribute('reset-label', value);
     }
 
-    /** The hint of the reset button. */
+    /** The tooltip (`title`) of the reset button. */
     get resetTitle(): string {
         return this.getAttribute('reset-title') || DEFAULTS.resetTitle;
     }

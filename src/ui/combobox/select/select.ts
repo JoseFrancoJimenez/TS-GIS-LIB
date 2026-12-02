@@ -38,8 +38,7 @@ const css = SelectConstants.CSS_CLASSES;
  *   item is removed, there is no value. Setting it does not dispatch anything.
  * - `itemLabel`, `renderItem`, `isItemDisabled`, `isItemSelectable`, `flip`,
  *   `placeholder` and `label` properties, and the `disabled` attribute: as in
- *   any combobox (see `Combobox`). A disabled select does not
- *   open.
+ *   any combobox (see `Combobox`). A disabled select does not open.
  * - `valuechange` event (bubbles): the user picked another item, `{ value }` as
  *   detail. Picking the item that is already the value changes nothing and is
  *   not announced. The events of the dropdown inside stay inside.
@@ -150,7 +149,7 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         `;
     }
 
-    /** A select that is disabled does not stay open. */
+    /** Besides what any combobox syncs, a select that gets disabled closes its list. */
     protected override syncAttributes(): void {
         super.syncAttributes();
         if (this.disabled) this.#close();
