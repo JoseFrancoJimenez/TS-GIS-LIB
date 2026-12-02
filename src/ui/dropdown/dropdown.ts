@@ -14,18 +14,16 @@ import { generateId } from '@/utils/core';
 const css = DropdownConstants.CSS_CLASSES;
 
 /**
- * Dropdown component: a floating list of items that opens under an element
- * (its `anchor`) and has the width of it. It is the list that a select or a
- * typeahead shows, and nothing more: it knows neither where the items come from
- * (a list the page has, or the answer to a request that has not come back) nor
- * what the anchor is, and it does not filter.
+ * A floating list of items that opens under an element (its `anchor`) and has
+ * its width. It is the list that a select or a typeahead shows, and nothing
+ * more: it does not know where the items come from or what the anchor is, and
+ * it does not filter.
  *
- * The dropdown never takes the focus: it stays where it was, in the input or
- * button the user is on, which is what drives the list. Whoever owns it opens
- * it (`open`), moves through it (`move()`, `activeIndex`) and picks the active
- * item (`selectActive()`) from its own key presses; a click on an item picks
- * it too. It does not close itself when an item is picked: that is up to the
- * owner, who hears `itemselect`.
+ * It never takes the focus: it stays in the input or button the owner is in.
+ * The owner opens it (`open`), moves through it (`move()`, `activeIndex`) and
+ * picks the active item (`selectActive()`) from its own key presses; a click on
+ * an item picks it too. It does not close itself on a pick: the owner does, on
+ * `itemselect`.
  *
  * ```typescript
  * const dropdown = new Dropdown<Layer>();
@@ -41,66 +39,45 @@ const css = DropdownConstants.CSS_CLASSES;
  * dropdown.open = true;
  * ```
  *
- * - `items` property: what the list shows, of any type. The list is drawn again
- *   and no item is active. With no items the dropdown is not shown, even if it
- *   is `open`, unless it has a `message`.
- * - `message` property: a line of text shown in place of the list (what a
- *   typeahead says while it searches, or when it found nothing), by default
- *   none. While there is one the list is hidden, so the owner clears the items
- *   first. It is not announced: a screen reader user is told by the owner (the
- *   dropdown is not on the screen, so a live region in it would not be heard).
- * - `renderItem` property: how an item is drawn, a function from the item to a
- *   string (shown as text, never parsed as HTML) or to a node (put in the
- *   option as it is, to show an icon, two lines...). By default it is the
- *   item as text, which is only useful for strings: any other item needs it.
- *   The dropdown makes the option (role, id, selected and active state, click),
- *   so the function only fills it.
- * - `isItemDisabled` property: a function from an item to whether it is
- *   disabled (by default none). A disabled item is an option that cannot be
- *   used now: it is in the list, dimmed and with `aria-disabled`, and it cannot
- *   be picked (Enter, or a click, does nothing). It is not skipped: the keys and
- *   the mouse stop on it, as the ARIA Authoring Practices ask of the options of
- *   a listbox, so that a screen reader user, who finds things by moving the
- *   focus, learns it is there.
- * - `isItemSelectable` property: a function from an item to whether it is an
- *   option at all (by default all are). One that is not is a heading: plain
- *   text (bold and dim) with no `role="option"`, which the keys skip and the
- *   mouse passes over. It heads a group: the items that follow it, up to the
- *   next heading, are inside an element with `role="group"` that it names
- *   (`aria-labelledby`), as in the Authoring Practices' listbox with grouped
- *   options. Items before the first heading belong to no group.
+ * - `items`: what the list shows, of any type. Setting it draws the list again
+ *   and leaves no item active. With no items it is not shown, even if `open`,
+ *   unless it has a `message`.
+ * - `message`: a line shown in place of the list (what a typeahead says while it
+ *   searches or found nothing). While there is one the list is hidden, so the
+ *   owner clears the items first. It is not announced: the owner tells screen
+ *   readers.
+ * - `renderItem`: how an item is drawn, from the item to a string (text, never
+ *   parsed as HTML) or a node (an icon, two lines...). By default the item as
+ *   text, which only suits strings. The dropdown makes the option; the function
+ *   only fills it.
+ * - `isItemDisabled`: which items are disabled (none by default). A disabled
+ *   item is in the list, dimmed and with `aria-disabled`, and cannot be picked.
+ *   The keys and the mouse do stop on it, as the ARIA Authoring Practices ask.
+ * - `isItemSelectable`: which items are options (all by default). One that is
+ *   not is a heading: bold, dim text with no `role="option"`, which the keys
+ *   skip. It names a group (`role="group"`) with the items up to the next
+ *   heading; items before the first heading are in no group.
+ *   Both predicates are asked when the options are drawn: if what they look at
+ *   changes, assign `items` again.
+ * - `anchor`: the element the list goes under, set by the owner. The list is
+ *   placed when shown and follows the anchor's size, scrolling and resizing.
+ * - `flip` (attribute or property): whether the list may go above the anchor
+ *   (`is-above` on the host) when it does not fit under it and does fit above.
+ *   Off by default.
+ * - `open` attribute: whether the list is open. `label` attribute: its
+ *   accessible name; the owner can point to the list with `aria-controls`
+ *   (`listId`) and `aria-activedescendant` (`activeId`).
+ * - `value`: the item shown as selected (`aria-selected`, bold). A pick or the
+ *   owner sets it; setting it dispatches nothing.
+ * - `activeIndex`: the item the keys are on, `-1` for none. `move(delta)` moves
+ *   it, wrapping at the ends and skipping headings; with none active, `1` goes
+ *   to the first and `-1` to the last. The mouse sets it too. A disabled item
+ *   can be active, but `selectActive()` does not pick it.
+ * - `itemselect` event (bubbles): `{ item, index }`, the user picked an item.
+ *   `activechange` event (bubbles): `{ index, id }`, the active item changed.
  *
- *   Both are asked when the options are drawn (when `items`, `renderItem` or
- *   either of them change), so if what they look at changes, assign `items`
- *   again. If the active item stops being an option, none is active.
- * - `anchor` property: the element the list goes under. It is set by whoever
- *   puts the dropdown to use: the dropdown does not look for it. The list is
- *   placed when it is shown and follows the anchor when the anchor changes
- *   size, the page scrolls or the window is resized. It is under the anchor,
- *   unless `flip` is on.
- * - `flip` attribute (or property): whether the list may go above the anchor.
- *   Off by default: the list is under the anchor, however little room there is.
- *   On, it goes above the anchor (`is-above` on the host) when it does not fit
- *   under it and does fit above; if it fits in neither, it stays under it.
- * - `open` attribute: whether the list is open.
- * - `label` attribute: the accessible name of the list. The owner can also
- *   point to it with `aria-controls` (`listId`) and `aria-activedescendant`
- *   (`activeId`, which changes with `activechange`).
- * - `value` property: the item shown as selected (`aria-selected`, bold). It
- *   is set by a pick, or by the owner for an item it already knows; setting it
- *   does not dispatch anything.
- * - `activeIndex` property: the item the keys are on, `-1` (or out of range, or
- *   a heading) for none. `move(delta)` moves it and wraps at the ends, skipping
- *   the headings; with none active, `1` goes to the first and `-1` to the last.
- *   The mouse sets it too. A disabled item can be the active one, but
- *   `selectActive()` does not pick it.
- * - `itemselect` event (bubbles): the user picked an item, `{ item, index }` as
- *   detail. `activechange` event (bubbles): the active item changed, whoever
- *   changed it, `{ index, id }` as detail.
- *
- * When the browser supports it, the list is a popover in the top layer, so no
- * element that clips or stacks above its container (a panel, a toolbar of the
- * map shell) can cut it or cover it, wherever the dropdown is added.
+ * When the browser supports it, the list is a popover in the top layer, so
+ * nothing that clips or stacks above its container can cut it or cover it.
  *
  * CSS variables on the host: `--dropdown-background`, `--dropdown-color`,
  * `--dropdown-border-color`, `--dropdown-radius`, `--dropdown-shadow` and
@@ -294,10 +271,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#setActive(index, true);
     }
 
-    /**
-     * Whether the item at `index` can be the active one: it is an option, a
-     * disabled one included, and not a heading.
-     */
+    /** Whether the item at `index` can be the active one: an option (a disabled one too), not a heading. */
     #isOption(index: number): boolean {
         return this.#selectable[index];
     }
@@ -353,9 +327,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#syncLabel();
 
         const { list, message } = this.elems;
-        // The focus stays where it is, in the owner's input or button: a press
-        // on an item (or on the message) would move it, and blur the input,
-        // before the click.
+        // Keep the focus in the owner's input or button: a press would blur it before the click.
         const keepFocus = (event: MouseEvent): void => event.preventDefault();
         list.addEventListener('mousedown', keepFocus);
         message.addEventListener('mousedown', keepFocus);
@@ -377,10 +349,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         else this.#sync();
     }
 
-    /**
-     * The list is a `div`, not a `ul`: it holds options and groups of them,
-     * which are not `li`s, so `div`s are what is valid HTML.
-     */
+    /** `div`s, not a `ul`: options and groups of them are not `li`s. */
     html(): string {
         return `
             <div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>
@@ -404,10 +373,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         else list.removeAttribute('aria-label');
     }
 
-    /**
-     * Draws the options again, one row per item (`#options` has them all, in
-     * the order of the items), and puts them in the list.
-     */
+    /** Draws the options again, one row per item, and puts them in the list. */
     #renderOptions(): void {
         if (!this.rendered) return;
 
@@ -429,11 +395,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#sync();
     }
 
-    /**
-     * The row of an item: an option, or a heading (only text). The text of an
-     * item is set as text and a node is added as it is: nothing is parsed as
-     * HTML.
-     */
+    /** The row of an item: an option, or a heading (only text). Nothing is parsed as HTML. */
     #buildOption(item: T, index: number): HTMLElement {
         const row = document.createElement('div');
         row.id = `${this.#listId}-option-${index}`;
@@ -451,10 +413,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return row;
     }
 
-    /**
-     * What goes in the list: a heading starts a group that holds it and the
-     * options after it, and the options before the first heading are in none.
-     */
+    /** What goes in the list: a heading starts a group with the options after it; the ones before the first heading are in none. */
     #groupOptions(): HTMLElement[] {
         const children: HTMLElement[] = [];
         let group: HTMLElement | null = null;
@@ -500,11 +459,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /**
-     * Makes `index` the active item (none if it is not an item, or it is a
-     * heading) and says so. `scroll` brings it into view: not for the mouse,
-     * which is over it.
-     */
+    /** Makes `index` the active item (none if it is not an option) and says so. `scroll` brings it into view (not for the mouse, which is over it). */
     #setActive(index: number, scroll: boolean): void {
         const next =
             Number.isInteger(index) &&
@@ -539,10 +494,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /**
-     * Picks the item at `index`, unless it is disabled or is a heading. The
-     * list stays as it is.
-     */
+    /** Picks the item at `index`, unless it is disabled or a heading. The list stays as it is. */
     #select(index: number): void {
         if (index < 0 || index >= this.#items.length) return;
         if (!this.#canBePicked(index)) return;
@@ -571,9 +523,9 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     };
 
     /**
-     * The mouse makes the item under it the active one, so there is only one
-     * highlighted item. Browsers repeat the last mouse move after a scroll
-     * (the keys scroll the list): without a change of place it is not the user.
+     * The mouse makes the item under it the active one. Browsers repeat the last
+     * mouse move after a scroll (the keys scroll the list): with no change of
+     * place it is not the user.
      */
     #onMouseMove = (event: MouseEvent): void => {
         const last = this.#pointer;
@@ -587,10 +539,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         if (index >= 0 && this.#isOption(index)) this.#setActive(index, false);
     };
 
-    /**
-     * Shows the list when it is open and has something to show (items, or a
-     * message), and hides it otherwise.
-     */
+    /** Shows the list when it is open and has items or a message, and hides it otherwise. */
     #sync(): void {
         if (!this.rendered) return;
 
@@ -629,10 +578,9 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     }
 
     /**
-     * Puts the list under the anchor, as wide as it is, or above it when it
-     * does not fit under it and does fit above (if `flip` is on). If it fits
-     * in neither, it stays under. The height is measured with the list under
-     * the anchor and its final width, as the text wraps to the width.
+     * Puts the list under the anchor, as wide as it is, or above it if `flip` is
+     * on and it does not fit under but does fit above. The height is measured
+     * under the anchor at the final width, as the text wraps to it.
      */
     #reposition(): void {
         const anchor = this.#anchor;
@@ -660,10 +608,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.style.bottom = above ? `${viewport - rect.top}px` : '';
     }
 
-    /**
-     * While the list is shown, follows the anchor: it changes size, something
-     * scrolls (the page, or a panel the anchor is in) or the window resizes.
-     */
+    /** While the list is shown, follows the anchor: its size, scrolling (the page or a panel it is in) and window resizes. */
     #startTracking(): void {
         const controller = new AbortController();
         const { signal } = controller;
