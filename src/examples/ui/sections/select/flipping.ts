@@ -3,7 +3,7 @@ import { seeFiles } from '../../shared';
 import { FLIPPING_ITEMS } from './select.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Select } from '@/ui/select';
+import { Select } from '@/ui/combobox';
 
 interface SelectFlippingExampleElements extends ElemsRecord {
     select: Select<string>;

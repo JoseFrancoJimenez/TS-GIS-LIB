@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Dropdown } from '@/ui/dropdown';
-import { Typeahead } from '@/ui/typeahead/typeahead';
+import { Typeahead } from '@/ui/combobox';
 import type {
     TypeaheadSearchErrorDetail,
     TypeaheadSource,
     TypeaheadValueChangeDetail,
-} from '@/ui/typeahead';
+} from '@/ui/combobox';
 
 const PLACES = ['Paris', 'Parma', 'Parkland', 'London'];
 

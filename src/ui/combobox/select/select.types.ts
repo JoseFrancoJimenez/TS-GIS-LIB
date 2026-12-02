@@ -1,4 +1,4 @@
-import type { ComboboxElements } from '@/ui/combobox';
+import type { ComboboxElements } from '../base/combobox.types';
 
 /** Payload of the `valuechange` event: the item the user picked. */
 type SelectValueChangeDetail<T> = { value: T };

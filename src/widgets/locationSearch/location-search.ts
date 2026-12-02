@@ -3,8 +3,8 @@ import { createGeoNamesSource, formatGeoName } from './geonames';
 import type { GeoName, GeoNamesService } from './geonames.types';
 import * as LocationSearchConstants from './location-search.constants';
 import type { LibMap } from '@/components/mapping';
-import { Typeahead } from '@/ui/typeahead';
-import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
+import { Typeahead } from '@/ui/combobox';
+import type { TypeaheadValueChangeDetail } from '@/ui/combobox';
 
 const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 

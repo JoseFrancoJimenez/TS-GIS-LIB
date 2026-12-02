@@ -3,8 +3,8 @@ import { seeFiles } from '../../shared';
 import { findLayers } from './find-layers';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Typeahead } from '@/ui/typeahead';
-import type { TypeaheadValueChangeDetail } from '@/ui/typeahead';
+import { Typeahead } from '@/ui/combobox';
+import type { TypeaheadValueChangeDetail } from '@/ui/combobox';
 
 interface TypeaheadKnownExampleElements extends ElemsRecord {
     typeahead: Typeahead<string>;

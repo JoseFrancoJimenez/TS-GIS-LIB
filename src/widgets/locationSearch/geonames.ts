@@ -1,7 +1,7 @@
 import { GEONAMES_EN } from './geonames.constants';
 import type { GeoName, GeoNamesService } from './geonames.types';
 import type { GeoNameApiItem } from './geonames.types';
-import type { TypeaheadSource } from '@/ui/typeahead';
+import type { TypeaheadSource } from '@/ui/combobox';
 
 /** The URL that asks the service for the names that start with `query`. */
 const searchUrl = (service: GeoNamesService, query: string): string =>

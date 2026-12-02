@@ -4,8 +4,8 @@ import { seeFiles } from '../../shared';
 import { HEADING_ICONS, KNOWN_ITEMS } from './select.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Select } from '@/ui/select';
-import type { SelectValueChangeDetail } from '@/ui/select';
+import { Select } from '@/ui/combobox';
+import type { SelectValueChangeDetail } from '@/ui/combobox';
 
 interface SelectKnownExampleElements extends ElemsRecord {
     select: Select<string>;

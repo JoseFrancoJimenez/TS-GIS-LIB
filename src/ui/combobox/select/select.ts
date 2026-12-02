@@ -2,7 +2,7 @@ import './select.css';
 import * as SelectConstants from './select.constants';
 import type { SelectElements, SelectValueChangeDetail } from './select.types';
 import type { RootClasses } from '@/components';
-import { Combobox } from '@/ui/combobox';
+import { Combobox } from '../base/combobox';
 import { ACTIVE_CHANGE_EVENT, ITEM_SELECT_EVENT } from '@/ui/dropdown';
 import type { DropdownPredicate, DropdownSelectDetail } from '@/ui/dropdown';
 

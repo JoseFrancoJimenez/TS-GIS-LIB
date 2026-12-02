@@ -3,9 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '@/ui/buttons';
 import { Dropdown } from '@/ui/dropdown/dropdown';
 import { Popup } from '@/ui/popup/popup';
-import { Select } from '@/ui/select/select';
+import { Select, Typeahead } from '@/ui/combobox';
 import { Switch } from '@/ui/switch/switch';
-import { Typeahead } from '@/ui/typeahead/typeahead';
 
 afterEach(() => {
     document.body.replaceChildren();

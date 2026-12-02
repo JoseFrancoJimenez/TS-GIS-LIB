@@ -6,8 +6,8 @@ import type { Layer } from './select.types';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
-import { Select } from '@/ui/select';
-import type { SelectValueChangeDetail } from '@/ui/select';
+import { Select } from '@/ui/combobox';
+import type { SelectValueChangeDetail } from '@/ui/combobox';
 
 interface SelectLayersExampleElements extends ElemsRecord {
     select: Select<Layer>;

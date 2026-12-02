@@ -9,11 +9,11 @@ import {
 } from '@/widgets/locationSearch';
 import type { GeoName, GeoNamesService } from '@/widgets/locationSearch';
 import type { LibMap } from '@/components/mapping';
-import { Typeahead } from '@/ui/typeahead';
+import { Typeahead } from '@/ui/combobox';
 import type {
     TypeaheadSearchErrorDetail,
     TypeaheadValueChangeDetail,
-} from '@/ui/typeahead';
+} from '@/ui/combobox';
 
 /** A place as the service answers with it, with the fields nobody reads. */
 const apiItem = (fields: Record<string, unknown>) => ({

@@ -15,7 +15,7 @@ class SelectExample extends WebComponent {
     static readonly tagName: string = 'select-example';
     static readonly rootClass: RootClasses = ['ui-example', 'select-example'];
     static readonly title: string = 'Select';
-    static readonly sourcePath: string = 'src/ui/select/select.ts';
+    static readonly sourcePath: string = 'src/ui/combobox/select/select.ts';
     static readonly examplePath: string =
         'src/examples/ui/sections/select/select.ts';
     static readonly description: string =

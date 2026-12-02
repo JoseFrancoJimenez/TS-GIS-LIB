@@ -3,7 +3,7 @@ import { seeFiles } from '../../shared';
 import { findLayers } from './find-layers';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Typeahead } from '@/ui/typeahead';
+import { Typeahead } from '@/ui/combobox';
 
 interface TypeaheadFlippingExampleElements extends ElemsRecord {
     typeahead: Typeahead<string>;

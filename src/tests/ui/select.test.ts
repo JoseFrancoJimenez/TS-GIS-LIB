@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Dropdown } from '@/ui/dropdown';
-import { Select } from '@/ui/select/select';
-import type { SelectValueChangeDetail } from '@/ui/select';
+import { Select } from '@/ui/combobox';
+import type { SelectValueChangeDetail } from '@/ui/combobox';
 
 const ITEMS = ['Roads', 'Rivers', 'Buildings'];
 

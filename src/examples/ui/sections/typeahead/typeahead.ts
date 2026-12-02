@@ -18,7 +18,8 @@ class TypeaheadExample extends WebComponent {
         'typeahead-example',
     ];
     static readonly title: string = 'Typeahead';
-    static readonly sourcePath: string = 'src/ui/typeahead/typeahead.ts';
+    static readonly sourcePath: string =
+        'src/ui/combobox/typeahead/typeahead.ts';
     static readonly examplePath: string =
         'src/examples/ui/sections/typeahead/typeahead.ts';
     static readonly description: string =

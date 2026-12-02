@@ -4,12 +4,12 @@ import { PLACES } from './typeahead.constants';
 import type { Place } from './typeahead.types';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Typeahead } from '@/ui/typeahead';
+import { Typeahead } from '@/ui/combobox';
 import type {
     TypeaheadSearchErrorDetail,
     TypeaheadSource,
     TypeaheadValueChangeDetail,
-} from '@/ui/typeahead';
+} from '@/ui/combobox';
 
 interface TypeaheadPlacesExampleElements extends ElemsRecord {
     typeahead: Typeahead<Place>;

@@ -1,4 +1,4 @@
-import type { ComboboxElements } from '@/ui/combobox';
+import type { ComboboxElements } from '../base/combobox.types';
 
 /**
  * Finds the items for what the user typed. It always returns a promise, so

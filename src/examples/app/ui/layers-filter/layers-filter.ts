@@ -12,8 +12,8 @@ import type { LayersFilterElements } from './layers-filter.types';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';
 import { Button } from '@/ui/buttons';
-import { Select } from '@/ui/select';
-import type { SelectValueChangeDetail } from '@/ui/select';
+import { Select } from '@/ui/combobox';
+import type { SelectValueChangeDetail } from '@/ui/combobox';
 import { Slider } from '@/ui/slider';
 import { buildGradient } from '@/utils/core';
 

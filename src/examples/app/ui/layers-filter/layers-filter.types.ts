@@ -1,7 +1,7 @@
 import type { VectorLayerConfig } from '../../config';
 import type { ElemsRecord } from '@/components';
 import type { Button } from '@/ui/buttons';
-import type { Select } from '@/ui/select';
+import type { Select } from '@/ui/combobox';
 import type { Slider } from '@/ui/slider';
 
 interface LayersFilterElements extends ElemsRecord {
