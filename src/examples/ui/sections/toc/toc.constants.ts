@@ -1,5 +1,5 @@
 import type { Badge } from '@/ui/badges';
-import type { TocItem } from '@/widgets/toc';
+import type { GisTocItem } from '@/widgets/gisToc';
 
 /**
  * The marks the page puts on layers: an icon, its own words for it, and a tone
@@ -35,7 +35,7 @@ const BADGES = {
  * what kind of layer it is, and its `badges`, any number of them, what the page
  * says of it.
  */
-const LAYERS: TocItem[] = [
+const LAYERS: GisTocItem[] = [
     {
         id: 'boundaries',
         label: 'Boundaries',
@@ -85,7 +85,7 @@ const LAYERS: TocItem[] = [
  * A plain list of layers, in Spanish, with an icon each, one of which cannot be
  * changed.
  */
-const FLAT_LAYERS: TocItem[] = [
+const FLAT_LAYERS: GisTocItem[] = [
     { id: 'roads', label: 'Carreteras', icon: 'fa-solid fa-road' },
     { id: 'rivers', label: 'Ríos', visible: false, icon: 'fa-solid fa-water' },
     {

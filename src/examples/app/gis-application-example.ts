@@ -34,7 +34,7 @@ import { DragButton } from '@/widgets/dragButton';
 import { HomeButton } from '@/widgets/homeButton';
 import type { LegendBadgeClickDetail } from '@/widgets/legend';
 import { LocationSearch } from '@/widgets/locationSearch';
-import type { TocBadgeClickDetail } from '@/widgets/toc';
+import type { GisTocBadgeClickDetail } from '@/widgets/gisToc';
 import { ZoomControl } from '@/widgets/zoomControl';
 
 /**
@@ -252,7 +252,9 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
 
     #onBadgeClick = (event: Event): void => {
         const { id, badgeId } = (
-            event as CustomEvent<TocBadgeClickDetail | LegendBadgeClickDetail>
+            event as CustomEvent<
+                GisTocBadgeClickDetail | LegendBadgeClickDetail
+            >
         ).detail;
 
         if (badgeId === BADGES.filtered.id) {

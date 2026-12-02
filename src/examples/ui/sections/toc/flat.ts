@@ -4,10 +4,10 @@ import { seeFiles } from '../../shared';
 import { FLAT_LAYERS } from './toc.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
-import { Toc } from '@/widgets/toc';
+import { GisToc } from '@/widgets/gisToc';
 
 interface TocFlatExampleElements extends ElemsRecord {
-    toc: Toc;
+    toc: GisToc;
 }
 
 /**
@@ -25,7 +25,7 @@ class TocFlatExample extends WebComponent<TocFlatExampleElements> {
     }
 
     html(): string {
-        const { tagName: toc } = Toc;
+        const { tagName: toc } = GisToc;
 
         return `
             ${seeFiles(TocFlatExample.examplePath)}

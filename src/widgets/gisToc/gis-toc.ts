@@ -1,14 +1,14 @@
-import './toc.css';
-import * as TocConstants from './toc.constants';
+import './gis-toc.css';
+import * as GisTocConstants from './gis-toc.constants';
 import type {
     ItemRecord,
-    TocBadgeClickDetail,
-    TocElements,
-    TocGroup,
-    TocItem,
-    TocLayer,
-    TocVisibleChangeDetail,
-} from './toc.types';
+    GisTocBadgeClickDetail,
+    GisTocElements,
+    GisTocGroup,
+    GisTocItem,
+    GisTocLayer,
+    GisTocVisibleChangeDetail,
+} from './gis-toc.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { Badges } from '@/ui/badges';
@@ -17,21 +17,24 @@ import { NestedList } from '@/ui/nestedList';
 import type { NestedListGroup, NestedListItem } from '@/ui/nestedList';
 import { Switch } from '@/ui/switch';
 
-const css = TocConstants.CSS_CLASSES;
+const css = GisTocConstants.CSS_CLASSES;
 
-const isTocGroup = (item: TocItem): item is TocGroup => 'children' in item;
+const isTocGroup = (item: GisTocItem): item is GisTocGroup =>
+    'children' in item;
 
 const isListGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
 /**
- * A list of layers, which the user turns on and off, in groups if needed. It
- * knows nothing of the map: the page gives it the layers and acts on what the
- * user does. It is a `NestedList` with a switch in each layer, in the order it
- * is given: the user cannot move them. It does not position itself.
+ * A list of layers, which the user turns on and off, in groups if needed. A
+ * layer here is an item of the list (an `id`, a `label`...), not a layer of the
+ * map: the toc knows nothing of the map, the page gives it the items and acts on
+ * what the user does (`visiblechange`). It is a `NestedList` with a switch in
+ * each layer, in the order it is given: the user cannot move them. It does not
+ * position itself.
  *
  * ```typescript
- * const toc = new Toc();
+ * const toc = new GisToc();
  * toc.items = [
  *     { id: 'boundaries', label: 'Boundaries' },
  *     {
@@ -44,7 +47,7 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  *     },
  * ];
  * toc.addEventListener('visiblechange', (event) => {
- *     const { id, visible } = (event as CustomEvent<TocVisibleChangeDetail>)
+ *     const { id, visible } = (event as CustomEvent<GisTocVisibleChangeDetail>)
  *         .detail;
  *     map.getLayer(id).setVisible(visible);
  * });
@@ -58,8 +61,10 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  *   counts the first time the toc sees it: when the items are given again, the
  *   groups keep what the user left. Ids are unique among all the items. Reading
  *   it gives the toc as it is now, as new objects.
- * - `setVisible(id, visible)` and `setDisabled(id, disabled)`: the page changes
- *   a layer. They dispatch nothing, and ignore unknown ids.
+ * - `setVisible(id, visible)` and `setDisabled(id, disabled)`: the page shows a
+ *   layer as on or off, or as disabled, for example when it is turned on
+ *   somewhere else or fails to load. They only move the switch: they do not
+ *   touch the map or dispatch events, and they ignore unknown ids.
  * - `setBadge(id, badge)` and `removeBadge(id, badgeId)`: add a badge to a layer
  *   (or replace the one with the same `badge.id`), or take it off. See
  *   `Badges`: the page decides what they mean. They dispatch nothing.
@@ -68,14 +73,14 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  * - `visiblechange` event (bubbles): `{ id, visible }`, when the user turns a
  *   layer on or off (not when the page does).
  *
- * CSS variables on the host: `--toc-indent`, `--toc-gap`, and the
+ * CSS variables on the host: `--gis-toc-indent`, `--gis-toc-gap`, and the
  * `--nested-list-*` ones.
  */
-class Toc extends WebComponent<TocElements> {
-    static readonly tagName: string = TocConstants.tagName;
+class GisToc extends WebComponent<GisTocElements> {
+    static readonly tagName: string = GisTocConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
-    #items: readonly TocItem[] = [];
+    #items: readonly GisTocItem[] = [];
     #records = new Map<string, ItemRecord>();
     /** The groups the list has been given, to tell which ones are new. */
     #seenGroups = new Set<string>();
@@ -85,14 +90,14 @@ class Toc extends WebComponent<TocElements> {
     /** The box that holds the badges of each layer. */
     #badgeBoxes = new Map<string, Badges>();
 
-    /** The layers and the groups, from the top. */
-    get items(): readonly TocItem[] {
+    /** The layers and the groups as they are now (on or off, disabled, badges, open groups), not as they were given. */
+    get items(): readonly GisTocItem[] {
         return this.rendered
             ? this.#snapshot(this.elems.list.items)
             : this.#items;
     }
 
-    set items(items: readonly TocItem[]) {
+    set items(items: readonly GisTocItem[]) {
         this.#items = items;
         this.#records = new Map();
         const opensAtStart = new Set<string>();
@@ -105,7 +110,11 @@ class Toc extends WebComponent<TocElements> {
         this.#draw();
     }
 
-    /** Turns a layer on or off. Dispatches nothing. */
+    /**
+     * Shows a layer as on or off, as when something else turned it on or off. It
+     * only moves the switch: the toc never touches the map, and it does not
+     * dispatch `visiblechange`.
+     */
     setVisible(id: string, visible: boolean): void {
         const record = this.#records.get(id);
         if (!record || record.isGroup) return;
@@ -115,7 +124,10 @@ class Toc extends WebComponent<TocElements> {
         if (toggle) toggle.checked = visible;
     }
 
-    /** Lets the user turn a layer on and off, or not. Dispatches nothing. */
+    /**
+     * Disables or enables the switch of a layer, as when the layer failed to load.
+     * The user cannot flip a disabled one. Dispatches nothing.
+     */
     setDisabled(id: string, disabled: boolean): void {
         const record = this.#records.get(id);
         if (!record || record.isGroup) return;
@@ -161,7 +173,7 @@ class Toc extends WebComponent<TocElements> {
     }
 
     /** What the toc knows of every item, by id, from the items it is given. */
-    #index(items: readonly TocItem[], opensAtStart: Set<string>): void {
+    #index(items: readonly GisTocItem[], opensAtStart: Set<string>): void {
         for (const item of items) {
             const group = isTocGroup(item);
             this.#records.set(item.id, {
@@ -200,7 +212,7 @@ class Toc extends WebComponent<TocElements> {
         );
     }
 
-    #toListItems(items: readonly TocItem[]): NestedListItem[] {
+    #toListItems(items: readonly GisTocItem[]): NestedListItem[] {
         return items.map((item) =>
             isTocGroup(item)
                 ? {
@@ -212,8 +224,11 @@ class Toc extends WebComponent<TocElements> {
         );
     }
 
-    /** The toc as it is now: the order of the list, with what the toc knows. */
-    #snapshot(items: readonly NestedListItem[]): TocItem[] {
+    /**
+     * What the `items` getter gives: the order of the list, with what the toc
+     * knows of each item (on or off, disabled, badges) and which groups are open.
+     */
+    #snapshot(items: readonly NestedListItem[]): GisTocItem[] {
         const { list } = this.elems;
 
         return items.map((item) => {
@@ -233,14 +248,14 @@ class Toc extends WebComponent<TocElements> {
                           }
                         : {}),
                     ...(record?.icon ? { icon: record.icon } : {}),
-                } satisfies TocLayer;
+                } satisfies GisTocLayer;
             }
             return {
                 id: item.id,
                 label,
                 children: this.#snapshot(item.children),
                 expanded: list.expandedIds.includes(item.id),
-            } satisfies TocGroup;
+            } satisfies GisTocGroup;
         });
     }
 
@@ -289,8 +304,8 @@ class Toc extends WebComponent<TocElements> {
         event.stopPropagation();
 
         this.dispatchEvent(
-            new CustomEvent<TocBadgeClickDetail>(
-                TocConstants.BADGE_CLICK_EVENT,
+            new CustomEvent<GisTocBadgeClickDetail>(
+                GisTocConstants.BADGE_CLICK_EVENT,
                 { detail: { id, badgeId: event.detail.badgeId }, bubbles: true }
             )
         );
@@ -310,8 +325,8 @@ class Toc extends WebComponent<TocElements> {
         if (record) record.visible = toggle.checked;
 
         this.dispatchEvent(
-            new CustomEvent<TocVisibleChangeDetail>(
-                TocConstants.VISIBLE_CHANGE_EVENT,
+            new CustomEvent<GisTocVisibleChangeDetail>(
+                GisTocConstants.VISIBLE_CHANGE_EVENT,
                 { detail: { id, visible: toggle.checked }, bubbles: true }
             )
         );
@@ -319,6 +334,6 @@ class Toc extends WebComponent<TocElements> {
 }
 
 /** Registers the toc as a custom element. */
-customElements.define(Toc.tagName, Toc);
+customElements.define(GisToc.tagName, GisToc);
 
-export { Toc };
+export { GisToc };

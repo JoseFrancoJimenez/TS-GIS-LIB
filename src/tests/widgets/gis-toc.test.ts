@@ -2,16 +2,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Badge } from '@/ui/badges';
 import type { Switch } from '@/ui/switch';
-import { Toc } from '@/widgets/toc/toc';
+import { GisToc } from '@/widgets/gisToc/gis-toc';
 import type {
-    TocGroup,
-    TocItem,
-    TocLayer,
-    TocVisibleChangeDetail,
-} from '@/widgets/toc';
+    GisTocGroup,
+    GisTocItem,
+    GisTocLayer,
+    GisTocVisibleChangeDetail,
+} from '@/widgets/gisToc';
 
 /** A layer on its own, a group of two layers (one off) and a layer that is disabled. */
-const layers = (): TocItem[] => [
+const layers = (): GisTocItem[] => [
     { id: 'boundaries', label: 'Boundaries' },
     {
         id: 'transport',
@@ -24,34 +24,34 @@ const layers = (): TocItem[] => [
     { id: 'water', label: 'Water', disabled: true },
 ];
 
-const create = (items: TocItem[] = layers()): Toc => {
-    const toc = new Toc();
+const create = (items: GisTocItem[] = layers()): GisToc => {
+    const toc = new GisToc();
     toc.items = items;
     return document.body.appendChild(toc);
 };
 
 /** The `<li>` of an item. */
-const li = (toc: Toc, id: string): HTMLElement => {
+const li = (toc: GisToc, id: string): HTMLElement => {
     const found = toc.querySelector<HTMLElement>(`li[data-id="${id}"]`);
     if (!found) throw new Error(`No row for ${id}`);
     return found;
 };
 
-const switchOf = (toc: Toc, id: string): Switch => {
+const switchOf = (toc: GisToc, id: string): Switch => {
     const found = li(toc, id).querySelector<Switch>('switch-component');
     if (!found) throw new Error(`No switch for ${id}`);
     return found;
 };
 
 /** The ids of the rows, in the order of the page. */
-const rowsOf = (toc: Toc): string[] =>
+const rowsOf = (toc: GisToc): string[] =>
     [...toc.querySelectorAll<HTMLElement>('li[data-id]')].map(
         (each) => each.dataset.id as string
     );
 
 /** Listens to an event and returns what it hears. */
 const listen = <T>(
-    toc: Toc,
+    toc: GisToc,
     name: string
 ): ReturnType<typeof vi.fn<(detail: T) => void>> => {
     const heard = vi.fn<(detail: T) => void>();
@@ -65,12 +65,12 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-describe('Toc', () => {
+describe('GisToc', () => {
     describe('render', () => {
         it('has a nested list, and nothing else', () => {
             const toc = create();
 
-            expect(toc.classList.contains('toc-component')).toBe(true);
+            expect(toc.classList.contains('gis-toc-component')).toBe(true);
             expect(toc.elems.list.localName).toBe('nested-list-component');
             expect(toc.children).toHaveLength(1);
         });
@@ -113,13 +113,13 @@ describe('Toc', () => {
             ]);
 
             const row = li(toc, 'roads').querySelector<HTMLElement>(
-                '.toc__row'
+                '.gis-toc__row'
             );
             const icon = row?.firstElementChild as HTMLElement;
 
             expect(icon.localName).toBe('i');
             expect(icon.classList.contains('fa-road')).toBe(true);
-            expect(icon.classList.contains('toc__icon')).toBe(true);
+            expect(icon.classList.contains('gis-toc__icon')).toBe(true);
             expect(icon.getAttribute('aria-hidden')).toBe('true');
             expect(icon.nextElementSibling).toBe(switchOf(toc, 'roads'));
         });
@@ -134,7 +134,7 @@ describe('Toc', () => {
                 },
             ]);
 
-            expect(toc.querySelector('.toc__icon')).toBeNull();
+            expect(toc.querySelector('.gis-toc__icon')).toBeNull();
         });
 
         it('shows a group as a button with its label, and no switch', () => {
@@ -168,7 +168,7 @@ describe('Toc', () => {
         });
 
         it('draws the items it was given before it was connected', () => {
-            const toc = new Toc();
+            const toc = new GisToc();
             toc.items = layers();
             expect(toc.rendered).toBe(false);
 
@@ -179,7 +179,7 @@ describe('Toc', () => {
         });
 
         it('opens the groups that are open at the start even if it is given the items twice before it renders', () => {
-            const toc = new Toc();
+            const toc = new GisToc();
             toc.items = layers();
             toc.items = layers();
 
@@ -224,9 +224,9 @@ describe('Toc', () => {
         it('cannot be used to move a layer or a group: it has no handle, no buttons and no way to drag', () => {
             const toc = create();
 
-            expect(toc.querySelector('.toc__controls')).toBeNull();
-            expect(toc.querySelector('.toc__handle')).toBeNull();
-            expect(toc.querySelector('.toc__move')).toBeNull();
+            expect(toc.querySelector('.gis-toc__controls')).toBeNull();
+            expect(toc.querySelector('.gis-toc__handle')).toBeNull();
+            expect(toc.querySelector('.gis-toc__move')).toBeNull();
             // The only buttons are the one of the group, which opens it.
             expect(toc.querySelectorAll('button-component')).toHaveLength(1);
         });
@@ -235,7 +235,7 @@ describe('Toc', () => {
     describe('items', () => {
         it('gives back what it was given before it renders', () => {
             const given = layers();
-            const toc = new Toc();
+            const toc = new GisToc();
 
             toc.items = given;
 
@@ -324,7 +324,10 @@ describe('Toc', () => {
     describe('visibility', () => {
         it('dispatches a bubbling visiblechange when the user turns a layer off and on', () => {
             const toc = create();
-            const heard = listen<TocVisibleChangeDetail>(toc, 'visiblechange');
+            const heard = listen<GisTocVisibleChangeDetail>(
+                toc,
+                'visiblechange'
+            );
             const onBody = vi.fn();
             document.body.addEventListener('visiblechange', onBody, {
                 once: true,
@@ -342,7 +345,10 @@ describe('Toc', () => {
 
         it('says which layer it was', () => {
             const toc = create();
-            const heard = listen<TocVisibleChangeDetail>(toc, 'visiblechange');
+            const heard = listen<GisTocVisibleChangeDetail>(
+                toc,
+                'visiblechange'
+            );
 
             switchOf(toc, 'rail').elems.control.click();
 
@@ -351,7 +357,10 @@ describe('Toc', () => {
 
         it('turns a layer on or off for the page, with no event', () => {
             const toc = create();
-            const heard = listen<TocVisibleChangeDetail>(toc, 'visiblechange');
+            const heard = listen<GisTocVisibleChangeDetail>(
+                toc,
+                'visiblechange'
+            );
 
             toc.setVisible('roads', false);
             toc.setVisible('rail', true);
@@ -389,7 +398,7 @@ describe('Toc', () => {
         });
 
         it('applies what the page says before the toc renders', () => {
-            const toc = new Toc();
+            const toc = new GisToc();
             toc.items = layers();
             toc.setVisible('roads', false);
             toc.setDisabled('boundaries', true);
@@ -402,7 +411,10 @@ describe('Toc', () => {
 
         it('lets the page disable and enable a layer, with no event', () => {
             const toc = create();
-            const heard = listen<TocVisibleChangeDetail>(toc, 'visiblechange');
+            const heard = listen<GisTocVisibleChangeDetail>(
+                toc,
+                'visiblechange'
+            );
 
             toc.setDisabled('roads', true);
             expect(switchOf(toc, 'roads').disabled).toBe(true);
@@ -414,7 +426,10 @@ describe('Toc', () => {
 
         it('does not let the user turn a disabled layer on or off', () => {
             const toc = create();
-            const heard = listen<TocVisibleChangeDetail>(toc, 'visiblechange');
+            const heard = listen<GisTocVisibleChangeDetail>(
+                toc,
+                'visiblechange'
+            );
 
             switchOf(toc, 'water').elems.control.click();
 
@@ -438,12 +453,12 @@ describe('Toc', () => {
         };
 
         /** The badges of a layer, in the order of the page. */
-        const badgesOf = (toc: Toc, id: string): HTMLElement[] => [
+        const badgesOf = (toc: GisToc, id: string): HTMLElement[] => [
             ...li(toc, id).querySelectorAll<HTMLElement>('.badges__badge'),
         ];
 
         /** The box that holds them. */
-        const boxOf = (toc: Toc, id: string): HTMLElement =>
+        const boxOf = (toc: GisToc, id: string): HTMLElement =>
             li(toc, id).querySelector<HTMLElement>('.badges-component')!;
 
         it('draws the badges of a layer after its switch, in the order they are given', () => {
@@ -598,8 +613,8 @@ describe('Toc', () => {
             const toc = create();
             toc.setBadge('roads', filtered);
 
-            const [, transport] = toc.items as TocGroup[];
-            const [roads, rail] = transport.children as TocLayer[];
+            const [, transport] = toc.items as GisTocGroup[];
+            const [roads, rail] = transport.children as GisTocLayer[];
             expect(roads.badges).toEqual([filtered]);
             expect(roads.badges?.[0]).not.toBe(filtered);
             expect('badges' in rail).toBe(false);
@@ -612,7 +627,7 @@ describe('Toc', () => {
             ]);
 
             given[0].label = 'Changed';
-            (toc.items[0] as TocLayer).badges![0].label = 'Changed too';
+            (toc.items[0] as GisTocLayer).badges![0].label = 'Changed too';
 
             expect(badgesOf(toc, 'roads')[0].title).toBe('Filtered');
         });
@@ -715,8 +730,8 @@ describe('Toc', () => {
             expect(badgesOf(toc, 'roads')[0].localName).toBe(
                 'button-component'
             );
-            const [, transport] = toc.items as TocGroup[];
-            const [roads] = transport.children as TocLayer[];
+            const [, transport] = toc.items as GisTocGroup[];
+            const [roads] = transport.children as GisTocLayer[];
             expect(roads.badges?.[0].clickable).toBe(true);
         });
 

@@ -6,14 +6,14 @@ import { BADGES, LAYERS } from './toc.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
-import { Toc } from '@/widgets/toc';
+import { GisToc } from '@/widgets/gisToc';
 import type {
-    TocBadgeClickDetail,
-    TocVisibleChangeDetail,
-} from '@/widgets/toc';
+    GisTocBadgeClickDetail,
+    GisTocVisibleChangeDetail,
+} from '@/widgets/gisToc';
 
 interface TocGroupedExampleElements extends ElemsRecord {
-    toc: Toc;
+    toc: GisToc;
     visible: HTMLElement;
     badge: HTMLElement;
     fail: Button;
@@ -50,7 +50,7 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
     }
 
     html(): string {
-        const { tagName: toc } = Toc;
+        const { tagName: toc } = GisToc;
         const { tagName: button } = Button;
 
         return `
@@ -79,14 +79,14 @@ class TocGroupedExample extends WebComponent<TocGroupedExampleElements> {
 
     #onVisibleChange = (event: Event): void => {
         const { id, visible: on } = (
-            event as CustomEvent<TocVisibleChangeDetail>
+            event as CustomEvent<GisTocVisibleChangeDetail>
         ).detail;
         this.elems.visible.textContent = `visiblechange: ${id} is ${on ? 'on' : 'off'}`;
     };
 
     /** A badge that is clickable was pressed: the toc says which, and the page decides what it means. */
     #onBadgeClick = (event: Event): void => {
-        const { id, badgeId } = (event as CustomEvent<TocBadgeClickDetail>)
+        const { id, badgeId } = (event as CustomEvent<GisTocBadgeClickDetail>)
             .detail;
         this.elems.badge.textContent = `badgeclick: the badge ${badgeId} of ${id}`;
     };

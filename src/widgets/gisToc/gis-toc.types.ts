@@ -3,7 +3,7 @@ import type { Badge } from '@/ui/badges';
 import type { NestedList } from '@/ui/nestedList';
 
 /** A layer: what the toc turns on and off. */
-interface TocLayer {
+interface GisTocLayer {
     /** Unique among all the items: it is how the toc and its events name it. */
     id: string;
     label: string;
@@ -18,28 +18,28 @@ interface TocLayer {
 }
 
 /** A group of layers, and of other groups, which the user opens and closes. */
-interface TocGroup {
+interface GisTocGroup {
     /** Unique among all the items: it is how the toc and its events name it. */
     id: string;
     label: string;
-    children: readonly TocItem[];
+    children: readonly GisTocItem[];
     /** Whether it starts open (it does unless `false`). It only counts when the group is new to the toc. */
     expanded?: boolean;
 }
 
-type TocItem = TocLayer | TocGroup;
+type GisTocItem = GisTocLayer | GisTocGroup;
 
 /** Payload of the `badgeclick` event: the layer, and the badge that was pressed. */
-type TocBadgeClickDetail = { id: string; badgeId: string };
+type GisTocBadgeClickDetail = { id: string; badgeId: string };
 
 /** Payload of the `visiblechange` event. */
-type TocVisibleChangeDetail = { id: string; visible: boolean };
+type GisTocVisibleChangeDetail = { id: string; visible: boolean };
 
 /**
- * DOM elements managed by the Toc component.
+ * DOM elements managed by the GisToc component.
  * Elements are discovered by their `data-elem` attributes.
  */
-interface TocElements extends ElemsRecord {
+interface GisTocElements extends ElemsRecord {
     list: NestedList;
 }
 
@@ -57,11 +57,11 @@ interface ItemRecord {
 }
 
 export type {
-    TocLayer,
-    TocGroup,
-    TocItem,
-    TocBadgeClickDetail,
-    TocVisibleChangeDetail,
-    TocElements,
+    GisTocLayer,
+    GisTocGroup,
+    GisTocItem,
+    GisTocBadgeClickDetail,
+    GisTocVisibleChangeDetail,
+    GisTocElements,
     ItemRecord,
 };
