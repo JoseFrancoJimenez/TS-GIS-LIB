@@ -24,8 +24,9 @@ interface LegendLayer {
     entries?: readonly LegendEntry[];
     /**
      * The address of a picture of the whole legend, as a service draws it (a WMS
-     * `GetLegendGraphic`, say). It goes under the entries, as big as it is, up to
-     * the width of the card. Its description is the label of the layer.
+     * `GetLegendGraphic`, say). It goes under the entries (or alone, in a layer
+     * with none), as big as it is, up to the width of the card. Its description
+     * is the label of the layer.
      */
     image?: string;
     /** Whether the card is shown. It is unless it says `false`. */

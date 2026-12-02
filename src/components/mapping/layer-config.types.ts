@@ -23,7 +23,7 @@ interface Legend {
     label: string;
     subLabel: string;
     items: LegendItem[];
-    /** The address of a picture of the whole legend, as a service draws it. */
+    /** The address of a picture of the whole legend, as a service draws it: under the `items`, or instead of them. */
     image?: string;
 }
 

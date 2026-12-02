@@ -56,9 +56,10 @@ const create = <K extends keyof HTMLElementTagNameMap>(
  * - `layers` property: the layers, from the top. A layer has an `id` (unique), a
  *   `label`, and optionally a `sublabel`, an `icon` (Font Awesome classes) and
  *   `entries`: a `label` (and `sublabel`) with a `symbol` (an image address) or
- *   a `color` (a swatch). Or an `image`: the picture of the whole legend, as a
- *   service draws it. A layer is shown unless it says `visible: false`. Giving
- *   the layers again replaces the cards, and so closes them.
+ *   a `color` (a swatch). It can also have an `image`: the picture of the whole
+ *   legend, as a service draws it, under the entries or instead of them. A layer
+ *   is shown unless it says `visible: false`. Giving the layers again replaces
+ *   the cards, and so closes them.
  * - `setVisible(id, visible)`: shows or hides a card; it keeps its place and
  *   whether it was open. Unknown ids are ignored.
  * - `badges` of a layer: marks after its label (see `Badges`), such as filtered
