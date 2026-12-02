@@ -17,11 +17,7 @@ const css = SliderConstants.CSS_CLASSES;
  * thumbs, a lower and an upper one, over a track that can show colours.
  *
  * Both thumbs are native `<input type="range">`, so the keyboard, the focus and
- * the screen reader are the browser's. The thumb the user used last is above the
- * other, so that two thumbs at the same place can be told apart. A click on the
- * track moves that thumb there. A thumb never goes past the other, and each one
- * says so to assistive technology: the lower thumb's `aria-valuemax` is the
- * upper value, and the upper thumb's `aria-valuemin` is the lower value.
+ * the screen reader are the browser's.A thumb never goes past the other.
  *
  * The attributes are the state: `lower-value` and `upper-value` say where the
  * thumbs are, and change as the user moves them.
