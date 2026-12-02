@@ -20,20 +20,13 @@ import type { ToolbarOrientation } from '@/ui/toolbar';
 const css = ToolboxConstants.CSS_CLASSES;
 
 /**
- * A toolbar of tools and the panel where the active tool shows its content. A
- * click on a tool's button opens its content in the panel; a click on the
- * active one, the panel's close button or Escape closes it. There is one panel,
- * and it shows one tool at a time.
- *
- * It connects a `Toolbar` and a `Panel`, which know nothing of each other. It
- * does not position itself: add it to a corner of the map shell or use CSS.
+ * A toolbar of tools and the panel where the active tool shows its content.
+ * Clicking a tool's button opens its content; clicking the active one, the
+ * panel's close button or Escape closes it. It does not position itself.
  *
  * The caller builds the buttons and the contents. A tool with `content` opens
- * the panel; one without it is an action, and whoever builds it listens to its
- * button or to the `toolclick` of the toolbox. Any button works: the toolbox
- * listens to its `click` and sets nothing on it. Showing that a tool is open
- * (pressed, expanded) is up to whoever made the button, who can follow
- * `active` or `toolchange`.
+ * the panel; one without it is an action: listen to its button, or to
+ * `toolclick`. The toolbox only listens to the `click` of the buttons.
  *
  * ```typescript
  * const layers = new ToggleButton();
@@ -57,36 +50,22 @@ const css = ToolboxConstants.CSS_CLASSES;
  * shell.addContent(toolbox, 'topLeft');
  * ```
  *
- * - `active` attribute: the `id` of the open tool. With none, or an `id` with no
- *   content, the panel is closed. The panel's header is the tool's `title`
- *   (`setToolTitle()` changes it).
- * - `orientation` attribute: of the toolbar, `vertical` (default) or
- *   `horizontal`. `label` attribute: the toolbar's accessible name.
- * - `placement` attribute: the side the panel opens on: `right` (default),
- *   `left`, `below` or `above`. `alignment` attribute: the edge of the toolbar
- *   it lines up with, `start` or `end` (`end` is for a toolbox in a bottom
- *   corner, so the panel grows upwards). Not `align`: the browser turns that
- *   old attribute into `text-align`.
- * - The panel never grows past the positioned element the toolbox is in (a
- *   corner of the map shell, a `position: relative` card...): its size is
- *   `stretch`, the room up to that edge, and it scrolls its content if needed.
- *   Without such an element the limit is the page: set
- *   `--toolbox-panel-max-width` and `--toolbox-panel-max-height` to `none`.
- *   Browsers without `stretch` (Firefox) set no limit.
- * - A tool that needs another panel size says so in CSS, with `active` as the
- *   selector: `.app-toolbox[active='table'] { --toolbox-panel-width: 32rem;
- *   --panel-content-max-height: 20rem; }`.
- * - The content of every tool stays in the page while closed, so widgets keep
- *   their state.
- * - `toolchange` event (bubbles): `{ active }`, on every change of tool. The
- *   `openchange` of the panel stays inside.
- * - `toolclick` event (bubbles): `{ id }`, on a click on the button of any
- *   tool, actions too, after the tool opened or closed (`toolchange` comes
- *   first).
- * - Closing the panel from inside returns the focus to the tool's button.
+ * - `active` attribute: the `id` of the open tool; without one the panel is
+ *   closed.
+ * - `orientation` (`vertical` or `horizontal`) and `label` of the toolbar.
+ * - `placement` (`right`, `left`, `below` or `above`) and `alignment` (`start`
+ *   or `end`) of the panel.
+ * - The panel never grows past the positioned element the toolbox is in;
+ *   without one, set `--toolbox-panel-max-width` and
+ *   `--toolbox-panel-max-height` to `none`.
+ * - A tool that needs another size says so in CSS:
+ *   `.app-toolbox[active='table'] { --toolbox-panel-width: 32rem; }`.
+ * - The contents stay in the page while closed, so widgets keep their state.
+ * - `toolchange` event (bubbles): `{ active }`. `toolclick` event (bubbles):
+ *   `{ id }`, for any tool, after `toolchange`.
  *
- * CSS variables on the host: `--toolbox-panel-width` and `--toolbox-gap`; the
- * toolbar and panel variables work too, such as `--panel-content-max-height`.
+ * CSS variables on the host: `--toolbox-panel-width`, `--toolbox-gap`, and
+ * those of the toolbar and the panel.
  */
 class Toolbox extends WebComponent<ToolboxElements> {
     static readonly tagName: string = ToolboxConstants.tagName;
@@ -160,10 +139,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.setAttribute('alignment', value);
     }
 
-    /**
-     * Adds a tool: its button to the toolbar and, if it has `content`, the
-     * content to the panel. A tool with the `id` of another one replaces it.
-     */
+    /** Adds a tool: its button to the toolbar and, if it has `content`, the content to the panel. The same `id` replaces it. */
     addTool(tool: ToolboxTool): void {
         this.whenRendered(() => {
             this.#removeTool(tool.id);
@@ -187,7 +163,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         });
     }
 
-    /** Removes a tool, its button (taken out of the page, not destroyed) and its content. If it was open, the panel closes. */
+    /** Removes a tool, its button and its content. */
     removeTool(id: string): void {
         this.whenRendered(() => {
             this.#removeTool(id);
@@ -196,11 +172,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         });
     }
 
-    /**
-     * Changes the title of a tool: the panel's header while it is active. It is
-     * not the `title` of its button: whoever changes one changes the other.
-     * Does nothing for an unknown `id`.
-     */
+    /** Changes the panel's header of a tool (not the `title` of its button). */
     setToolTitle(id: string, title: string | undefined): void {
         this.whenRendered(() => {
             const entry = this.#tools.get(id);
@@ -223,7 +195,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.#sync();
     }
 
-    /** `active` changes the tool that is shown; the other attributes go to the toolbar. */
+    /** `active` changes the tool shown; the rest goes to the toolbar. */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -235,11 +207,6 @@ class Toolbox extends WebComponent<ToolboxElements> {
         else this.#syncToolbar();
     }
 
-    /**
-     * The panel sits in an anchor with no size, beside the toolbar: it is
-     * `position: absolute` with no offsets, so it stays where the flow puts it,
-     * and the positioned element the toolbox is in limits its size.
-     */
     html(): string {
         return `
             <${Toolbar.tagName} class="${css.toolbar}" data-elem="toolbar"></${Toolbar.tagName}>
@@ -249,11 +216,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         `;
     }
 
-    /**
-     * A button of the toolbar was clicked: a tool with content opens, or closes
-     * if it was open. The click is announced too (actions included) and goes on
-     * to whoever listens to the button.
-     */
+    /** Opens or closes the tool of the clicked button, and announces the click. */
     #onToolbarClick = (event: Event): void => {
         const id = this.#idOf(event.target as Node);
         if (id === null) return;
@@ -293,10 +256,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         toolbar.label = this.label;
     }
 
-    /**
-     * Shows the active tool (only one with content can be): its content, and the
-     * panel open with its title. Announces a change. The buttons are not touched.
-     */
+    /** Shows the active tool in the panel, and announces a change. */
     #sync(): void {
         const { panel } = this.elems;
         const entry = this.active ? this.#tools.get(this.active) : undefined;

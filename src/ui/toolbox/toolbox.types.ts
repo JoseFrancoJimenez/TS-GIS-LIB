@@ -7,10 +7,7 @@ const TOOLBOX_PLACEMENTS = ['right', 'left', 'below', 'above'] as const;
 
 type ToolboxPlacement = (typeof TOOLBOX_PLACEMENTS)[number];
 
-/**
- * The edge of the toolbar the panel lines up with: top or bottom for a panel
- * beside it, left or right for one below or above. The first is the default.
- */
+/** The edge of the toolbar the panel lines up with. The first is the default. */
 const TOOLBOX_ALIGNMENTS = ['start', 'end'] as const;
 
 type ToolboxAlignment = (typeof TOOLBOX_ALIGNMENTS)[number];
