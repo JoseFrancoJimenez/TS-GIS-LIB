@@ -2,52 +2,26 @@ toolbox-component:not(:defined) {
     display: none;
 }
 
-/* Layout of the host, at zero specificity: a consumer class that sizes a
-   toolbox wins whatever the order of the stylesheets. The host is as big as
-   the toolbar and it is NOT positioned: the panel is positioned against the
-   element the toolbox is in (see below). */
+/* The host is as big as the toolbar and is not positioned. Zero specificity, so
+   a class that sizes the toolbox wins. */
 :where(.toolbox-component) {
     display: flex;
     align-items: flex-start;
     width: fit-content;
 }
 
-/* The panel's place and size.
-
-   `.toolbox__panel-anchor` has no size and sits next to the toolbar. The panel inside
-   it is `position: absolute` with no `top`, `left`, `right` or `bottom`, so it
-   is drawn where it would be in the normal flow: beside the toolbar, wherever
-   the toolbar is. Its containing block is the nearest positioned element above
-   the toolbox (a corner of the map shell, say), which is what its `stretch`
-   size is measured against: the room that is left from where the panel is to
-   the edge of that element. So the panel follows the toolbar, and it never
-   grows past the element it is in.
-
-   The toolbox needs such an element. Without one, the limit is the page,
-   measured from the top of the document, which leaves no room for a toolbox far
-   down a long page: set the two `--toolbox-panel-max-*` variables to `none`
-   there. Browsers without `stretch` (Firefox) have no limit.
-
-   The panel goes before or after the toolbar with `order`, and lines up with
-   the toolbar by the side the anchor is on: `direction: rtl` puts the panel's
-   right edge at the anchor, `justify-content: flex-end` its bottom edge. */
+/* The panel is `position: absolute` with no offsets, inside a zero-size anchor
+   beside the toolbar: it stays where the flow puts it, and its `stretch` size is
+   limited by the positioned element the toolbox is in. Without one, set the two
+   `--toolbox-panel-max-*` variables to `none`. */
 .toolbox-component {
-    /* ── Public API ────────────────────────────────────────────────────────
-       Set these on the host:
+    /* Public API, set on the host:
        --toolbox-panel-width       width of the panel (default: 16rem)
        --toolbox-panel-max-width / --toolbox-panel-max-height
-                                   the most the panel grows (default: `stretch`,
-                                   the room it has). `none` removes the limit.
-       --toolbox-gap               space between the toolbar and the panel
-                                   (default: 0.25rem)
-       The other toolbar and panel variables (--toolbar-*, --panel-*, such as
-       --panel-content-max-height) work too. Not --panel-width and
-       --panel-max-width / --panel-max-height: the three above stand for them.
-
-       A tool that needs another size sets these where the app's styles are,
-       with the toolbox's `active` attribute as the selector:
-           .app-toolbox[active='table'] { --toolbox-panel-width: 32rem; }
-    ── */
+                                   the most it grows (default: `stretch`)
+       --toolbox-gap               toolbar to panel (default: 0.25rem)
+       The --toolbar-* and --panel-* variables work too, but not --panel-width
+       and --panel-max-*: the ones above stand for them. */
 
     .toolbox__panel-anchor {
         display: block;
@@ -56,11 +30,11 @@ toolbox-component:not(:defined) {
         height: 0;
     }
 
-    /* Below the toolbars (their `z-index` is 2), so no panel covers a button. */
+    /* Below the toolbars (`z-index` 2), so it never covers a button. */
     .toolbox__panel {
         position: absolute;
         z-index: 1;
-        /* The anchor may be right to left (see above): the panel is not. */
+        /* The anchor may be rtl: the panel is not. */
         direction: ltr;
         --panel-width: var(--toolbox-panel-width, 16rem);
         --panel-max-width: var(--toolbox-panel-max-width, stretch);
@@ -69,8 +43,7 @@ toolbox-component:not(:defined) {
         transition: width 150ms ease;
     }
 
-    /* Left of the toolbar: the anchor goes first, and the panel hangs from its
-       right edge. */
+    /* Left of the toolbar. */
     &[placement='left'] {
         .toolbox__panel-anchor {
             order: -1;
@@ -83,8 +56,7 @@ toolbox-component:not(:defined) {
         }
     }
 
-    /* Below or above the toolbar: a column. The panel lines up with the left
-       edge of the toolbar, or with the right one (`alignment='end'`). */
+    /* Below or above the toolbar: a column. */
     &[placement='below'],
     &[placement='above'] {
         flex-direction: column;
@@ -111,9 +83,8 @@ toolbox-component:not(:defined) {
         }
     }
 
-    /* Beside the toolbar, `alignment='end'` lines the panel up with the bottom
-       of the toolbar instead of the top, so it grows upwards: for a toolbox in
-       a bottom corner. */
+    /* `alignment='end'`: the panel lines up with the bottom (or the right edge) of
+       the toolbar, so it grows upwards. */
     &[alignment='end']:is([placement='left'], [placement='right'])
         .toolbox__panel-anchor {
         align-self: flex-end;
