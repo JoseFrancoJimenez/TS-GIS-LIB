@@ -47,7 +47,7 @@ class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
         `;
     }
 
-    /** The user moved a thumb, applied a number or pressed Reset. */
+    /** The user moved a thumb. */
     #onValueChange = (event: Event): void => {
         const { lower, upper } = (event as CustomEvent<SliderValueChangeDetail>)
             .detail;

@@ -17,7 +17,7 @@ class SliderExample extends WebComponent {
     static readonly examplePath: string =
         'src/examples/ui/sections/slider/slider.ts';
     static readonly description: string =
-        'A range with two thumbs: the user picks a lower and an upper value. Drag a thumb, use the arrow keys, click the track (it moves the thumb that was used last), or type a number in a field and press Enter or leave it; a thumb never goes past the other, and the one used last is on top, so two at the same place can be told apart. The Reset button puts both at the ends. The slider dispatches valuechange when the user moves a thumb, and not when the page sets a value. The first one has its range, step and starting values as attributes, and a button of the page that sets the thumbs. The second has a gradient on the track, built from colours, and its texts in French: the slider has no language of its own, the page sets them. Add hide-inputs to leave out the number fields.';
+        'A range with two thumbs: the user picks a lower and an upper value. Drag a thumb, use the arrow keys or click the track (it moves the thumb that was used last); a thumb never goes past the other, and the one used last is on top, so two at the same place can be told apart. The slider is only that: a page that wants number fields or buttons around it adds them. It dispatches valuechange when the user moves a thumb, and not when the page sets a value. The first one has its range, step and starting values as attributes, and a button of the page that sets the thumbs. The second has a gradient on the track, built from colours, and the names of its thumbs in French: the slider has no language of its own, the page sets them.';
 
     html(): string {
         const { tagName: basic } = SliderBasicExample;
@@ -31,7 +31,7 @@ class SliderExample extends WebComponent {
                 </div>
 
                 <div>
-                    <small>A gradient on the track, and the texts of the page.</small>
+                    <small>A gradient on the track, and the names of the page.</small>
                     <${gradient}></${gradient}>
                 </div>
             </div>

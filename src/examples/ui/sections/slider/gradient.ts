@@ -13,8 +13,8 @@ interface SliderGradientExampleElements extends ElemsRecord {
 }
 
 /**
- * A slider whose track shows colours, and whose texts are the page's: they are
- * in French, set as attributes, since the slider has no language of its own.
+ * A slider whose track shows colours, and whose thumb names are the page's: they
+ * are in French, set as attributes, since the slider has no language of its own.
  * The gradient is built from the colours and the range, so it is set in
  * `afterRender()`.
  */
@@ -45,10 +45,6 @@ class SliderGradientExample extends WebComponent<SliderGradientExampleElements> 
                 <${slider} min="${min}" max="${max}"
                     lower-label="Température minimale"
                     upper-label="Température maximale"
-                    lower-input-title="Entrée, ou un clic à côté, applique la température minimale"
-                    upper-input-title="Entrée, ou un clic à côté, applique la température maximale"
-                    reset-label="Réinitialiser"
-                    reset-title="Réinitialiser le curseur"
                     data-elem="slider"></${slider}>
                 <small data-elem="note">Nothing was dispatched yet.</small>
             </div>

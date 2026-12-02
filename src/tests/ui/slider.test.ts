@@ -26,12 +26,6 @@ const drag = (range: HTMLInputElement, value: number): void => {
     range.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-/** The user types `text` in a number field and leaves it. */
-const type = (input: HTMLInputElement, text: string): void => {
-    input.value = text;
-    input.dispatchEvent(new Event('blur'));
-};
-
 afterEach(() => {
     document.body.replaceChildren();
     vi.restoreAllMocks();
@@ -41,8 +35,7 @@ describe('Slider', () => {
     describe('what it renders', () => {
         it('is a range from 0 to 100 by 1, with the thumbs at the ends', () => {
             const slider = create();
-            const { lowerRange, upperRange, lowerInput, upperInput } =
-                slider.elems;
+            const { lowerRange, upperRange } = slider.elems;
 
             expect([slider.min, slider.max, slider.step]).toEqual([0, 100, 1]);
             expect([slider.lowerValue, slider.upperValue]).toEqual([0, 100]);
@@ -56,9 +49,6 @@ describe('Slider', () => {
             }
             expect(lowerRange.value).toBe('0');
             expect(upperRange.value).toBe('100');
-            expect(lowerInput.type).toBe('number');
-            expect(lowerInput.value).toBe('0');
-            expect(upperInput.value).toBe('100');
         });
 
         it('takes the range, the step and the thumbs from the attributes', () => {
@@ -69,48 +59,33 @@ describe('Slider', () => {
                 'lower-value': '700',
                 'upper-value': '900',
             });
-            const { lowerRange, upperRange, lowerInput, upperInput } =
-                slider.elems;
+            const { lowerRange, upperRange } = slider.elems;
 
             expect([lowerRange.min, lowerRange.max, lowerRange.step]).toEqual([
                 '600',
                 '960',
                 '10',
             ]);
-            expect([lowerRange.value, lowerInput.value]).toEqual([
-                '700',
-                '700',
-            ]);
-            expect([upperRange.value, upperInput.value]).toEqual([
-                '900',
-                '900',
-            ]);
+            expect(lowerRange.value).toBe('700');
+            expect(upperRange.value).toBe('900');
         });
 
-        it('has the texts in English, and names the thumbs with them', () => {
+        it('names the thumbs in English', () => {
             const slider = create();
-            const {
-                lowerLabel,
-                upperLabel,
-                lowerRange,
-                upperRange,
-                lowerInput,
-                upperInput,
-                reset,
-            } = slider.elems;
+            const { lowerRange, upperRange } = slider.elems;
 
-            expect(lowerLabel.textContent).toBe('Minimum value');
-            expect(upperLabel.textContent).toBe('Maximum value');
             expect(lowerRange.getAttribute('aria-label')).toBe('Minimum value');
             expect(upperRange.getAttribute('aria-label')).toBe('Maximum value');
-            expect(lowerInput.title).toBe(
-                'Press Enter or click outside to apply the minimum value'
+        });
+
+        it('has only the track and the two thumbs: no number fields, no buttons', () => {
+            const slider = create();
+
+            expect(slider.querySelectorAll('input[type=range]')).toHaveLength(
+                2
             );
-            expect(upperInput.title).toBe(
-                'Press Enter or click outside to apply the maximum value'
-            );
-            expect(reset.text).toBe('Reset');
-            expect(reset.title).toBe('Reset slider');
+            expect(slider.querySelector('input[type=number]')).toBeNull();
+            expect(slider.querySelector('button, button-component')).toBeNull();
         });
     });
 
@@ -169,16 +144,6 @@ describe('Slider', () => {
             );
         });
 
-        it('hides the number fields with hide-inputs, as a property too', () => {
-            const slider = create();
-
-            slider.hideInputs = true;
-            expect(slider.hasAttribute('hide-inputs')).toBe(true);
-
-            slider.hideInputs = false;
-            expect(slider.hideInputs).toBe(false);
-        });
-
         it('draws a gradient on the track, and goes back to the default one', () => {
             const slider = create();
 
@@ -193,9 +158,9 @@ describe('Slider', () => {
     });
 
     describe('what the page sets', () => {
-        it('moves the inputs when it sets the range or the thumbs', () => {
+        it('moves the thumbs when it sets the range or the values', () => {
             const slider = create();
-            const { lowerRange, upperInput } = slider.elems;
+            const { lowerRange, upperRange } = slider.elems;
 
             slider.configure({ min: 600, max: 960, step: 5 });
             slider.lowerValue = 700;
@@ -207,7 +172,7 @@ describe('Slider', () => {
                 '5',
             ]);
             expect(lowerRange.value).toBe('700');
-            expect(upperInput.value).toBe('800');
+            expect(upperRange.value).toBe('800');
         });
 
         it('does not dispatch valuechange', () => {
@@ -216,7 +181,6 @@ describe('Slider', () => {
 
             slider.lowerValue = 20;
             slider.upperValue = 70;
-            slider.reset();
 
             expect(details).toEqual([]);
         });
@@ -239,37 +203,13 @@ describe('Slider', () => {
             );
         });
 
-        it('changes every text of the slider', () => {
+        it('changes the names of the thumbs', () => {
             const slider = create();
-            slider.configure({
-                lowerLabel: 'Min',
-                upperLabel: 'Max',
-                lowerInputTitle: 'min title',
-                upperInputTitle: 'max title',
-                resetLabel: 'Clear',
-                resetTitle: 'Clear it',
-            });
-            const {
-                lowerLabel,
-                upperLabel,
-                lowerRange,
-                upperRange,
-                lowerInput,
-                upperInput,
-                reset,
-            } = slider.elems;
+            slider.configure({ lowerLabel: 'Min', upperLabel: 'Max' });
+            const { lowerRange, upperRange } = slider.elems;
 
-            expect([lowerLabel.textContent, upperLabel.textContent]).toEqual([
-                'Min',
-                'Max',
-            ]);
             expect(lowerRange.getAttribute('aria-label')).toBe('Min');
             expect(upperRange.getAttribute('aria-label')).toBe('Max');
-            expect([lowerInput.title, upperInput.title]).toEqual([
-                'min title',
-                'max title',
-            ]);
-            expect([reset.text, reset.title]).toEqual(['Clear', 'Clear it']);
         });
     });
 
@@ -282,7 +222,7 @@ describe('Slider', () => {
 
             expect(slider.lowerValue).toBe(30);
             expect(slider.getAttribute('lower-value')).toBe('30');
-            expect(slider.elems.lowerInput.value).toBe('30');
+            expect(slider.elems.lowerRange.value).toBe('30');
             expect(details).toEqual([{ lower: 30, upper: 100 }]);
         });
 
@@ -333,85 +273,16 @@ describe('Slider', () => {
         });
     });
 
-    describe('when the user types a number', () => {
-        it('applies it when the field loses the focus', () => {
-            const slider = create();
-            const details = listen(slider);
-
-            type(slider.elems.lowerInput, '25');
-
-            expect(slider.lowerValue).toBe(25);
-            expect(slider.elems.lowerRange.value).toBe('25');
-            expect(details).toEqual([{ lower: 25, upper: 100 }]);
-        });
-
-        it('applies it with Enter, and leaves the field', () => {
-            const slider = create();
-            const details = listen(slider);
-            const { upperInput } = slider.elems;
-            upperInput.value = '70';
-            const blur = vi.spyOn(upperInput, 'blur');
-
-            upperInput.dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
-            );
-
-            expect(slider.upperValue).toBe(70);
-            expect(blur).toHaveBeenCalled();
-            expect(details).toContainEqual({ lower: 0, upper: 70 });
-        });
-
-        it('does nothing with another key', () => {
-            const slider = create();
-            const details = listen(slider);
-            const { upperInput } = slider.elems;
-            upperInput.value = '70';
-
-            upperInput.dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'a' })
-            );
-
-            expect(slider.upperValue).toBe(100);
-            expect(details).toEqual([]);
-        });
-
-        it('keeps it inside the range and not past the other thumb', () => {
-            const slider = create({ 'lower-value': '40' });
-
-            type(slider.elems.upperInput, '10');
-
-            expect(slider.upperValue).toBe(40);
-            expect(slider.elems.upperInput.value).toBe('40');
-        });
-
-        it('goes back to what it was when it is empty, and says nothing', () => {
-            const slider = create({ 'lower-value': '40' });
-            const details = listen(slider);
-
-            type(slider.elems.lowerInput, '');
-
-            expect(slider.lowerValue).toBe(40);
-            expect(slider.elems.lowerInput.value).toBe('40');
-            expect(details).toEqual([]);
-        });
-
-        it('says nothing when the number is the one it had', () => {
-            const slider = create({ 'lower-value': '40' });
-            const details = listen(slider);
-
-            type(slider.elems.lowerInput, '40');
-
-            expect(details).toEqual([]);
-        });
-    });
-
     describe('when the user clicks the track', () => {
         /** A click at `clientX` on a track that is 200 wide and starts at 0. */
         const clickRail = (slider: Slider, clientX: number): void => {
             vi.spyOn(
                 slider.elems.rail,
                 'getBoundingClientRect'
-            ).mockReturnValue({ left: 0, width: 200 } as DOMRect);
+            ).mockReturnValue({
+                left: 0,
+                width: 200,
+            } as DOMRect);
             slider.elems.rail.dispatchEvent(
                 new MouseEvent('click', { clientX, bubbles: true })
             );
@@ -461,39 +332,81 @@ describe('Slider', () => {
         });
     });
 
-    describe('reset', () => {
-        it('puts the thumbs at the ends when the user presses the button, and says it', () => {
-            const slider = create({
-                'lower-value': '30',
-                'upper-value': '60',
-            });
-            const details = listen(slider);
+    describe('when it is disabled', () => {
+        it('is on unless it says disabled', () => {
+            const slider = create();
 
-            slider.elems.reset.click();
-
-            expect([slider.lowerValue, slider.upperValue]).toEqual([0, 100]);
-            expect(slider.elems.lowerRange.value).toBe('0');
-            expect(slider.elems.upperInput.value).toBe('100');
-            expect(details).toEqual([{ lower: 0, upper: 100 }]);
+            expect(slider.disabled).toBe(false);
+            expect(slider.elems.lowerRange.disabled).toBe(false);
+            expect(slider.elems.upperRange.disabled).toBe(false);
         });
 
-        it('says nothing when the thumbs are at the ends already', () => {
-            const slider = create();
-            const details = listen(slider);
+        it('turns the two thumbs off with the attribute, and on again', () => {
+            const slider = create({ disabled: '' });
+            const { lowerRange, upperRange } = slider.elems;
 
-            slider.elems.reset.click();
+            expect(slider.disabled).toBe(true);
+            expect([lowerRange.disabled, upperRange.disabled]).toEqual([
+                true,
+                true,
+            ]);
+
+            slider.disabled = false;
+            expect(slider.hasAttribute('disabled')).toBe(false);
+            expect([lowerRange.disabled, upperRange.disabled]).toEqual([
+                false,
+                false,
+            ]);
+        });
+
+        it('turns them off with the property', () => {
+            const slider = create();
+
+            slider.disabled = true;
+
+            expect(slider.getAttribute('disabled')).toBe('');
+            expect(slider.elems.lowerRange.disabled).toBe(true);
+        });
+
+        it('ignores a click on the track', () => {
+            const slider = create({ step: '10', disabled: '' });
+            const details = listen(slider);
+            vi.spyOn(
+                slider.elems.rail,
+                'getBoundingClientRect'
+            ).mockReturnValue({
+                left: 0,
+                width: 200,
+            } as DOMRect);
+
+            slider.elems.rail.dispatchEvent(
+                new MouseEvent('click', { clientX: 100, bubbles: true })
+            );
 
             expect(details).toEqual([]);
+            expect(slider.lowerValue).toBe(0);
         });
 
-        it('puts the thumbs at the ends of the new range when the page calls it', () => {
-            const slider = create({ min: '10', max: '20' });
-            slider.lowerValue = 14;
-            slider.upperValue = 16;
+        it('ignores a click on the track when a disabled fieldset around it turns it off', () => {
+            const fieldset = document.body.appendChild(
+                document.createElement('fieldset')
+            );
+            fieldset.disabled = true;
+            const slider = fieldset.appendChild(new Slider());
+            const details = listen(slider);
+            vi.spyOn(
+                slider.elems.rail,
+                'getBoundingClientRect'
+            ).mockReturnValue({
+                left: 0,
+                width: 200,
+            } as DOMRect);
 
-            slider.reset();
+            slider.elems.rail.dispatchEvent(
+                new MouseEvent('click', { clientX: 100, bubbles: true })
+            );
 
-            expect([slider.lowerValue, slider.upperValue]).toEqual([10, 20]);
+            expect(details).toEqual([]);
         });
     });
 

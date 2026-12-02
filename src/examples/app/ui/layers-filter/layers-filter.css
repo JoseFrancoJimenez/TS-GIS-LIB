@@ -1,14 +1,7 @@
-/* The filter: the field of the layer, a notice for a layer that is hidden, the
-   slider and the two buttons, the list of the layers that are filtered, and a
-   note on how to use it. */
+/* The filter of the app: the filter of the library, with a notice for a layer
+   that is hidden and a note on how to use it. */
 .layers-filter {
     display: block;
-
-    .layers-filter__select {
-        --select-width: 100%;
-        display: block;
-        margin-bottom: 1rem;
-    }
 
     /* A layer that is hidden has nothing to filter: the notice says what to do,
        and has a button that opens the table of contents. */
@@ -41,81 +34,9 @@
         --button-component-background: transparent;
     }
 
-    /* The slider and the buttons are a group, which is off as a whole: a
-       fieldset turns off every control in it. What is in it does not catch the
-       pointer either (a click on the track of the slider is not on a control),
-       so the pointer is on the group itself, which says it is off. */
-    .layers-filter__controls {
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-    }
-
-    .layers-filter__controls:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    .layers-filter__controls:disabled * {
-        pointer-events: none;
-    }
-
-    /* The filter has a Reset of its own: it resets the points of the map too.
-       The slider's rule has the same specificity as this one, so it names the
-       slider to win whatever the order of the stylesheets. */
-    .slider-component .slider__reset {
+    /* The class gives it a `display`, which would win over `hidden`. */
+    .layers-filter__notice[hidden] {
         display: none;
-    }
-
-    .layers-filter__buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-        margin-top: 1rem;
-    }
-
-    /* The class gives these a `display`, which would win over `hidden`. */
-    .layers-filter__notice[hidden],
-    .layers-filter__active[hidden] {
-        display: none;
-    }
-
-    .layers-filter__active {
-        margin-top: 1rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid #cbd5e1;
-
-        h3 {
-            margin: 0 0 0.35rem;
-            font-size: 0.8125rem;
-            font-weight: 600;
-        }
-
-        ul {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-            margin: 0;
-            padding: 0;
-            font-size: 0.8125rem;
-            list-style: none;
-        }
-
-        li {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-        }
-
-        /* The × is a small square. */
-        .button-component {
-            flex: none;
-            --button-component-min-width: 1.5rem;
-            --button-component-min-height: 1.5rem;
-            --button-component-padding: 0;
-        }
     }
 
     .layers-filter__details {

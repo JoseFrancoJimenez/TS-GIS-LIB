@@ -1,0 +1,7 @@
+/* A box for the filter. The lines under it are `.demo` (shared/demo.css). */
+.filter-demo {
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}

@@ -1,20 +1,13 @@
-import type { VectorLayerConfig } from '../../config';
 import type { ElemsRecord } from '@/components';
 import type { Button } from '@/ui/buttons';
-import type { Select } from '@/ui/combobox';
-import type { Slider } from '@/ui/slider';
+import type { Filter } from '@/widgets/filter';
 
 interface LayersFilterElements extends ElemsRecord {
-    select: Select<VectorLayerConfig>;
+    /** The filter of the library: the field, the slider, the buttons and the list. */
+    filter: Filter;
+    /** What the app adds: the notice of a layer that is hidden, and its button. */
     notice: HTMLElement;
     openToc: Button;
-    /** The slider and the buttons: what is off when the layer is hidden. */
-    controls: HTMLFieldSetElement;
-    slider: Slider;
-    apply: Button;
-    reset: Button;
-    active: HTMLElement;
-    list: HTMLUListElement;
 }
 
 export type { LayersFilterElements };

@@ -1,5 +1,4 @@
 import type { ElemsRecord } from '@/components';
-import type { Button } from '@/ui/buttons';
 
 /** One of the two thumbs of the slider. */
 type SliderBound = 'lower' | 'upper';
@@ -15,11 +14,6 @@ interface SliderElements extends ElemsRecord {
     rail: HTMLElement;
     lowerRange: HTMLInputElement;
     upperRange: HTMLInputElement;
-    lowerLabel: HTMLElement;
-    upperLabel: HTMLElement;
-    lowerInput: HTMLInputElement;
-    upperInput: HTMLInputElement;
-    reset: Button;
 }
 
 export type { SliderBound, SliderValueChangeDetail, SliderElements };

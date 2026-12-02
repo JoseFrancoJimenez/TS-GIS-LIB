@@ -1,6 +1,7 @@
 import { ButtonExample } from './button';
 import { DragButtonExample } from './drag-button';
 import { EventLogExample } from './event-log';
+import { FilterExample } from './filter';
 import { LegendExample } from './legend';
 import { LoadingIndicatorExample } from './loading-indicator';
 import { NestedListExample } from './nested-list';
@@ -37,6 +38,7 @@ const SECTIONS: ExampleComponent[] = [
     NestedListExample,
     TocExample,
     LegendExample,
+    FilterExample,
     ToolbarExample,
     ToolboxExample,
     EventLogExample,
