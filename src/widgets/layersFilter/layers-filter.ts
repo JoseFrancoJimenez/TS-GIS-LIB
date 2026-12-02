@@ -21,12 +21,12 @@ const css = LayersFilterConstants.CSS_CLASSES;
 
 /**
  * A filter by a number: the user picks an item (a layer, say), sets a range on
- * a slider (or in two number fields) and presses Apply, and the filter says the
+ * a slider or in two number fields and presses Apply, and the filter says the
  * range in `filterchange`. What is filtered, and how, is the page's business:
- * the filter knows nothing of the map or of where the items are kept. Each item
- * keeps its own filter, and the items that are filtered are listed under the
- * buttons, each with a × that removes its filter. It does not position itself:
- * place it with CSS or add it to a container, such as a panel.
+ * the filter knows nothing of the map. Each item keeps its own filter, and the
+ * items that are filtered are listed under the buttons, each with a × that
+ * removes its filter. It does not position itself: place it with CSS or add it
+ * to a container, such as a panel.
  *
  * ```typescript
  * const filter = new LayersFilter();
@@ -40,11 +40,10 @@ const css = LayersFilterConstants.CSS_CLASSES;
  * container.append(filter);
  * ```
  *
- * - `items` property: what can be filtered. No item is picked at the start (the
- *   field says so): there is no slider until one is.
- * - Picking an item shows the range it is filtered by now, or the whole range of
- *   its number (with its colours on the track) if it is not filtered. What was on
- *   the slider and not applied is not kept.
+ * - `items` property: what can be filtered. No item is picked at the start:
+ *   there is no slider until one is.
+ * - Picking an item shows the range it is filtered by, or the whole range of
+ *   its number (with its colours on the track) if it is not filtered.
  * - Apply keeps the range of the slider: `filterchange` with `{ id, filter }`.
  *   Reset, and the × of the list, remove the filter of an item: `filterchange`
  *   with `filter: null`. Reset also puts the slider at the whole range.
@@ -57,10 +56,10 @@ const css = LayersFilterConstants.CSS_CLASSES;
  *   The page says why in the `notice` slot.
  * - `pick(id)`: picks an item as the user does, or none for `null`. It
  *   dispatches nothing. `picked` is the `id` of the item that is picked.
- * - `texts` property: what the filter says. It is in English: set it to
- *   translate it (any text you leave out keeps its default).
- * - Slots: what is added to the `notice` slot goes between the field and the
- *   slider, and the rest goes at the end.
+ * - `texts` property: what the filter says, in English by default. Set it to
+ *   translate it (a text you leave out keeps its default).
+ * - Slots: what has `slot="notice"` goes between the field and the slider, and
+ *   the rest goes at the end.
  *
  * CSS variables: the ones of the `Select` and of the `Slider` work on the host.
  */

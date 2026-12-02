@@ -14,17 +14,15 @@ const css = SliderConstants.CSS_CLASSES;
 
 /**
  * Slider component: a range with two thumbs, a lower and an upper one, over a
- * track that can show colours. It is only that: whoever needs number fields or
- * buttons around it adds them.
+ * track that can show colours.
  *
  * Both thumbs are native `<input type="range">`, so the keyboard, the focus and
  * the screen reader are the browser's. The thumb the user used last is above the
  * other, so that two thumbs at the same place can be told apart. A click on the
  * track moves that thumb there. A thumb never goes past the other.
  *
- * The attributes hold the state, and the user's changes follow them: the
- * `lower-value` and `upper-value` attributes say where the thumbs are, and
- * change as the user moves them.
+ * The attributes are the state: `lower-value` and `upper-value` say where the
+ * thumbs are, and change as the user moves them.
  *
  * - `min`, `max` and `step` attributes (or properties): the range and what a
  *   step is. 0 to 100 by 1 by default. `max` is never below `min`.
