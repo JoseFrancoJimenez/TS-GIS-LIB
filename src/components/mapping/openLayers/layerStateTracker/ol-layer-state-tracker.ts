@@ -4,7 +4,7 @@ import {
     unByKey,
     VectorSource,
     type EventsKey,
-} from './ol-imports';
+} from '../ol-imports';
 import {
     CLEAR_EVENTS,
     FULL_EXTENT,

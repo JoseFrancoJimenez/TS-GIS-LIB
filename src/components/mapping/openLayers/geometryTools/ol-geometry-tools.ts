@@ -1,6 +1,9 @@
 import type { FeatureCollection, Geometry as GeoJSONGeometry } from 'geojson';
-import * as gisTools from '../gisTools/gis-tools';
-import type { PointFeature, PolygonFeature } from '../gisTools/gis-tools.types';
+import * as gisTools from '../../gisTools/gis-tools';
+import type {
+    PointFeature,
+    PolygonFeature,
+} from '../../gisTools/gis-tools.types';
 
 import {
     Feature,
@@ -8,13 +11,13 @@ import {
     GeometryCollection,
     Point,
     fromCircle,
-} from './ol-imports';
+} from '../ol-imports';
 import type {
     Circle,
     Geometry,
     ProjectionLike,
     VectorSource,
-} from './ol-imports';
+} from '../ol-imports';
 import {
     CIRCLE_SIDES,
     DATA_PROJECTION,

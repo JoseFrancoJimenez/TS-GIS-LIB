@@ -1,4 +1,4 @@
-import type { EventsKey } from './ol-imports';
+import type { EventsKey } from '../ol-imports';
 
 type MultiEventTarget = {
     on(types: string[], fn: () => void): EventsKey[];

@@ -1,4 +1,4 @@
-import * as OL from './ol-imports';
+import * as OL from '../ol-imports';
 
 /** Default style applied to selected features, ready for `deleteSelected()`. */
 const DEFAULT_SELECT_STYLE = new OL.Style({

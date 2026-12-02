@@ -1,6 +1,6 @@
 import 'ol/ol.css';
-import * as OL from './ol-imports';
-import { LayerStateTracker } from './ol-layer-state-tracker';
+import * as OL from '../ol-imports';
+import { LayerStateTracker } from '../layerStateTracker/ol-layer-state-tracker';
 import {
     BASE_MAP_ID,
     DEFAULT_FIT_MAX_ZOOM,
@@ -10,11 +10,11 @@ import {
     OWN_EVENTS,
     ZOOM_BY_DURATION_MS,
 } from './ol-lib-map.constants';
-import { DrawTools } from './draw-tools';
-import type { DrawToolsOptions } from './draw-tools.types';
-import { BaseLibMap } from '../base-lib-map';
-import * as MapDefaults from '../map-defaults';
-import type * as MapTypes from '../map.types';
+import { DrawTools } from '../drawTools/draw-tools';
+import type { DrawToolsOptions } from '../drawTools/draw-tools.types';
+import { BaseLibMap } from '../../base-lib-map';
+import * as MapDefaults from '../../map-defaults';
+import type * as MapTypes from '../../map.types';
 import type { Subscription } from '@/components';
 
 /**

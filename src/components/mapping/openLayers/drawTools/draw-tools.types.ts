@@ -1,4 +1,4 @@
-import type * as OL from './ol-imports';
+import type * as OL from '../ol-imports';
 
 /** Geometry types accepted by DrawTools. */
 type GeometryTypeName =

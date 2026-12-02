@@ -1,6 +1,6 @@
-import * as OL from './ol-imports';
+import * as OL from '../ol-imports';
 import { DEFAULT_SELECT_STYLE } from './draw-tools.constants';
-import * as geometryTools from './ol-geometry-tools';
+import * as geometryTools from '../geometryTools/ol-geometry-tools';
 import type {
     DrawToolsEvents,
     DrawToolsOptions,

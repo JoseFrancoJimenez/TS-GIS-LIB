@@ -9,7 +9,7 @@ import VectorSource from 'ol/source/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from './stub-resize-observer';
-import { LayerStateTracker } from '@/components/mapping/openLayers/ol-layer-state-tracker';
+import { LayerStateTracker } from '@/components/mapping/openLayers/layerStateTracker/ol-layer-state-tracker';
 
 beforeEach(() => {
     stubResizeObserver();

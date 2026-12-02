@@ -9,7 +9,7 @@ import Polygon from 'ol/geom/Polygon.js';
 import { fromLonLat } from 'ol/proj.js';
 import VectorSource from 'ol/source/Vector.js';
 import { describe, expect, it } from 'vitest';
-import * as geometryTools from '@/components/mapping/openLayers/ol-geometry-tools';
+import * as geometryTools from '@/components/mapping/openLayers/geometryTools/ol-geometry-tools';
 
 /** The projection of the data, so that what goes in is what comes out. */
 const GEO = 'EPSG:4326';

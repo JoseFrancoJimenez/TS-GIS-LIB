@@ -1,13 +1,13 @@
 export { BaseLibMap } from './base-lib-map.ts';
-export { OlLibMap } from './openLayers/ol-lib-map.ts';
-export { DrawTools } from './openLayers/draw-tools.ts';
+export { OlLibMap } from './openLayers/libMap/ol-lib-map.ts';
+export { DrawTools } from './openLayers/drawTools/draw-tools.ts';
 export type {
     FigureType,
     GeometryTypeName,
     DrawToolsOptions,
     DrawToolsEvents,
-} from './openLayers/draw-tools.types.ts';
-export * as OlGeometryTools from './openLayers/ol-geometry-tools.ts';
+} from './openLayers/drawTools/draw-tools.types.ts';
+export * as OlGeometryTools from './openLayers/geometryTools/ol-geometry-tools.ts';
 export * as GisTools from './gisTools/gis-tools.ts';
 export type {
     BufferRequest,
