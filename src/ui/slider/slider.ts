@@ -13,13 +13,15 @@ const { DEFAULTS, VALUE_ATTRIBUTES, VALUE_CHANGE_EVENT } = SliderConstants;
 const css = SliderConstants.CSS_CLASSES;
 
 /**
- * Slider component: a range with two thumbs, a lower and an upper one, over a
- * track that can show colours.
+ * Slider component (APG pattern: Slider (Multi-Thumb)): a range with two
+ * thumbs, a lower and an upper one, over a track that can show colours.
  *
  * Both thumbs are native `<input type="range">`, so the keyboard, the focus and
  * the screen reader are the browser's. The thumb the user used last is above the
  * other, so that two thumbs at the same place can be told apart. A click on the
- * track moves that thumb there. A thumb never goes past the other.
+ * track moves that thumb there. A thumb never goes past the other, and each one
+ * says so to assistive technology: the lower thumb's `aria-valuemax` is the
+ * upper value, and the upper thumb's `aria-valuemin` is the lower value.
  *
  * The attributes are the state: `lower-value` and `upper-value` say where the
  * thumbs are, and change as the user moves them.
@@ -238,6 +240,11 @@ class Slider extends WebComponent<SliderElements> {
             element.step = String(step);
             element.value = String(value);
         }
+
+        // Each thumb tells assistive technology how far it can go: up to the
+        // other thumb. The inputs keep the whole range, so they are drawn alike.
+        lowerRange.setAttribute('aria-valuemax', String(upperValue));
+        upperRange.setAttribute('aria-valuemin', String(lowerValue));
 
         const span = max - min;
         const ratioOf = (value: number): number =>

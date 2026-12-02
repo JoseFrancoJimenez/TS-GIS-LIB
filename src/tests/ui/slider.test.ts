@@ -144,6 +144,23 @@ describe('Slider', () => {
             );
         });
 
+        it('tells assistive technology that a thumb goes up to the other one', () => {
+            const slider = create({
+                'lower-value': '30',
+                'upper-value': '70',
+            });
+            const { lowerRange, upperRange } = slider.elems;
+
+            expect(lowerRange.getAttribute('aria-valuemax')).toBe('70');
+            expect(upperRange.getAttribute('aria-valuemin')).toBe('30');
+
+            slider.lowerValue = 50;
+            slider.upperValue = 90;
+
+            expect(lowerRange.getAttribute('aria-valuemax')).toBe('90');
+            expect(upperRange.getAttribute('aria-valuemin')).toBe('50');
+        });
+
         it('draws a gradient on the track, and goes back to the default one', () => {
             const slider = create();
 
