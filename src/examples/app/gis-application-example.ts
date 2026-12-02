@@ -21,6 +21,7 @@ import {
     TOC_REQUEST_EVENT,
 } from './ui';
 import type { ExampleWidgets } from './gis-application-example.types';
+import { createGeoNamesSource, formatPlace, GEONAMES_EN } from './geonames';
 import { GISApplication } from '@/components';
 import type { Subscription } from '@/components';
 import type { OlLibMap } from '@/components/mapping';
@@ -153,7 +154,11 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         // The tools that act on the map are given it; the rest follow the state.
         const { home, search, aoi } = this.widgets;
         home.configure({ map });
-        search.configure({ map });
+        search.configure({
+            map,
+            source: createGeoNamesSource(GEONAMES_EN),
+            itemLabel: formatPlace,
+        });
         aoi.configure({ map });
 
         // The builder makes the toolboxes and the application puts each one in

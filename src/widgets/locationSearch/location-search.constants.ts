@@ -11,6 +11,7 @@ const DEFAULTS = {
 
 const WARNINGS = {
     noMap: `<${tagName}> has no map to move to the place that was picked: set its "map" property.`,
+    noSource: `<${tagName}> has no source to search places with: set its "source" property.`,
 } as const;
 
 export { tagName, DEFAULTS, WARNINGS };

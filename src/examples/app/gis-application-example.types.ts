@@ -8,6 +8,7 @@ import type {
 import type { AppWidgetsRecord } from '@/components';
 import type { Popup } from '@/ui/popup';
 import type { HomeButton } from '@/widgets/homeButton';
+import type { GeoNamesPlace } from './geonames';
 import type { LocationSearch } from '@/widgets/locationSearch';
 
 /** The elements of the template that the application works with. */
@@ -18,7 +19,7 @@ interface ExampleWidgets extends AppWidgetsRecord {
     layerLoadErrors: LayerLoadErrors;
     /** The tools of the toolbars: `initialize()` hands them to the builder. */
     home: HomeButton;
-    search: LocationSearch;
+    search: LocationSearch<GeoNamesPlace>;
     aoi: AreaOfInterest;
     toc: LayersToc;
     filter: LayersFilter;

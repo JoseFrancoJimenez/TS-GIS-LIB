@@ -1,6 +1,4 @@
-import { GEONAMES_EN } from './geonames.constants';
-import { createGeoNamesSource, formatGeoName } from './geonames';
-import type { GeoName, GeoNamesService } from './geonames.types';
+import type { GeoName } from './geonames.types';
 import * as LocationSearchConstants from './location-search.constants';
 import type { LibMap } from '@/components/mapping';
 import { Typeahead } from '@/ui/combobox';
@@ -9,10 +7,13 @@ import type { TypeaheadValueChangeDetail } from '@/ui/combobox';
 const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 
 /**
- * A search for places: a `Typeahead<GeoName>` that looks the text up in a
- * geographical names service and shows the name, location and province of each
- * place. The texts (`label`, `placeholder`, `emptyText`, `loadingText`,
- * `errorText`) are its properties and attributes: the page translates them.
+ * A search for places: a `Typeahead` of places, each with a name and a position.
+ * It does not know where the places come from: the page gives it a `source` (a
+ * function from the text to a promise of places, which calls whatever service
+ * it wants). It shows the name of each place; the page can show more with
+ * `itemLabel` or `renderItem`, as in any typeahead. The texts (`label`,
+ * `placeholder`, `emptyText`, `loadingText`, `errorText`) are its properties and
+ * attributes: the page translates them.
  *
  * It acts on a map, which the page gives it with `map`: the place the user
  * picks is where the map goes (`map.zoomTo()`), and the text is cleared. Without
@@ -21,44 +22,35 @@ const { DEFAULTS, WARNINGS } = LocationSearchConstants;
  * panel if it wants.
  *
  * ```typescript
- * const search = new LocationSearch();
+ * const search = new LocationSearch<Place>();
  * search.map = map;
+ * search.source = async (text, signal) => placesNamed(text, signal);
+ * search.itemLabel = (place) => `${place.name} (${place.province})`;
  * search.addEventListener('valuechange', () => panel.close());
  * ```
  *
  * - `map` property: the map it moves. Setting the value from the page does not
  *   move it: only what the user picks does.
- * - `service` property: the service it asks; the Canadian names in English by
- *   default (`GEONAMES_FR` is the French one). Set it before the user searches.
+ * - `source` property: how it finds the places for the text (as in any
+ *   typeahead). Without one it finds nothing, and in development it warns.
  * - `min-length`, `label`, `placeholder` and `error-text` have a default (3
  *   letters, and the texts in `location-search.constants.ts`) that applies while
  *   the page does not set them. A text the page sets empty stays empty.
  */
-class LocationSearch extends Typeahead<GeoName> {
+class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
     static readonly tagName: string = LocationSearchConstants.tagName;
 
     #map: LibMap | null = null;
-    #service: GeoNamesService = GEONAMES_EN;
 
     constructor() {
         super();
-        this.source = createGeoNamesSource(this.#service);
-        this.itemLabel = formatGeoName;
+        this.source = this.#noSource;
+        this.itemLabel = (place) => place.name;
     }
 
     /** The map it moves to the place that the user picked. */
     set map(map: LibMap | null) {
         this.#map = map;
-    }
-
-    /** The service it asks. */
-    get service(): GeoNamesService {
-        return this.#service;
-    }
-
-    set service(service: GeoNamesService) {
-        this.#service = service;
-        this.source = createGeoNamesSource(service);
     }
 
     /** How many characters it takes to search: 3 unless the page sets another. */
@@ -105,15 +97,20 @@ class LocationSearch extends Typeahead<GeoName> {
         this.addEventListener('valuechange', this.#onValueChange);
     }
 
+    /** The source until the page gives one: it finds nothing. */
+    #noSource = async (): Promise<T[]> => {
+        if (import.meta.env.DEV) console.warn(WARNINGS.noSource);
+        return [];
+    };
+
     #onValueChange = (event: Event): void => {
         if (!this.#map) {
             if (import.meta.env.DEV) console.warn(WARNINGS.noMap);
             return;
         }
 
-        const { value } = (
-            event as CustomEvent<TypeaheadValueChangeDetail<GeoName>>
-        ).detail;
+        const { value } = (event as CustomEvent<TypeaheadValueChangeDetail<T>>)
+            .detail;
         this.#map.zoomTo(value.longitude, value.latitude);
         this.query = '';
     };
