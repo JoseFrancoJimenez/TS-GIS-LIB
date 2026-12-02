@@ -1,11 +1,11 @@
 /* The filter of the app: the filter of the library, with a notice for a layer
    that is hidden and a note on how to use it. */
-.layers-filter {
+.app-layers-filter {
     display: block;
 
     /* A layer that is hidden has nothing to filter: the notice says what to do,
        and has a button that opens the table of contents. */
-    .layers-filter__notice {
+    .app-layers-filter__notice {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
@@ -25,7 +25,7 @@
     }
 
     /* A small square with an icon, like a badge that can be pressed. */
-    .layers-filter__open-toc {
+    .app-layers-filter__open-toc {
         flex: none;
         --button-component-min-width: 1.75rem;
         --button-component-min-height: 1.75rem;
@@ -35,11 +35,11 @@
     }
 
     /* The class gives it a `display`, which would win over `hidden`. */
-    .layers-filter__notice[hidden] {
+    .app-layers-filter__notice[hidden] {
         display: none;
     }
 
-    .layers-filter__details {
+    .app-layers-filter__details {
         margin: 1rem 0 0;
         padding: 0.55rem 0.65rem;
         border: 1px solid #dbeafe;

@@ -1,18 +1,18 @@
-import type { FilterTexts } from './filter.types';
+import type { LayersFilterTexts } from './layers-filter.types';
 
-const tagName = 'filter-component';
+const tagName = 'layers-filter-component';
 
 const CSS_CLASSES = {
-    root: 'filter-component',
-    select: 'filter__select',
-    controls: 'filter__controls',
-    inputs: 'filter__inputs',
-    inputGroup: 'filter__input-group',
-    inputLabel: 'filter__input-label',
-    input: 'filter__input',
-    buttons: 'filter__buttons',
-    active: 'filter__active',
-    activeText: 'filter__active-text',
+    root: 'layers-filter-component',
+    select: 'layers-filter__select',
+    controls: 'layers-filter__controls',
+    inputs: 'layers-filter__inputs',
+    inputGroup: 'layers-filter__input-group',
+    inputLabel: 'layers-filter__input-label',
+    input: 'layers-filter__input',
+    buttons: 'layers-filter__buttons',
+    active: 'layers-filter__active',
+    activeText: 'layers-filter__active-text',
 } as const;
 
 /** Icons of the buttons (Font Awesome, as in the panel's close button). */
@@ -23,7 +23,7 @@ const ICONS = {
 } as const;
 
 /** What the filter says when the page does not say anything else. */
-const DEFAULT_TEXTS: FilterTexts = {
+const DEFAULT_TEXTS: LayersFilterTexts = {
     itemLabel: 'Choose a layer to filter',
     itemPlaceholder: 'Choose a layer',
     lowerLabel: (unit) => (unit ? `Minimum value (${unit})` : 'Minimum value'),

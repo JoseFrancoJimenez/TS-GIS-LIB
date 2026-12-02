@@ -1,20 +1,27 @@
-import './layers-filter.css';
-import { ICONS, TEXTS, TOC_REQUEST_EVENT } from './layers-filter.constants';
+import './app-layers-filter.css';
+import { ICONS, TEXTS, TOC_REQUEST_EVENT } from './app-layers-filter.constants';
 import { AppState } from '../../state';
 import type { FilterParams, LayerParams, State } from '../../state';
 import type { LayerConfig, VectorLayerConfig } from '../../config';
-import type { LayersFilterElements } from './layers-filter.types';
+import type { AppLayersFilterElements } from './app-layers-filter.types';
 import { WebComponent } from '@/components';
 import type { RootClasses, Subscription } from '@/components';
 import { Button } from '@/ui/buttons';
-import { Filter } from '@/widgets/filter';
-import type { FilterChangeDetail, FilterItem } from '@/widgets/filter';
+import { LayersFilter } from '@/widgets/layersFilter';
+import type {
+    LayersFilterChangeDetail,
+    LayersFilterItem,
+} from '@/widgets/layersFilter';
 
 const isPoints = (layer: LayerConfig): layer is VectorLayerConfig =>
     layer.type === 'vector';
 
 /** What the filter of the library needs of a layer of points: the range of its number and its colours. */
-const toItem = ({ id, label, variable }: VectorLayerConfig): FilterItem => ({
+const toItem = ({
+    id,
+    label,
+    variable,
+}: VectorLayerConfig): LayersFilterItem => ({
     id,
     label,
     min: variable.min,
@@ -25,16 +32,16 @@ const toItem = ({ id, label, variable }: VectorLayerConfig): FilterItem => ({
 });
 
 /**
- * The filter of the layers of points of the app: a `Filter` of the library that
- * tells the state, and a notice. The user picks a layer, sets a range on a slider
- * (of the number the layer is drawn by) and presses Apply, and the points of that
- * layer with a number outside the range are hidden. It does not touch the map: it
- * tells the state (`updateFilter()`) and whoever draws the layers does what it
- * says. How each layer is filtered is in the state, so the filter shows what is
- * there (the filters that were applied before it was made, or by anything else)
- * and follows it.
+ * The filter of the layers of points of the app: a `LayersFilter` of the
+ * library that tells the state, and a notice. The user picks a layer, sets a
+ * range on a slider (of the number the layer is drawn by) and presses Apply, and
+ * the points of that layer with a number outside the range are hidden. It does
+ * not touch the map: it tells the state (`updateFilter()`) and whoever draws the
+ * layers does what it says. How each layer is filtered is in the state, so the
+ * filter shows what is there (the filters that were applied before it was made,
+ * or by anything else) and follows it.
  *
- * What the `Filter` does (the field, the slider and the numbers, Apply and
+ * What the `LayersFilter` does (the field, the slider and the numbers, Apply and
  * Reset, the list of the layers that are filtered, each with a button to remove
  * its filter) is its own: see it. What this adds:
  * - The table of contents is the only control of what is visible: picking a
@@ -54,9 +61,9 @@ const toItem = ({ id, label, variable }: VectorLayerConfig): FilterItem => ({
  * the page. The layers have to be in it (`initializeLayers()`) already. It is
  * only for this app, so it is not in the library.
  */
-class LayersFilter extends WebComponent<LayersFilterElements> {
-    static readonly tagName: string = 'layers-filter';
-    static readonly rootClass: RootClasses = 'layers-filter';
+class AppLayersFilter extends WebComponent<AppLayersFilterElements> {
+    static readonly tagName: string = 'app-layers-filter';
+    static readonly rootClass: RootClasses = 'app-layers-filter';
 
     /** The state it shows and tells. Set it before the filter is in the page. */
     state: State = AppState;
@@ -118,17 +125,17 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     }
 
     html(): string {
-        const { tagName: filter } = Filter;
+        const { tagName: filter } = LayersFilter;
         const { tagName: button } = Button;
 
         return `
             <${filter} data-elem="filter">
-                <div class="layers-filter__notice" slot="notice" data-elem="notice">
+                <div class="app-layers-filter__notice" slot="notice" data-elem="notice">
                     <p role="status">${TEXTS.hiddenNotice}</p>
-                    <${button} class="layers-filter__open-toc" icon="${ICONS.toc}" title="${TEXTS.openToc}" data-elem="openToc"></${button}>
+                    <${button} class="app-layers-filter__open-toc" icon="${ICONS.toc}" title="${TEXTS.openToc}" data-elem="openToc"></${button}>
                 </div>
 
-                <details class="layers-filter__details">
+                <details class="app-layers-filter__details">
                     <summary>${TEXTS.details}</summary>
                     <ul>
                         ${TEXTS.help.map((line) => `<li>${line}</li>`).join('')}
@@ -169,7 +176,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
 
     /** The user applied a filter, or removed one: the state is told. */
     #onFilterChange = (event: Event): void => {
-        const { id, filter } = (event as CustomEvent<FilterChangeDetail>)
+        const { id, filter } = (event as CustomEvent<LayersFilterChangeDetail>)
             .detail;
 
         this.state.updateFilter({ layerId: id, filter });
@@ -203,6 +210,6 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     };
 }
 
-customElements.define(LayersFilter.tagName, LayersFilter);
+customElements.define(AppLayersFilter.tagName, AppLayersFilter);
 
-export { LayersFilter };
+export { AppLayersFilter };

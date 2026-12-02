@@ -1,13 +1,13 @@
 import type { ElemsRecord } from '@/components';
 import type { Button } from '@/ui/buttons';
-import type { Filter } from '@/widgets/filter';
+import type { LayersFilter } from '@/widgets/layersFilter';
 
-interface LayersFilterElements extends ElemsRecord {
+interface AppLayersFilterElements extends ElemsRecord {
     /** The filter of the library: the field, the slider, the buttons and the list. */
-    filter: Filter;
+    filter: LayersFilter;
     /** What the app adds: the notice of a layer that is hidden, and its button. */
     notice: HTMLElement;
     openToc: Button;
 }
 
-export type { LayersFilterElements };
+export type { AppLayersFilterElements };

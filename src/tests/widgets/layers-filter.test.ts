@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Filter } from '@/widgets/filter';
+import { LayersFilter } from '@/widgets/layersFilter';
 import type {
-    FilterChangeDetail,
-    FilterItem,
-    FilterItemChangeDetail,
-} from '@/widgets/filter';
+    LayersFilterChangeDetail,
+    LayersFilterItem,
+    LayersFilterItemChangeDetail,
+} from '@/widgets/layersFilter';
 
-const stations: FilterItem = {
+const stations: LayersFilterItem = {
     id: 'stations',
     label: 'Stations',
     min: -40,
@@ -16,7 +16,7 @@ const stations: FilterItem = {
     colors: ['#000000', '#ffffff'],
 };
 
-const quakes: FilterItem = {
+const quakes: LayersFilterItem = {
     id: 'quakes',
     label: 'Quakes',
     min: 1,
@@ -26,14 +26,16 @@ const quakes: FilterItem = {
 };
 
 /** A filter in the page, with the items it is given. */
-const create = (items: FilterItem[] = [stations, quakes]): Filter => {
-    const filter = new Filter();
+const create = (
+    items: LayersFilterItem[] = [stations, quakes]
+): LayersFilter => {
+    const filter = new LayersFilter();
     filter.items = items;
     return document.body.appendChild(filter);
 };
 
 /** The user picks an item in the field. */
-const pick = (filter: Filter, item: FilterItem): void => {
+const pick = (filter: LayersFilter, item: LayersFilterItem): void => {
     const picked = filter.items.find(({ id }) => id === item.id);
     filter.elems.select.dispatchEvent(
         new CustomEvent('valuechange', {
@@ -44,7 +46,7 @@ const pick = (filter: Filter, item: FilterItem): void => {
 };
 
 /** What the page hears of the filter: the `detail` of each event of that name. */
-const listen = <T>(filter: Filter, name: string): T[] => {
+const listen = <T>(filter: LayersFilter, name: string): T[] => {
     const details: T[] = [];
     filter.addEventListener(name, (event) =>
         details.push((event as CustomEvent<T>).detail)
@@ -53,15 +55,19 @@ const listen = <T>(filter: Filter, name: string): T[] => {
 };
 
 /** The user sets the slider and presses Apply. */
-const applyRange = (filter: Filter, lower: number, upper: number): void => {
+const applyRange = (
+    filter: LayersFilter,
+    lower: number,
+    upper: number
+): void => {
     filter.elems.slider.lowerValue = lower;
     filter.elems.slider.upperValue = upper;
     filter.elems.apply.click();
 };
 
 /** The lines of the list of the items that are filtered. */
-const activeLines = (filter: Filter): string[] =>
-    [...filter.elems.list.querySelectorAll('.filter__active-text')].map(
+const activeLines = (filter: LayersFilter): string[] =>
+    [...filter.elems.list.querySelectorAll('.layers-filter__active-text')].map(
         (line) => line.textContent ?? ''
     );
 
@@ -69,7 +75,7 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-describe('Filter', () => {
+describe('LayersFilter', () => {
     describe('at the start', () => {
         it('offers its items in the field, and has none picked', () => {
             const filter = create();
@@ -100,7 +106,7 @@ describe('Filter', () => {
         });
 
         it('shows the items it was given before it was in the page', () => {
-            const filter = new Filter();
+            const filter = new LayersFilter();
             filter.items = [stations];
 
             document.body.append(filter);
@@ -120,7 +126,10 @@ describe('Filter', () => {
     describe('when the user picks an item', () => {
         it('shows the slider and the buttons, and says so', () => {
             const filter = create();
-            const heard = listen<FilterItemChangeDetail>(filter, 'itemchange');
+            const heard = listen<LayersFilterItemChangeDetail>(
+                filter,
+                'itemchange'
+            );
 
             pick(filter, stations);
 
@@ -194,7 +203,10 @@ describe('Filter', () => {
 
         it('does not filter anything: that is what Apply is for', () => {
             const filter = create();
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             pick(filter, stations);
 
@@ -205,7 +217,10 @@ describe('Filter', () => {
     describe('pick()', () => {
         it('picks an item as the user does, and dispatches nothing', () => {
             const filter = create();
-            const heard = listen<FilterItemChangeDetail>(filter, 'itemchange');
+            const heard = listen<LayersFilterItemChangeDetail>(
+                filter,
+                'itemchange'
+            );
 
             filter.pick('quakes');
 
@@ -228,7 +243,7 @@ describe('Filter', () => {
         });
 
         it('works before the filter is in the page', () => {
-            const filter = new Filter();
+            const filter = new LayersFilter();
             filter.items = [stations];
 
             filter.pick('stations');
@@ -241,7 +256,10 @@ describe('Filter', () => {
     describe('Apply', () => {
         it('says the range of the slider, for the item that is picked', () => {
             const filter = create();
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
             pick(filter, stations);
 
             applyRange(filter, -10, 20);
@@ -263,7 +281,10 @@ describe('Filter', () => {
 
         it('does nothing without an item that is picked', () => {
             const filter = create();
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             filter.elems.apply.click();
 
@@ -306,7 +327,10 @@ describe('Filter', () => {
             const filter = create();
             pick(filter, stations);
             applyRange(filter, 0, 30);
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             filter.elems.reset.click();
 
@@ -322,7 +346,10 @@ describe('Filter', () => {
             const filter = create();
             pick(filter, stations);
             filter.elems.slider.lowerValue = 10;
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             filter.elems.reset.click();
 
@@ -344,7 +371,7 @@ describe('Filter', () => {
 
     describe('the button of a filter in the list', () => {
         /** The buttons that remove a filter, one for each line of the list. */
-        const removeButtons = (filter: Filter): HTMLElement[] => [
+        const removeButtons = (filter: LayersFilter): HTMLElement[] => [
             ...filter.elems.list.querySelectorAll<HTMLElement>(
                 '.button-component'
             ),
@@ -365,7 +392,10 @@ describe('Filter', () => {
             pick(filter, stations);
             applyRange(filter, 0, 30);
             pick(filter, quakes);
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             removeButtons(filter)[0].click();
 
@@ -387,7 +417,10 @@ describe('Filter', () => {
     describe('setFilter()', () => {
         it('lists the filter the page says, and dispatches nothing', () => {
             const filter = create();
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             filter.setFilter('stations', { lower: 0, upper: 30 });
 
@@ -428,7 +461,7 @@ describe('Filter', () => {
         });
 
         it('is shown when it is set before the filter is in the page', () => {
-            const filter = new Filter();
+            const filter = new LayersFilter();
             filter.items = [stations];
             filter.setFilter('stations', { lower: 0, upper: 30 });
 
@@ -584,7 +617,7 @@ describe('Filter', () => {
         });
 
         it('can be set before the filter is in the page', () => {
-            const filter = new Filter();
+            const filter = new LayersFilter();
             filter.texts = { apply: 'Appliquer' };
 
             document.body.append(filter);
@@ -595,7 +628,7 @@ describe('Filter', () => {
 
     describe('slots', () => {
         it('puts what is added to the notice slot between the field and the controls, and the rest at the end', () => {
-            const filter = new Filter();
+            const filter = new LayersFilter();
             const notice = document.createElement('p');
             notice.slot = 'notice';
             const footer = document.createElement('small');
@@ -729,7 +762,10 @@ describe('Filter', () => {
         it('give the range that Apply says', () => {
             const filter = create();
             pick(filter, stations);
-            const heard = listen<FilterChangeDetail>(filter, 'filterchange');
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
 
             type(filter.elems.lowerInput, '0');
             type(filter.elems.upperInput, '20');

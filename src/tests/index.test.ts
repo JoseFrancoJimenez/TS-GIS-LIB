@@ -30,8 +30,8 @@ describe('the index of the library', () => {
         expect(Object.keys(Lib)).toEqual(
             expect.arrayContaining([
                 'DragButton',
-                'Filter',
                 'HomeButton',
+                'LayersFilter',
                 'Legend',
                 'LocationSearch',
                 'ZoomControl',

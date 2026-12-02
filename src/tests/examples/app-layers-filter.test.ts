@@ -7,7 +7,7 @@ import type {
 } from '../../examples/app/config/config.types';
 import { AppState, State } from '../../examples/app/state';
 import type { FilterParams, LayerParams } from '../../examples/app/state';
-import { LayersFilter } from '../../examples/app/ui/layers-filter';
+import { AppLayersFilter } from '../../examples/app/ui/app-layers-filter';
 import type { Button } from '@/ui/buttons';
 
 const tiles = (id: string): TileLayerConfig => ({
@@ -60,7 +60,7 @@ const buried = points(
 );
 
 /** The parts of the filter: the ones of the filter of the library, and the notice, which is the app's. */
-const parts = (filter: LayersFilter) => ({
+const parts = (filter: AppLayersFilter) => ({
     ...filter.elems.filter.elems,
     notice: filter.elems.notice,
     openToc: filter.elems.openToc,
@@ -80,7 +80,7 @@ const create = (layers: LayerConfig[] = [tiles('base'), stations, quakes]) => {
     state.on('filterChanged', (params) => told.push(params));
     state.on('layerVisibilityChanged', (params) => shown.push(params));
 
-    const filter = new LayersFilter();
+    const filter = new AppLayersFilter();
     filter.state = state;
     document.body.append(filter);
 
@@ -88,7 +88,7 @@ const create = (layers: LayerConfig[] = [tiles('base'), stations, quakes]) => {
 };
 
 /** The user picks a layer in the select. */
-const pick = (filter: LayersFilter, layer: VectorLayerConfig): void => {
+const pick = (filter: AppLayersFilter, layer: VectorLayerConfig): void => {
     // What the select tells is one of its items, which the state gave it.
     const item = parts(filter).select.items.find(({ id }) => id === layer.id);
     parts(filter).select.dispatchEvent(
@@ -101,7 +101,7 @@ const pick = (filter: LayersFilter, layer: VectorLayerConfig): void => {
 
 /** The user sets the slider and presses Apply. */
 const applyRange = (
-    filter: LayersFilter,
+    filter: AppLayersFilter,
     lower: number,
     upper: number
 ): void => {
@@ -111,13 +111,13 @@ const applyRange = (
 };
 
 /** The lines of the list of the layers that are filtered. */
-const activeLines = (filter: LayersFilter): string[] =>
-    [...parts(filter).list.querySelectorAll('.filter__active-text')].map(
+const activeLines = (filter: AppLayersFilter): string[] =>
+    [...parts(filter).list.querySelectorAll('.layers-filter__active-text')].map(
         (line) => line.textContent ?? ''
     );
 
 /** The buttons that remove a filter, one for each line of the list. */
-const removeButtons = (filter: LayersFilter): Button[] => [
+const removeButtons = (filter: AppLayersFilter): Button[] => [
     ...parts(filter).list.querySelectorAll<Button>('.button-component'),
 ];
 
@@ -125,7 +125,7 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-describe('LayersFilter', () => {
+describe('AppLayersFilter', () => {
     describe('at the start', () => {
         it('lists the layers of points of the state, and not the other layers', () => {
             const { filter } = create();
@@ -180,7 +180,7 @@ describe('LayersFilter', () => {
 
         it('shows what it is connected to before it was in the page', () => {
             const state = createState([stations]);
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             filter.state = state;
 
             document.body.append(filter);
@@ -199,7 +199,7 @@ describe('LayersFilter', () => {
 
         it('uses the state of the app when it is not given another', () => {
             AppState.initializeLayers([quakes]);
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             document.body.append(filter);
 
             expect(parts(filter).select.items.map(({ id }) => id)).toEqual([
@@ -357,7 +357,7 @@ describe('LayersFilter', () => {
 
         it('does not follow the table of contents before it is in the page', () => {
             const state = createState([stations]);
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             filter.state = state;
 
             expect(() =>
@@ -443,7 +443,7 @@ describe('LayersFilter', () => {
 
         it('works before the filter is in the page', () => {
             const state = createState([stations, quakes]);
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             filter.state = state;
             filter.showLayer('quakes');
 
@@ -521,7 +521,7 @@ describe('LayersFilter', () => {
                 filter: { lower: 3, upper: 7 },
             });
 
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             filter.state = state;
             document.body.append(filter);
 
@@ -585,7 +585,7 @@ describe('LayersFilter', () => {
 
         it('does not change anything before it is in the page', () => {
             const state = createState([stations, quakes]);
-            const filter = new LayersFilter();
+            const filter = new AppLayersFilter();
             filter.state = state;
 
             expect(() =>

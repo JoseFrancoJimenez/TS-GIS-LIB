@@ -1,18 +1,18 @@
 import '../../shared/demo.css';
 import '../../shared/layout.css';
-import './filter.css';
-import { ITEMS } from './filter.constants';
+import './layers-filter.css';
+import { ITEMS } from './layers-filter.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
-import { Filter } from '@/widgets/filter';
+import { LayersFilter } from '@/widgets/layersFilter';
 import type {
-    FilterChangeDetail,
-    FilterItemChangeDetail,
-} from '@/widgets/filter';
+    LayersFilterChangeDetail,
+    LayersFilterItemChangeDetail,
+} from '@/widgets/layersFilter';
 
-interface FilterExampleElements extends ElemsRecord {
-    filter: Filter;
+interface LayersFilterExampleElements extends ElemsRecord {
+    filter: LayersFilter;
     set: Button;
     toggle: Button;
     said: HTMLElement;
@@ -22,13 +22,17 @@ interface FilterExampleElements extends ElemsRecord {
  * A filter of three things, and what the page does with it. The filter and the
  * buttons are in the markup; the items are set in `afterRender()`.
  */
-class FilterExample extends WebComponent<FilterExampleElements> {
-    static readonly tagName: string = 'filter-example';
-    static readonly rootClass: RootClasses = ['ui-example', 'filter-example'];
-    static readonly title: string = 'Filter';
-    static readonly sourcePath: string = 'src/widgets/filter/filter.ts';
+class LayersFilterExample extends WebComponent<LayersFilterExampleElements> {
+    static readonly tagName: string = 'layers-filter-example';
+    static readonly rootClass: RootClasses = [
+        'ui-example',
+        'layers-filter-example',
+    ];
+    static readonly title: string = 'Layers filter';
+    static readonly sourcePath: string =
+        'src/widgets/layersFilter/layers-filter.ts';
     static readonly examplePath: string =
-        'src/examples/ui/sections/filter/filter.ts';
+        'src/examples/ui/sections/layers-filter/layers-filter.ts';
     static readonly description: string =
         'Picks a thing, sets a range of its number on a slider (or in the two number fields) and applies it. The things that are filtered are listed under it, each with a × that takes its filter off. It knows nothing about what is filtered: the page gives it the items, and does what it says when the user applies or removes a filter (`filterchange`). The first two items have a unit and colours on the track. The buttons under the filter are the page: one sets a filter as if it came from somewhere else (the filter shows it, and says nothing), the other turns Storms off, so there is nothing to filter, which the line under them says. The last line is what the filter told the page.';
 
@@ -46,11 +50,11 @@ class FilterExample extends WebComponent<FilterExampleElements> {
     }
 
     html(): string {
-        const { tagName: filter } = Filter;
+        const { tagName: filter } = LayersFilter;
         const { tagName: button } = Button;
 
         return `
-            <div class="demo filter-demo">
+            <div class="demo layers-filter-demo">
                 <${filter} data-elem="filter">
                     <!-- Whatever the page puts here goes under the controls.
                          A child with slot="notice" goes between the field and
@@ -70,7 +74,7 @@ class FilterExample extends WebComponent<FilterExampleElements> {
     }
 
     #onFilterChange = (event: Event): void => {
-        const { id, filter } = (event as CustomEvent<FilterChangeDetail>)
+        const { id, filter } = (event as CustomEvent<LayersFilterChangeDetail>)
             .detail;
 
         this.#say(
@@ -81,7 +85,8 @@ class FilterExample extends WebComponent<FilterExampleElements> {
     };
 
     #onItemChange = (event: Event): void => {
-        const { id } = (event as CustomEvent<FilterItemChangeDetail>).detail;
+        const { id } = (event as CustomEvent<LayersFilterItemChangeDetail>)
+            .detail;
 
         this.#say(`itemchange: ${id}`);
     };
@@ -106,6 +111,6 @@ class FilterExample extends WebComponent<FilterExampleElements> {
     }
 }
 
-customElements.define(FilterExample.tagName, FilterExample);
+customElements.define(LayersFilterExample.tagName, LayersFilterExample);
 
-export { FilterExample };
+export { LayersFilterExample };

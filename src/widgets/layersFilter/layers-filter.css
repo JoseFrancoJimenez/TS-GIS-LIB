@@ -1,15 +1,15 @@
-filter-component:not(:defined) {
+layers-filter-component:not(:defined) {
     display: none;
 }
 
 /* Layout of the host, at zero specificity: a page that sizes or places it wins
    whatever the order of the stylesheets. */
-:where(.filter-component) {
+:where(.layers-filter-component) {
     display: block;
 }
 
-.filter-component {
-    .filter__select {
+.layers-filter-component {
+    .layers-filter__select {
         --select-width: 100%;
         display: block;
         margin-bottom: 1rem;
@@ -17,31 +17,31 @@ filter-component:not(:defined) {
 
     /* The slider, the numbers and the buttons: each one is turned off by the
        widget when the item cannot be filtered, and says it with its own cursor. */
-    .filter__controls {
+    .layers-filter__controls {
         min-width: 0;
     }
 
     /* The numbers of the two thumbs, under the slider. */
-    .filter__inputs {
+    .layers-filter__inputs {
         display: grid;
         grid-template-columns: repeat(2, minmax(6.5rem, 1fr));
         gap: 0.75rem;
         margin-top: 1rem;
     }
 
-    .filter__input-group {
+    .layers-filter__input-group {
         display: flex;
         flex-direction: column;
         gap: 0.2rem;
     }
 
-    .filter__input-label {
+    .layers-filter__input-label {
         font-size: 0.75rem;
         color: #475569;
         font-weight: 600;
     }
 
-    .filter__input {
+    .layers-filter__input {
         width: 100%;
         padding: 0.5rem 0.65rem;
         box-sizing: border-box;
@@ -55,28 +55,28 @@ filter-component:not(:defined) {
             box-shadow 120ms ease;
     }
 
-    .filter__input:hover:not(:disabled) {
+    .layers-filter__input:hover:not(:disabled) {
         border-color: #94a3b8;
     }
 
-    .filter__input:disabled {
+    .layers-filter__input:disabled {
         opacity: 0.5;
         cursor: not-allowed;
     }
 
-    .filter__input:focus-visible {
+    .layers-filter__input:focus-visible {
         outline: none;
         border-color: #2563eb;
         box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18);
     }
 
     @media (max-width: 540px) {
-        .filter__inputs {
+        .layers-filter__inputs {
             grid-template-columns: 1fr;
         }
     }
 
-    .filter__buttons {
+    .layers-filter__buttons {
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
@@ -84,11 +84,11 @@ filter-component:not(:defined) {
     }
 
     /* The class gives it margins, and `hidden` has to win over any `display`. */
-    .filter__active[hidden] {
+    .layers-filter__active[hidden] {
         display: none;
     }
 
-    .filter__active {
+    .layers-filter__active {
         margin-top: 1rem;
         padding-top: 0.75rem;
         border-top: 1px solid #cbd5e1;

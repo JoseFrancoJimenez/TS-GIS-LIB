@@ -1,13 +1,13 @@
-import './filter.css';
-import * as FilterConstants from './filter.constants';
+import './layers-filter.css';
+import * as LayersFilterConstants from './layers-filter.constants';
 import type {
-    FilterChangeDetail,
-    FilterElements,
-    FilterItem,
-    FilterItemChangeDetail,
-    FilterRange,
-    FilterTexts,
-} from './filter.types';
+    LayersFilterChangeDetail,
+    LayersFilterElements,
+    LayersFilterItem,
+    LayersFilterItemChangeDetail,
+    LayersFilterRange,
+    LayersFilterTexts,
+} from './layers-filter.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -16,8 +16,8 @@ import type { SelectValueChangeDetail } from '@/ui/combobox';
 import { Slider } from '@/ui/slider';
 import { buildGradient, clamp } from '@/utils/core';
 
-const { DEFAULT_TEXTS, ICONS } = FilterConstants;
-const css = FilterConstants.CSS_CLASSES;
+const { DEFAULT_TEXTS, ICONS } = LayersFilterConstants;
+const css = LayersFilterConstants.CSS_CLASSES;
 
 /**
  * A filter by a number: the user picks an item (a layer, say), sets a range on
@@ -29,12 +29,12 @@ const css = FilterConstants.CSS_CLASSES;
  * place it with CSS or add it to a container, such as a panel.
  *
  * ```typescript
- * const filter = new Filter();
+ * const filter = new LayersFilter();
  * filter.items = [
  *     { id: 'stations', label: 'Stations', min: -40, max: 40, unit: '°C', colors },
  * ];
  * filter.addEventListener('filterchange', (event) => {
- *     const { id, filter: range } = (event as CustomEvent<FilterChangeDetail>).detail;
+ *     const { id, filter: range } = (event as CustomEvent<LayersFilterChangeDetail>).detail;
  *     map.filter(id, range); // `null` for no filter
  * });
  * container.append(filter);
@@ -64,23 +64,23 @@ const css = FilterConstants.CSS_CLASSES;
  *
  * CSS variables: the ones of the `Select` and of the `Slider` work on the host.
  */
-class Filter extends WebComponent<FilterElements> {
-    static readonly tagName: string = FilterConstants.tagName;
+class LayersFilter extends WebComponent<LayersFilterElements> {
+    static readonly tagName: string = LayersFilterConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
-    #items: readonly FilterItem[] = [];
+    #items: readonly LayersFilterItem[] = [];
     /** The item that is picked, one of `#items`. */
-    #picked: FilterItem | null = null;
-    #filters = new Map<string, FilterRange>();
+    #picked: LayersFilterItem | null = null;
+    #filters = new Map<string, LayersFilterRange>();
     #disabled = new Set<string>();
-    #texts: FilterTexts = DEFAULT_TEXTS;
+    #texts: LayersFilterTexts = DEFAULT_TEXTS;
 
     /** What can be filtered. */
-    get items(): readonly FilterItem[] {
+    get items(): readonly LayersFilterItem[] {
         return this.#items;
     }
 
-    set items(items: readonly FilterItem[]) {
+    set items(items: readonly LayersFilterItem[]) {
         this.#items = [...items];
         if (this.rendered) this.#showItems();
     }
@@ -91,11 +91,11 @@ class Filter extends WebComponent<FilterElements> {
     }
 
     /** What the filter says: the texts of the page, and the default for the rest. */
-    get texts(): FilterTexts {
+    get texts(): LayersFilterTexts {
         return this.#texts;
     }
 
-    set texts(texts: Partial<FilterTexts>) {
+    set texts(texts: Partial<LayersFilterTexts>) {
         this.#texts = { ...DEFAULT_TEXTS, ...texts };
         if (this.rendered) this.#syncTexts();
     }
@@ -113,7 +113,7 @@ class Filter extends WebComponent<FilterElements> {
     }
 
     /** Says which range an item is filtered by now, `null` for none. It dispatches nothing. */
-    setFilter(id: string, filter: FilterRange | null): void {
+    setFilter(id: string, filter: LayersFilterRange | null): void {
         if (filter) this.#filters.set(id, { ...filter });
         else this.#filters.delete(id);
         if (!this.rendered) return;
@@ -218,7 +218,7 @@ class Filter extends WebComponent<FilterElements> {
      * Makes an item the one that the slider and the buttons are for, or none:
      * without one, there is no slider and no buttons.
      */
-    #pick(item: FilterItem | null): void {
+    #pick(item: LayersFilterItem | null): void {
         const { select, controls } = this.elems;
 
         this.#picked = item;
@@ -243,7 +243,7 @@ class Filter extends WebComponent<FilterElements> {
      * The slider is the range the item is filtered by now, or the whole range
      * of its number, with its colours on the track.
      */
-    #showRange(item: FilterItem): void {
+    #showRange(item: LayersFilterItem): void {
         const { min, max, step = 1, unit, colors } = item;
         const { lower, upper } = this.#filters.get(item.id) ?? {
             lower: min,
@@ -296,8 +296,8 @@ class Filter extends WebComponent<FilterElements> {
     }
 
     #buildActive(
-        item: FilterItem,
-        { lower, upper }: FilterRange
+        item: LayersFilterItem,
+        { lower, upper }: LayersFilterRange
     ): HTMLLIElement {
         const texts = this.#texts;
 
@@ -339,10 +339,10 @@ class Filter extends WebComponent<FilterElements> {
         if (wasFiltered) this.#dispatchFilterChange(id, null);
     }
 
-    #dispatchFilterChange(id: string, filter: FilterRange | null): void {
+    #dispatchFilterChange(id: string, filter: LayersFilterRange | null): void {
         this.dispatchEvent(
-            new CustomEvent<FilterChangeDetail>(
-                FilterConstants.FILTER_CHANGE_EVENT,
+            new CustomEvent<LayersFilterChangeDetail>(
+                LayersFilterConstants.FILTER_CHANGE_EVENT,
                 {
                     detail: { id, filter },
                     bubbles: true,
@@ -355,13 +355,13 @@ class Filter extends WebComponent<FilterElements> {
     #onItemPick = (event: Event): void => {
         event.stopPropagation();
         const { value } = (
-            event as CustomEvent<SelectValueChangeDetail<FilterItem>>
+            event as CustomEvent<SelectValueChangeDetail<LayersFilterItem>>
         ).detail;
 
         this.#pick(value);
         this.dispatchEvent(
-            new CustomEvent<FilterItemChangeDetail>(
-                FilterConstants.ITEM_CHANGE_EVENT,
+            new CustomEvent<LayersFilterItemChangeDetail>(
+                LayersFilterConstants.ITEM_CHANGE_EVENT,
                 { detail: { id: value.id }, bubbles: true }
             )
         );
@@ -418,6 +418,6 @@ class Filter extends WebComponent<FilterElements> {
 }
 
 /** Registers the filter as a custom element. */
-customElements.define(Filter.tagName, Filter);
+customElements.define(LayersFilter.tagName, LayersFilter);
 
-export { Filter };
+export { LayersFilter };

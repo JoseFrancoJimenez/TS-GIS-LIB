@@ -1,7 +1,7 @@
 import type {
     AreaOfInterest,
     LayerLoadErrors,
-    LayersFilter,
+    AppLayersFilter,
     LayersLegend,
     LayersToc,
 } from './ui';
@@ -22,7 +22,7 @@ interface ExampleWidgets extends AppWidgetsRecord {
     search: LocationSearch<GeoNamesPlace>;
     aoi: AreaOfInterest;
     toc: LayersToc;
-    filter: LayersFilter;
+    filter: AppLayersFilter;
     legend: LayersLegend;
 }
 

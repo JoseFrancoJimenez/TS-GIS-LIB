@@ -1,11 +1,11 @@
-import type { FilterItem } from '@/widgets/filter';
+import type { LayersFilterItem } from '@/widgets/layersFilter';
 
 /**
  * What can be filtered. Each item has an `id`, a `label` and the range of its
  * number (`min`, `max`); `step`, `unit` and `colors` (the track of the slider)
  * are optional.
  */
-const ITEMS: FilterItem[] = [
+const ITEMS: LayersFilterItem[] = [
     {
         id: 'earthquakes',
         label: 'Earthquakes',

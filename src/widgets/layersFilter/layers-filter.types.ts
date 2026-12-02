@@ -4,7 +4,7 @@ import type { Select } from '@/ui/combobox';
 import type { Slider } from '@/ui/slider';
 
 /** Something that can be filtered by a number: the range the number goes over, and how it is drawn. */
-interface FilterItem {
+interface LayersFilterItem {
     /** Unique among the items: it is how the page and the events name it. */
     id: string;
     label: string;
@@ -20,16 +20,19 @@ interface FilterItem {
 }
 
 /** What is kept: the things whose number is from `lower` to `upper`, both included. */
-type FilterRange = { lower: number; upper: number };
+type LayersFilterRange = { lower: number; upper: number };
 
 /** Payload of the `filterchange` event: the item, and the range the user chose for it (`null`: no filter). */
-type FilterChangeDetail = { id: string; filter: FilterRange | null };
+type LayersFilterChangeDetail = {
+    id: string;
+    filter: LayersFilterRange | null;
+};
 
 /** Payload of the `itemchange` event: the item the user picked. */
-type FilterItemChangeDetail = { id: string };
+type LayersFilterItemChangeDetail = { id: string };
 
 /** What the filter says. The page translates it: see `texts`. */
-interface FilterTexts {
+interface LayersFilterTexts {
     /** The name of the field that picks the item. */
     itemLabel: string;
     /** What the field says while no item is picked. */
@@ -51,11 +54,11 @@ interface FilterTexts {
 }
 
 /**
- * DOM elements managed by the Filter component.
+ * DOM elements managed by the LayersFilter component.
  * Elements are discovered by their `data-elem` attributes.
  */
-interface FilterElements extends ElemsRecord {
-    select: Select<FilterItem>;
+interface LayersFilterElements extends ElemsRecord {
+    select: Select<LayersFilterItem>;
     /** The slider, the numbers and the buttons: what is off when the picked item cannot be filtered. */
     controls: HTMLElement;
     slider: Slider;
@@ -71,10 +74,10 @@ interface FilterElements extends ElemsRecord {
 }
 
 export type {
-    FilterItem,
-    FilterRange,
-    FilterChangeDetail,
-    FilterItemChangeDetail,
-    FilterTexts,
-    FilterElements,
+    LayersFilterItem,
+    LayersFilterRange,
+    LayersFilterChangeDetail,
+    LayersFilterItemChangeDetail,
+    LayersFilterTexts,
+    LayersFilterElements,
 };

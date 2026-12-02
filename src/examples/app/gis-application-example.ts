@@ -15,7 +15,7 @@ import {
     BADGES,
     DataAccuracyNotice,
     LayerLoadErrors,
-    LayersFilter,
+    AppLayersFilter,
     LayersLegend,
     LayersToc,
     TOC_REQUEST_EVENT,
@@ -99,7 +99,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         const { tagName: search } = LocationSearch;
         const { tagName: aoi } = AreaOfInterest;
         const { tagName: toc } = LayersToc;
-        const { tagName: filter } = LayersFilter;
+        const { tagName: filter } = AppLayersFilter;
         const { tagName: legend } = LayersLegend;
 
         return `
