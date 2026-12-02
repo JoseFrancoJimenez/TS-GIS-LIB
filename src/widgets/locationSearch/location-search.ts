@@ -9,19 +9,16 @@ import type { TypeaheadValueChangeDetail } from '@/ui/combobox';
 const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 
 /**
- * A search for places: a typeahead that looks the text up in a geographical
- * names service, with the name, the location and the province of each place in
- * the list. It is a `Typeahead<GeoName>` as any other, so the texts (`label`,
- * `placeholder`, `emptyText`, `loadingText`, `errorText`) are its properties
- * and attributes, and the page that sets them is the one that translates them.
+ * A search for places: a `Typeahead<GeoName>` that looks the text up in a
+ * geographical names service and shows the name, location and province of each
+ * place. The texts (`label`, `placeholder`, `emptyText`, `loadingText`,
+ * `errorText`) are its properties and attributes: the page translates them.
  *
- * It is a widget, not just a typeahead: it acts on a map, so the page gives it
- * one with `map`, and the place that the user picks is where the map goes
- * (`map.zoomTo()`), and the text is cleared. Without a map it does nothing with
- * the place (in development it warns), and the text stays. The map is what it
- * acts on: it never looks for one, or for the element that holds it, so it does
- * not know the panel it is in: it tells the page the place in `valuechange`
- * (as any typeahead does), and the page closes the panel, if it wants to.
+ * It acts on a map, which the page gives it with `map`: the place the user
+ * picks is where the map goes (`map.zoomTo()`), and the text is cleared. Without
+ * a map the text stays (in development it warns). It does not know the panel it
+ * is in: it dispatches `valuechange` as any typeahead, and the page closes the
+ * panel if it wants.
  *
  * ```typescript
  * const search = new LocationSearch();
@@ -29,16 +26,13 @@ const { DEFAULTS, WARNINGS } = LocationSearchConstants;
  * search.addEventListener('valuechange', () => panel.close());
  * ```
  *
- * - `map` property: the map it moves to the place the user picked. Setting the
- *   value from the page does not move it: only what the user picks does.
- * - `service` property: the service it asks; the Canadian names, in English,
- *   by default (`GEONAMES_FR` is the French one). Set it before the user
- *   searches.
- * - `min-length`, `label`, `placeholder` and `error-text` have a default of
- *   its own (3 letters, and the texts in `location-search.constants.ts`), that
- *   applies while the page does not set them: the defaults are what the
- *   getters return, no attribute is written. A text the page sets empty stays
- *   empty: unlike an icon-only button, a search can do without a placeholder.
+ * - `map` property: the map it moves. Setting the value from the page does not
+ *   move it: only what the user picks does.
+ * - `service` property: the service it asks; the Canadian names in English by
+ *   default (`GEONAMES_FR` is the French one). Set it before the user searches.
+ * - `min-length`, `label`, `placeholder` and `error-text` have a default (3
+ *   letters, and the texts in `location-search.constants.ts`) that applies while
+ *   the page does not set them. A text the page sets empty stays empty.
  */
 class LocationSearch extends Typeahead<GeoName> {
     static readonly tagName: string = LocationSearchConstants.tagName;

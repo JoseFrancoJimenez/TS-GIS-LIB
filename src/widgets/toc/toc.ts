@@ -25,13 +25,10 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
 /**
- * Table of contents component: a list of layers, which the user turns on and
- * off, and that can be in groups. It knows nothing about the map or about where
- * the layers are kept: the page gives it the layers and does with what the user
- * does what it needs (show or hide a layer). It is a `NestedList` with a switch
- * in each layer. It only shows the layers in the order it is given: the user
- * cannot move them. It does not position itself: place it with CSS or add it to
- * a container, such as a panel.
+ * A list of layers, which the user turns on and off, in groups if needed. It
+ * knows nothing of the map: the page gives it the layers and acts on what the
+ * user does. It is a `NestedList` with a switch in each layer, in the order it
+ * is given: the user cannot move them. It does not position itself.
  *
  * ```typescript
  * const toc = new Toc();
@@ -54,41 +51,25 @@ const isListGroup = (item: NestedListItem): item is NestedListGroup =>
  * container.append(toc);
  * ```
  *
- * - `items` property: the layers and the groups, from the top: the first one
- *   is the one at the top of the list. A group has `children`. A layer is on
- *   unless it says `visible: false`, and the user cannot change it if it says
- *   `disabled: true`. A layer can have an `icon` (the classes of a Font Awesome
- *   icon, drawn before its switch to say what kind of layer it is) and `badges`
- *   (marks that say something of it, drawn after its switch: see below). A group is
- *   open unless it says `expanded: false`, which only counts the first time the
- *   toc sees it: when the items are given again, the groups that were there stay
- *   as the user left them. The `id` of every item is unique among all of them.
- *   Read it, and it has the toc as it is now (what is on, what is disabled, what
- *   its badges are and what is open), as new objects.
+ * - `items` property: the layers and groups, from the top. A group has
+ *   `children`. A layer is on unless `visible: false`, and the user cannot
+ *   change it if `disabled: true`. A layer can have an `icon` (Font Awesome
+ *   classes) and `badges`. A group is open unless `expanded: false`, which only
+ *   counts the first time the toc sees it: when the items are given again, the
+ *   groups keep what the user left. Ids are unique among all the items. Reading
+ *   it gives the toc as it is now, as new objects.
  * - `setVisible(id, visible)` and `setDisabled(id, disabled)`: the page changes
- *   a layer, for example when it is turned on somewhere else, or when it fails
- *   to load. They dispatch nothing, and ignore an id that is not a layer.
- * - **Badges**: a layer can have any number of them, each an icon with a name
- *   (`{ id, icon, label, tone? }`) that says something about the layer, such as
- *   that it is filtered or that it failed to load. The toc does not know what
- *   they mean: the page decides what to mark a layer with, and the words of the
- *   `label` (the name of the icon for assistive technology, and its tooltip) are
- *   its own. They are drawn after the switch, in the order they were added.
- *   `setBadge(id, badge)` adds one, or replaces the one of the layer that has the
- *   same `badge.id`, where it was; `removeBadge(id, badgeId)` takes it off. They
- *   dispatch nothing, and ignore an id that is not a layer. A `tone` (`info`,
- *   `warning` or `error`) gives the icon a colour. A badge with `clickable: true`
- *   is a button, with the label as its name, which the user can press (and reach
- *   with the keyboard); the others are only images.
- * - `badgeclick` event (bubbles): the user pressed a badge that is clickable,
- *   `{ id, badgeId }` as detail: the layer and the badge. The toc does nothing
- *   else: what pressing it means (open the filter of the layer, try it again) is
- *   up to the page.
- * - `visiblechange` event (bubbles): the user turned a layer on or off,
- *   `{ id, visible }` as detail. It is not dispatched when the page does it.
+ *   a layer. They dispatch nothing, and ignore unknown ids.
+ * - `setBadge(id, badge)` and `removeBadge(id, badgeId)`: add a badge to a layer
+ *   (or replace the one with the same `badge.id`), or take it off. See
+ *   `Badges`: the page decides what they mean. They dispatch nothing.
+ * - `badgeclick` event (bubbles): `{ id, badgeId }`, the layer and the badge
+ *   pressed. What it means is up to the page.
+ * - `visiblechange` event (bubbles): `{ id, visible }`, when the user turns a
+ *   layer on or off (not when the page does).
  *
- * CSS variables on the host: `--toc-indent` (of a group's items) and `--toc-gap`
- * (inside a row). The nested list's own variables (`--nested-list-*`) work too.
+ * CSS variables on the host: `--toc-indent`, `--toc-gap`, and the
+ * `--nested-list-*` ones.
  */
 class Toc extends WebComponent<TocElements> {
     static readonly tagName: string = TocConstants.tagName;
@@ -144,10 +125,7 @@ class Toc extends WebComponent<TocElements> {
         if (toggle) toggle.disabled = disabled;
     }
 
-    /**
-     * Adds a badge to a layer, or replaces the one it has with the same `id`,
-     * in its place. Dispatches nothing.
-     */
+    /** Adds a badge to a layer, or replaces the one with the same `id`. Dispatches nothing. */
     setBadge(id: string, badge: Badge): void {
         const record = this.#records.get(id);
         if (!record || record.isGroup) return;
@@ -167,11 +145,10 @@ class Toc extends WebComponent<TocElements> {
         this.#showBadges(id);
     }
 
-    /** Tells the list how to draw a layer, and draws the items there are. */
+    /** Tells the list how to draw a layer, and draws the items. */
     afterRender(): void {
         const { list } = this.elems;
-        // A layer is drawn by the toc: its icon, its switch and its badges. A
-        // group is the list's own: a button with its label, and what it holds.
+        // The toc draws a layer; the list draws a group.
         list.renderLeaf = (leaf) => this.#buildLayerRow(leaf.id);
         this.#draw();
     }
@@ -206,10 +183,8 @@ class Toc extends WebComponent<TocElements> {
     }
 
     /**
-     * Gives the list the items: a layer is only its `id` (it has no label of
-     * its own, since the switch has it) and a group its label and what it holds.
-     * The rows are drawn again, and the groups that are new and open are opened.
-     * Before the first render there is no list: it waits for it.
+     * Gives the list the items (a layer is only its `id`, as its switch has the
+     * label) and opens the groups that are new and open.
      */
     #draw(): void {
         if (!this.rendered) return;
@@ -269,7 +244,7 @@ class Toc extends WebComponent<TocElements> {
         });
     }
 
-    /** A layer: its icon (if any), its switch, which has its label, and its badges. */
+    /** A layer: its icon, its switch (which has the label) and its badges. */
     #buildLayerRow(id: string): HTMLElement {
         const record = this.#records.get(id);
         const row = document.createElement('div');
@@ -283,8 +258,7 @@ class Toc extends WebComponent<TocElements> {
             checked: record?.visible ?? true,
             disabled: record?.disabled ?? false,
         });
-        // Only the user flips it through its own `change`: setting `checked`
-        // from the page does not dispatch one.
+        // Only the user's flip dispatches `change`, not setting `checked`.
         toggle.addEventListener('change', () => this.#onToggle(id, toggle));
         this.#switches.set(id, toggle);
 
@@ -292,7 +266,7 @@ class Toc extends WebComponent<TocElements> {
         return row;
     }
 
-    /** The badges of a layer, with the ones it has. */
+    /** The badges of a layer. */
     #buildBadges(id: string): Badges {
         const box = new Badges();
         box.addEventListener('badgeclick', (event) =>
@@ -310,10 +284,7 @@ class Toc extends WebComponent<TocElements> {
         if (box) box.items = this.#records.get(id)?.badges ?? [];
     }
 
-    /**
-     * A badge of a layer was pressed. What the badges tell is the badge, and
-     * the toc says which layer it is on: the one it tells is its own.
-     */
+    /** A badge was pressed: the toc adds the layer to the event. */
     #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
         event.stopPropagation();
 
@@ -325,7 +296,7 @@ class Toc extends WebComponent<TocElements> {
         );
     }
 
-    /** The icon of a layer: decoration, so assistive technology skips it. */
+    /** The icon of a layer: decoration. */
     #buildIcon(classes: string): HTMLElement {
         const icon = document.createElement('i');
         icon.className = `${classes} ${css.icon}`;

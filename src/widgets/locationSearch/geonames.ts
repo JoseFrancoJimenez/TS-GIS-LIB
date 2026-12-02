@@ -24,10 +24,9 @@ const toGeoName = (service: GeoNamesService, item: GeoNameApiItem): GeoName => {
 };
 
 /**
- * The source of a typeahead that looks places up in a geographical names
- * service. It always returns a promise; the request is given the `signal` of
- * the search, so the typeahead can cancel it, and it fails when the service
- * does not answer well, so the typeahead says the search failed.
+ * The source of a typeahead that looks places up in a service. The request gets
+ * the `signal` of the search, so it can be cancelled, and it fails if the
+ * service does not answer well.
  */
 const createGeoNamesSource =
     (service: GeoNamesService = GEONAMES_EN): TypeaheadSource<GeoName> =>

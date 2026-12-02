@@ -26,12 +26,10 @@ const create = <K extends keyof HTMLElementTagNameMap>(
 };
 
 /**
- * Legend component: a card for each layer, which the user opens to see what the
- * symbols and the colours of the layer stand for. It knows nothing about the map
- * or about where the layers are kept: the page gives it what each layer says and
- * tells it which ones to show and in what order. It does not position itself:
- * place it, size it and make it scroll with CSS, or add it to a container, such
- * as a panel.
+ * A card for each layer, which the user opens to see what its symbols and
+ * colours stand for. It knows nothing of the map: the page gives it what each
+ * layer says, which ones to show and in what order. It does not position
+ * itself: place it with CSS or add it to a container.
  *
  * ```typescript
  * const legend = new Legend();
@@ -55,40 +53,25 @@ const create = <K extends keyof HTMLElementTagNameMap>(
  * container.append(legend);
  * ```
  *
- * - `layers` property: the layers, from the top: the first one is the first
- *   card. A layer has an `id` (unique), a `label`, and optionally a `sublabel`
- *   (a line of text inside the card), an `icon` (the classes of a Font Awesome
- *   icon, drawn before the label) and `entries`: each one is a `label` (and a
- *   `sublabel`) with a `symbol` (an image address) or a `color` (a swatch)
- *   before it. A layer is shown unless it says `visible: false`. Giving the
- *   layers again replaces the cards, and so closes them. Read it, and it has the
- *   layers as they are now (the order and which are shown), as new objects.
- * - `setVisible(id, visible)`: shows or hides the card of a layer. A card that
- *   is hidden keeps its place and whether it was open. It ignores an id that is
- *   not a layer.
- * - `badges` of a layer: marks drawn after its label, in the line of the card,
- *   that say something about the layer, such as that it is filtered or that it
- *   failed to load (`{ id, icon, label, tone?, clickable? }`: see `Badges`, the
- *   component that draws them). The legend does not know what they mean: the page
- *   decides, and the words are its own. `setBadge(id, badge)` adds one, or
- *   replaces the one of the layer with the same `badge.id`, where it was;
- *   `removeBadge(id, badgeId)` takes it off. They dispatch nothing, and ignore an
- *   id that is not a layer. Pressing a badge does not open or close the card.
- * - `badgeclick` event (bubbles): the user pressed a badge that is clickable,
- *   `{ id, badgeId }` as detail: the layer and the badge. What it means is up to
- *   the page.
- * - `order` property: the ids of the layers in the order the cards are in. Set
- *   it, and the cards go in that order: the ids it does not name go after the
- *   ones it does, as they were, and the ids that are not a layer are ignored.
- *   The user does not change it: the page does, so that the legend is in the
- *   same order as whatever else shows the layers.
+ * - `layers` property: the layers, from the top. A layer has an `id` (unique), a
+ *   `label`, and optionally a `sublabel`, an `icon` (Font Awesome classes) and
+ *   `entries`: a `label` (and `sublabel`) with a `symbol` (an image address) or
+ *   a `color` (a swatch). A layer is shown unless it says `visible: false`.
+ *   Giving the layers again replaces the cards, and so closes them.
+ * - `setVisible(id, visible)`: shows or hides a card; it keeps its place and
+ *   whether it was open. Unknown ids are ignored.
+ * - `badges` of a layer: marks after its label (see `Badges`), such as filtered
+ *   or failed to load. The page decides what they mean. `setBadge(id, badge)`
+ *   adds one or replaces the one with the same `badge.id`; `removeBadge(id,
+ *   badgeId)` takes it off. They dispatch nothing. Pressing a badge does not
+ *   open or close the card.
+ * - `badgeclick` event (bubbles): `{ id, badgeId }`, the layer and the badge.
+ * - `order` property: the ids of the layers in the order of the cards. Setting
+ *   it reorders them: the ids it does not name go after, as they were, and
+ *   unknown ids are ignored. The user does not change it: the page does.
  *
- * Each card is a native `<details>`, so the keyboard and the screen reader work
- * as the browser has them. The legend has no text of its own.
- *
- * CSS variables on the host: `--legend-color` (the text), `--legend-muted-color`
- * (the lines under a label and the arrow) and `--legend-border-color` (the lines
- * between the cards).
+ * Each card is a native `<details>`. CSS variables on the host:
+ * `--legend-color`, `--legend-muted-color` and `--legend-border-color`.
  */
 class Legend extends WebComponent {
     static readonly tagName: string = LegendConstants.tagName;
@@ -143,10 +126,7 @@ class Legend extends WebComponent {
         if (card) card.hidden = !visible;
     }
 
-    /**
-     * Adds a badge to a layer, or replaces the one it has with the same `id`,
-     * in its place. Dispatches nothing, and ignores an id that is not a layer.
-     */
+    /** Adds a badge to a layer, or replaces the one with the same `id`. */
     setBadge(id: string, badge: Badge): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;
@@ -160,7 +140,7 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
-    /** Takes a badge off a layer. Dispatches nothing, and ignores an id that is not a layer. */
+    /** Takes a badge off a layer. */
     removeBadge(id: string, badgeId: string): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;
@@ -171,12 +151,12 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
-    /** It has no template: the cards are its children, drawn in `afterRender()`. */
+    /** No template: the cards are its children. */
     override html(): string {
         return '';
     }
 
-    /** Draws the layers there are. Before the first render there is nowhere to. */
+    /** Draws the layers there are. */
     afterRender(): void {
         this.#draw();
     }
@@ -201,7 +181,7 @@ class Legend extends WebComponent {
         );
     }
 
-    /** The card of a layer: its icon and label, and inside, its text and entries. */
+    /** The card of a layer: its icon, label and badges, and inside, its text and entries. */
     #buildCard(layer: Layer): HTMLDetailsElement {
         const card = create('details', css.layer);
         card.hidden = !layer.visible;
@@ -223,15 +203,14 @@ class Legend extends WebComponent {
         return card;
     }
 
-    /** The badges of a layer, after its label, with the ones it has. */
+    /** The badges of a layer, after its label. */
     #buildBadges(layer: Layer): Badges {
         const box = new Badges();
         box.items = layer.badges ?? [];
         box.addEventListener('badgeclick', (event) =>
             this.#onBadgeClick(layer.id, event as CustomEvent<BadgeClickDetail>)
         );
-        // The badges are in the line that opens and closes the card: pressing
-        // one does not open or close it.
+        // They are in the line that toggles the card: pressing one must not.
         box.addEventListener('click', (event) => event.preventDefault());
 
         this.#badgeBoxes.set(layer.id, box);
@@ -245,10 +224,7 @@ class Legend extends WebComponent {
         if (box && layer) box.items = layer.badges ?? [];
     }
 
-    /**
-     * A badge of a layer was pressed. What the badges tell is the badge, and the
-     * legend says which layer it is on: the event it tells is its own.
-     */
+    /** A badge was pressed: the legend adds the layer to the event. */
     #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
         event.stopPropagation();
 
@@ -260,7 +236,7 @@ class Legend extends WebComponent {
         );
     }
 
-    /** The icon of a layer: decoration, so assistive technology skips it. */
+    /** The icon of a layer: decoration. */
     #buildIcon(classes: string): HTMLElement {
         const icon = create('i', `${classes} ${css.icon}`);
         icon.setAttribute('aria-hidden', 'true');

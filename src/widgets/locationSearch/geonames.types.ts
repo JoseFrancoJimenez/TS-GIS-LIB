@@ -10,9 +10,8 @@ interface GeoName {
 }
 
 /**
- * The service that is asked for places: where it is, how it is asked and the
- * names of the provinces its codes stand for. `GEONAMES_EN` and `GEONAMES_FR`
- * are the two of the Canadian Geographical Names Database.
+ * The service that is asked for places. `GEONAMES_EN` and `GEONAMES_FR` are the
+ * two of the Canadian Geographical Names Database.
  */
 interface GeoNamesService {
     /** The URL of the search, without the query string. */

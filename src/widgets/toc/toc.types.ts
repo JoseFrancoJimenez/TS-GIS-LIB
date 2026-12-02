@@ -9,19 +9,11 @@ interface TocLayer {
     label: string;
     /** Whether it is on. On unless it says `false`. */
     visible?: boolean;
-    /** Whether the user cannot turn it on or off, such as a layer that failed to load. */
+    /** Whether the user cannot turn it on or off (a layer that failed to load, say). */
     disabled?: boolean;
-    /**
-     * What the page says of the layer: marks drawn after its switch, in this
-     * order, such as one that says it is filtered or that it failed to load. The
-     * `id` of each is unique among the badges of the layer.
-     */
+    /** Marks drawn after its switch, in this order. The `id` of each is unique among the layer's badges. */
     badges?: readonly Badge[];
-    /**
-     * The classes of an icon (Font Awesome, as in the button) drawn before the
-     * switch, to say what kind of layer it is. It is decoration: the label says
-     * it all, so the icon is hidden from assistive technology.
-     */
+    /** The classes of an icon (Font Awesome) drawn before the switch. It is decoration. */
     icon?: string;
 }
 
@@ -31,11 +23,7 @@ interface TocGroup {
     id: string;
     label: string;
     children: readonly TocItem[];
-    /**
-     * Whether it starts open. It does unless it says `false`. It only counts
-     * when the group is new to the toc: one that was already there, when the
-     * items are given again, stays as the user left it.
-     */
+    /** Whether it starts open (it does unless `false`). It only counts when the group is new to the toc. */
     expanded?: boolean;
 }
 

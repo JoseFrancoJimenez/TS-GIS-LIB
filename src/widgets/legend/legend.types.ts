@@ -7,7 +7,7 @@ interface LegendEntry {
     sublabel?: string;
     /** The address of an image, drawn before the label. It wins over `color`. */
     symbol?: string;
-    /** A CSS colour: a swatch drawn before the label when there is no `symbol`. White if there is neither. */
+    /** A CSS colour: a swatch before the label when there is no `symbol`. */
     color?: string;
 }
 
@@ -18,21 +18,13 @@ interface LegendLayer {
     label: string;
     /** A line of text under the label, inside the card. */
     sublabel?: string;
-    /**
-     * The classes of an icon (Font Awesome, as in the button) drawn before the
-     * label, to say what kind of layer it is. It is decoration: the label says
-     * it all, so the icon is hidden from assistive technology.
-     */
+    /** The classes of an icon (Font Awesome) drawn before the label. It is decoration. */
     icon?: string;
     /** What the symbols of the layer stand for. A layer with none has only its text. */
     entries?: readonly LegendEntry[];
     /** Whether the card is shown. It is unless it says `false`. */
     visible?: boolean;
-    /**
-     * What the page says of the layer: marks drawn after its label, in this
-     * order, such as one that says it is filtered or that it failed to load. The
-     * `id` of each is unique among the badges of the layer.
-     */
+    /** Marks drawn after its label, in this order. The `id` of each is unique among the layer's badges. */
     badges?: readonly Badge[];
 }
 
