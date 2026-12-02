@@ -3,6 +3,7 @@ import * as BadgesConstants from './badges.constants';
 import type { Badge, BadgeClickDetail } from './badges.types';
 import { WebComponent } from '@/components';
 import type { RootClasses } from '@/components';
+import { Button } from '@/ui/buttons';
 
 const css = BadgesConstants.CSS_CLASSES;
 
@@ -16,7 +17,7 @@ const css = BadgesConstants.CSS_CLASSES;
  *
  * ```typescript
  * const badges = new Badges();
- * badges.badges = [
+ * badges.items = [
  *     { id: 'filtered', icon: 'fa-solid fa-filter', label: 'Filtered', tone: 'info' },
  * ];
  * badges.setBadge({
@@ -28,7 +29,7 @@ const css = BadgesConstants.CSS_CLASSES;
  * badges.removeBadge('filtered');
  * ```
  *
- * - `badges` property: the badges, in the order they are drawn. Read it, and it
+ * - `items` property: the badges, in the order they are drawn. Read it, and it
  *   has the badges as they are now, as new objects.
  * - `setBadge(badge)` adds a badge, or replaces the one that has the same `id`,
  *   where it was; `removeBadge(id)` takes it off. They dispatch nothing.
@@ -50,29 +51,29 @@ class Badges extends WebComponent {
     static readonly tagName: string = BadgesConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
-    #badges: Badge[] = [];
+    #items: Badge[] = [];
 
     /** The badges, in the order they are drawn. */
-    get badges(): Badge[] {
-        return this.#badges.map((badge) => ({ ...badge }));
+    get items(): Badge[] {
+        return this.#items.map((badge) => ({ ...badge }));
     }
 
-    set badges(badges: readonly Badge[]) {
-        this.#badges = badges.map((badge) => ({ ...badge }));
+    set items(badges: readonly Badge[]) {
+        this.#items = badges.map((badge) => ({ ...badge }));
         this.#draw();
     }
 
     /** Adds a badge, or replaces the one with the same `id`, in its place. */
     setBadge(badge: Badge): void {
-        const index = this.#badges.findIndex(({ id }) => id === badge.id);
-        if (index === -1) this.#badges.push({ ...badge });
-        else this.#badges[index] = { ...badge };
+        const index = this.#items.findIndex(({ id }) => id === badge.id);
+        if (index === -1) this.#items.push({ ...badge });
+        else this.#items[index] = { ...badge };
         this.#draw();
     }
 
     /** Takes a badge off. */
     removeBadge(badgeId: string): void {
-        this.#badges = this.#badges.filter(({ id }) => id !== badgeId);
+        this.#items = this.#items.filter(({ id }) => id !== badgeId);
         this.#draw();
     }
 
@@ -90,9 +91,7 @@ class Badges extends WebComponent {
     #draw(): void {
         if (!this.rendered) return;
 
-        this.replaceChildren(
-            ...this.#badges.map((badge) => this.#build(badge))
-        );
+        this.replaceChildren(...this.#items.map((badge) => this.#build(badge)));
     }
 
     /** A badge: an image, or a button if it can be pressed. */
@@ -108,18 +107,14 @@ class Badges extends WebComponent {
             return image;
         }
 
-        // A button: the icon is decoration, and the button has the name.
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = [css.button, ...classes].filter(Boolean).join(' ');
+        // A `Button`: it hides its icon, and the label is its name.
+        const button = new Button().configure({
+            className: [css.button, ...classes].filter(Boolean).join(' '),
+            icon,
+            title: label,
+        });
         button.setAttribute('aria-label', label);
-        button.title = label;
         button.addEventListener('click', () => this.#dispatchBadgeClick(id));
-
-        const glyph = document.createElement('i');
-        glyph.className = icon;
-        glyph.setAttribute('aria-hidden', 'true');
-        button.append(glyph);
         return button;
     }
 

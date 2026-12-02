@@ -627,8 +627,8 @@ describe('Toc', () => {
             ]);
 
             const [badge] = badgesOf(toc, 'roads');
-            expect(badge.localName).toBe('button');
-            expect(badge.getAttribute('type')).toBe('button');
+            expect(badge.localName).toBe('button-component');
+            expect(badge.querySelector('button')).not.toBeNull();
             expect(badge.getAttribute('aria-label')).toBe('Filtered');
             expect(badge.title).toBe('Filtered');
             expect(badge.getAttribute('role')).toBeNull();
@@ -647,7 +647,7 @@ describe('Toc', () => {
             const [badge] = badgesOf(toc, 'roads');
             const icon = badge.querySelector('i')!;
             expect(icon.classList.contains('fa-filter')).toBe(true);
-            expect(icon.getAttribute('aria-hidden')).toBe('true');
+            expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
         });
 
         it('draws a badge that is not clickable as an image, not a button', () => {
@@ -712,7 +712,9 @@ describe('Toc', () => {
 
             toc.setBadge('roads', { ...filtered, clickable: true });
 
-            expect(badgesOf(toc, 'roads')[0].localName).toBe('button');
+            expect(badgesOf(toc, 'roads')[0].localName).toBe(
+                'button-component'
+            );
             const [, transport] = toc.items as TocGroup[];
             const [roads] = transport.children as TocLayer[];
             expect(roads.badges?.[0].clickable).toBe(true);

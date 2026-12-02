@@ -307,7 +307,7 @@ class Toc extends WebComponent<TocElements> {
     /** Gives the badges of a layer the ones it has now. */
     #showBadges(id: string): void {
         const box = this.#badgeBoxes.get(id);
-        if (box) box.badges = this.#records.get(id)?.badges ?? [];
+        if (box) box.items = this.#records.get(id)?.badges ?? [];
     }
 
     /**

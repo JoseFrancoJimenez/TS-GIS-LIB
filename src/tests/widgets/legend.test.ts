@@ -274,7 +274,7 @@ describe('Legend', () => {
             legend.addEventListener('badgeclick', heard);
 
             cardOf(legend, 'Roads')
-                .querySelector<HTMLElement>('button.badges__button')!
+                .querySelector<HTMLElement>('.badges__button')!
                 .click();
 
             expect(heard).toHaveBeenCalledTimes(1);
@@ -288,7 +288,7 @@ describe('Legend', () => {
             legend.setBadge('roads', filtered);
             const card = cardOf(legend, 'Roads');
 
-            card.querySelector<HTMLElement>('button.badges__button')!.click();
+            card.querySelector<HTMLElement>('.badges__button')!.click();
 
             expect(card.open).toBe(false);
         });

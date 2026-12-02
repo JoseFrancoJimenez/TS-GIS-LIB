@@ -19,7 +19,7 @@ const failed: Badge = {
 
 const create = (badges: Badge[] = []): Badges => {
     const element = new Badges();
-    element.badges = badges;
+    element.items = badges;
     return document.body.appendChild(element);
 };
 
@@ -73,7 +73,7 @@ describe('Badges', () => {
 
         it('shows the badges it was given before it was in the page', () => {
             const element = new Badges();
-            element.badges = [filtered];
+            element.items = [filtered];
 
             document.body.append(element);
 
@@ -87,8 +87,8 @@ describe('Badges', () => {
         it('is a button, with the label as its name', () => {
             const [badge] = drawn(create([pressable]));
 
-            expect(badge.localName).toBe('button');
-            expect(badge.getAttribute('type')).toBe('button');
+            expect(badge.localName).toBe('button-component');
+            expect(badge.querySelector('button')).not.toBeNull();
             expect(badge.getAttribute('aria-label')).toBe('Filtered');
             expect(badge.title).toBe('Filtered');
             expect(badge.getAttribute('role')).toBeNull();
@@ -100,7 +100,7 @@ describe('Badges', () => {
 
             const icon = badge.querySelector('i')!;
             expect(icon.classList.contains('fa-filter')).toBe(true);
-            expect(icon.getAttribute('aria-hidden')).toBe('true');
+            expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
         });
 
         it('dispatches badgeclick with the badge when it is pressed, and it bubbles', () => {
@@ -206,9 +206,9 @@ describe('Badges', () => {
         it('gives the badges as they are, as copies', () => {
             const element = create([filtered]);
 
-            element.badges[0].label = 'Changed';
+            element.items[0].label = 'Changed';
 
-            expect(element.badges).toEqual([filtered]);
+            expect(element.items).toEqual([filtered]);
             expect(drawn(element)[0].title).toBe('Filtered');
         });
 
@@ -218,13 +218,13 @@ describe('Badges', () => {
 
             given[0].label = 'Changed';
 
-            expect(element.badges[0].label).toBe('Filtered');
+            expect(element.items[0].label).toBe('Filtered');
         });
 
         it('replaces the badges when it is given others', () => {
             const element = create([filtered]);
 
-            element.badges = [failed];
+            element.items = [failed];
 
             expect(drawn(element).map((badge) => badge.title)).toEqual([
                 'Could not load',

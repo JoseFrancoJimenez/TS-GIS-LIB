@@ -248,7 +248,7 @@ describe('the table of contents of the app', () => {
             });
 
             const badge = li(toc, first.id).querySelector('.badges__badge');
-            expect(badge?.localName).toBe('button');
+            expect(badge?.localName).toBe('button-component');
         });
 
         it('is marked once when the state filters it again', () => {
@@ -332,7 +332,7 @@ describe('the table of contents of the app', () => {
             fail(first.id);
 
             const badge = li(toc, first.id).querySelector('.badges__badge');
-            expect(badge?.localName).toBe('button');
+            expect(badge?.localName).toBe('button-component');
         });
 
         it('takes the mark off when the layer loads', () => {

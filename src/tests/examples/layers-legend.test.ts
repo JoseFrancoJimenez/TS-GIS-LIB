@@ -179,8 +179,8 @@ describe('LayersLegend', () => {
             state.updateLayerFailed({ layerId: first.id, failed: true });
 
             const [funnel, warning] = legend.querySelectorAll('.badges__badge');
-            expect(funnel.localName).toBe('button');
-            expect(warning.localName).toBe('button');
+            expect(funnel.localName).toBe('button-component');
+            expect(warning.localName).toBe('button-component');
         });
     });
 });

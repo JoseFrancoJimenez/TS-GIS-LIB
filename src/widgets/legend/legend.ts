@@ -226,7 +226,7 @@ class Legend extends WebComponent {
     /** The badges of a layer, after its label, with the ones it has. */
     #buildBadges(layer: Layer): Badges {
         const box = new Badges();
-        box.badges = layer.badges ?? [];
+        box.items = layer.badges ?? [];
         box.addEventListener('badgeclick', (event) =>
             this.#onBadgeClick(layer.id, event as CustomEvent<BadgeClickDetail>)
         );
@@ -242,7 +242,7 @@ class Legend extends WebComponent {
     #showBadges(id: string): void {
         const box = this.#badgeBoxes.get(id);
         const layer = this.#layers.find((each) => each.id === id);
-        if (box && layer) box.badges = layer.badges ?? [];
+        if (box && layer) box.items = layer.badges ?? [];
     }
 
     /**
