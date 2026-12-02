@@ -4,7 +4,6 @@ import OLMap from 'ol/Map.js';
 import View from 'ol/View.js';
 import Point from 'ol/geom/Point.js';
 import Polygon from 'ol/geom/Polygon.js';
-import { fromLonLat } from 'ol/proj.js';
 import Draw, { DrawEvent } from 'ol/interaction/Draw.js';
 import type Layer from 'ol/layer/Layer.js';
 import VectorLayer from 'ol/layer/Vector.js';
@@ -14,7 +13,7 @@ import VectorSource from 'ol/source/Vector.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from './stub-resize-observer';
 import { DrawTools, TurfGisTools } from '@/components/mapping';
-import type { DrawToolsOptions, GisTools } from '@/components/mapping';
+import type { DrawToolsOptions } from '@/components/mapping';
 
 const created: DrawTools[] = [];
 
@@ -30,14 +29,11 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-const create = (
-    options: DrawToolsOptions = {},
-    gisTools: GisTools = new TurfGisTools()
-) => {
+const create = (options: DrawToolsOptions = {}) => {
     const map = new OLMap({
         view: new View({ projection: 'EPSG:3857', center: [0, 0], zoom: 2 }),
     });
-    const tools = new DrawTools(map, gisTools, options);
+    const tools = new DrawTools(map, new TurfGisTools(), options);
     created.push(tools);
     const layer = map.getLayers().getArray()[0] as VectorLayer<VectorSource>;
     const source = layer.getSource()!;
@@ -69,16 +65,6 @@ const square = (x: number, y: number, size = 1000): Feature<Polygon> =>
             ],
         ])
     );
-
-/** A point at a longitude and a latitude, as the map has it. */
-const pointAt = (longitude: number, latitude: number): Feature<Point> =>
-    new Feature(new Point(fromLonLat([longitude, latitude])));
-
-/** How wide a feature is, in the meters of the map. */
-const widthOf = (feature: Feature): number => {
-    const [minX, , maxX] = feature.getGeometry()!.getExtent();
-    return maxX - minX;
-};
 
 /** The user starts a figure: the draw interaction says so. */
 const startSketch = (draw: Draw, feature = new Feature(new Point([0, 0]))) => {
@@ -638,150 +624,6 @@ describe('DrawTools', () => {
             source.addFeature(square(0, 0));
 
             expect(onChanged).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('buffer()', () => {
-        it('draws a polygon around each point of the layer, of type buffer', async () => {
-            const { tools, source } = create();
-            source.addFeatures([pointAt(-75.7, 45.4), pointAt(-79.4, 43.7)]);
-
-            const buffers = await tools.buffer(1, 'kilometers');
-
-            expect(buffers).toHaveLength(2);
-            for (const buffer of buffers) {
-                expect(buffer.getGeometry()?.getType()).toBe('Polygon');
-                expect(buffer.get('type')).toBe('buffer');
-            }
-            // The two points are still there, with their polygons.
-            expect(tools.features).toHaveLength(4);
-        });
-
-        it('says the layer changed for each polygon it adds', async () => {
-            const { tools, source, heard } = create();
-            source.addFeatures([pointAt(-75.7, 45.4), pointAt(-79.4, 43.7)]);
-            const onChanged = heard('changed');
-
-            await tools.buffer(1, 'kilometers');
-
-            expect(onChanged.mock.calls.map(([event]) => event)).toEqual([
-                { type: 'add' },
-                { type: 'add' },
-            ]);
-        });
-
-        it('draws it as far from the point as it is told: twice the distance, twice as wide', async () => {
-            const { tools, source } = create();
-            source.addFeature(pointAt(-75.7, 45.4));
-            const [near] = await tools.buffer(1, 'kilometers');
-            const [far] = await tools.buffer(2, 'kilometers');
-
-            expect(widthOf(far) / widthOf(near)).toBeCloseTo(2, 1);
-        });
-
-        it('measures in the unit it is told', async () => {
-            const { tools, source } = create();
-            source.addFeature(pointAt(-75.7, 45.4));
-            const [kilometers] = await tools.buffer(1, 'kilometers');
-            const [miles] = await tools.buffer(1, 'miles');
-
-            // A mile is 1.609 kilometres.
-            expect(widthOf(miles) / widthOf(kilometers)).toBeCloseTo(1.609, 1);
-        });
-
-        it('buffers only the points that are selected, if some are', async () => {
-            const { tools, map, layer, source } = create();
-            const chosen = pointAt(-75.7, 45.4);
-            source.addFeatures([chosen, pointAt(-79.4, 43.7)]);
-            tools.startSelect();
-            clickOn(map, layer, chosen);
-
-            const buffers = await tools.buffer(1, 'kilometers');
-
-            expect(buffers).toHaveLength(1);
-        });
-
-        it('buffers every point when nothing is selected', async () => {
-            const { tools, source } = create();
-            source.addFeatures([
-                pointAt(-75.7, 45.4),
-                pointAt(-79.4, 43.7),
-                pointAt(-73.6, 45.5),
-            ]);
-
-            expect(await tools.buffer(1, 'kilometers')).toHaveLength(3);
-        });
-
-        it('leaves out what is not a point, selected or not', async () => {
-            const { tools, map, layer, source } = create();
-            const area = square(0, 0);
-            source.addFeatures([area, pointAt(-75.7, 45.4)]);
-
-            expect(await tools.buffer(1, 'kilometers')).toHaveLength(1);
-
-            tools.startSelect();
-            clickOn(map, layer, area);
-            // Something is selected, and it is not a point: there is nothing to buffer.
-            expect(await tools.buffer(1, 'kilometers')).toEqual([]);
-        });
-
-        it('has nothing to do on a layer with no points', async () => {
-            const { tools, source } = create();
-            source.addFeature(square(0, 0));
-
-            expect(await tools.buffer(1, 'kilometers')).toEqual([]);
-            expect(tools.features).toHaveLength(1);
-        });
-
-        it('asks the GIS tools for each point, in longitude and latitude, with the distance and the unit', async () => {
-            const bufferPoint = vi.fn().mockResolvedValue(null);
-            const { tools, source } = create({}, {
-                bufferPoint,
-            } as unknown as GisTools);
-            source.addFeature(pointAt(-75.7, 45.4));
-
-            await tools.buffer(5, 'miles');
-
-            expect(bufferPoint).toHaveBeenCalledTimes(1);
-            const [request] = bufferPoint.mock.calls[0];
-            expect(request.distance).toBe(5);
-            expect(request.unit).toBe('miles');
-            expect(request.feature.type).toBe('Feature');
-            expect(request.feature.geometry.type).toBe('Point');
-            expect(request.feature.geometry.coordinates[0]).toBeCloseTo(
-                -75.7,
-                5
-            );
-            expect(request.feature.geometry.coordinates[1]).toBeCloseTo(
-                45.4,
-                5
-            );
-        });
-
-        it('leaves out a point that the GIS tools give no polygon for', async () => {
-            const bufferPoint = vi.fn().mockResolvedValue(null);
-            const { tools, source } = create({}, {
-                bufferPoint,
-            } as unknown as GisTools);
-            source.addFeature(pointAt(-75.7, 45.4));
-
-            expect(await tools.buffer(1, 'kilometers')).toEqual([]);
-            expect(tools.features).toHaveLength(1);
-        });
-
-        it('can be merged afterwards: polygons that overlap become one', async () => {
-            const { tools, source } = create();
-            // Two points 1 km apart, buffered at 1 km: the polygons overlap.
-            source.addFeatures([pointAt(-75.7, 45.4), pointAt(-75.7, 45.409)]);
-            await tools.buffer(1, 'kilometers');
-
-            const merged = tools.merge()!;
-
-            // One polygon for the two buffers (they overlap) that also holds the points.
-            const polygons = merged.filter(
-                (feature) => feature.getGeometry()?.getType() !== 'Point'
-            );
-            expect(polygons).toHaveLength(1);
         });
     });
 });

@@ -3,17 +3,17 @@ import { toLonLat } from 'ol/proj';
 import './gis-application-example.css';
 import './toolbars/toolbars.css';
 import {
+    AOI_TOOL,
     FILTER_TOOL,
-    GEOMETRY_TOOL,
     SEARCH_TOOL,
     stackPanels,
     TOC_TOOL,
     TOOLBARS,
 } from './toolbars';
 import {
+    AreaOfInterest,
     BADGES,
     DataAccuracyNotice,
-    GeometryTools,
     LayerLoadErrors,
     LayersFilter,
     LayersLegend,
@@ -58,8 +58,8 @@ import { ZoomControl } from '@/widgets/zoomControl';
  * The template declares what is there from the start, as tags: the
  * `MapUIShell`, with the click popup and two notices in it (the accuracy of the
  * data, and the layers that did not load), and the tools of the toolbars (the
- * home button, the search, the geometry tools, the table of contents, the filter
- * and the legend).
+ * home button, the area of interest, the search, the table of contents, the
+ * filter and the legend).
  * The template says `mapHost()` is the shell: the map uses that shell as it is,
  * instead of creating one inside an element. `initialize()` gives the map to
  * the tools that act on it, hands them all to the `ToolbarBuilder`, which moves
@@ -96,7 +96,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         const { tagName: loadErrors } = LayerLoadErrors;
         const { tagName: home } = HomeButton;
         const { tagName: search } = LocationSearch;
-        const { tagName: geometry } = GeometryTools;
+        const { tagName: aoi } = AreaOfInterest;
         const { tagName: toc } = LayersToc;
         const { tagName: filter } = LayersFilter;
         const { tagName: legend } = LayersLegend;
@@ -127,8 +127,8 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
                  ToolbarBuilder, which moves each one to its toolbar or its
                  panel. The search is as wide as the panel (toolbars.css). -->
             <${home} data-elem="home" data-app-widget></${home}>
+            <${aoi} data-elem="aoi" data-app-widget></${aoi}>
             <${search} class="location-search" data-elem="search" data-app-widget></${search}>
-            <${geometry} data-elem="geometry" data-app-widget></${geometry}>
             <${toc} data-elem="toc" data-app-widget></${toc}>
             <${filter} data-elem="filter" data-app-widget></${filter}>
             <${legend} data-elem="legend" data-app-widget></${legend}>
@@ -137,7 +137,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
 
     /**
      * Mounts the map, as the base does, and puts the widgets on it. The map is
-     * one of OpenLayers: the geometry tools draw with its draw tools.
+     * one of OpenLayers: the area of interest draws with its draw tools.
      */
     override initialize(map: OlLibMap): void {
         super.initialize(map);
@@ -151,10 +151,10 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         );
 
         // The tools that act on the map are given it; the rest follow the state.
-        const { home, search, geometry } = this.widgets;
+        const { home, search, aoi } = this.widgets;
         home.configure({ map });
         search.configure({ map });
-        geometry.configure({ map });
+        aoi.configure({ map });
 
         // The builder makes the toolboxes and the application puts each one in
         // its corner, after the zoom control.
@@ -164,7 +164,7 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         map.shell.addContent(topRight.toolbox, 'topRight');
         map.shell.addContent(bottomRight.toolbox, 'bottomRight');
         this.#connectSearch();
-        this.#connectGeometryTools();
+        this.#connectAreaOfInterest();
         this.#connectLayerTools();
 
         // The scale line is the one of the map engine, not a widget of ours.
@@ -193,14 +193,15 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     }
 
     /**
-     * Connects the geometry tools to the panel they are in: when the tool is put
-     * away (another one opens, or the panel closes) the mode that is on is turned
-     * off, so that the map is not drawn on with nothing to show it.
+     * Connects the area of interest to the panel it is in: it draws while its
+     * tool is open, and is turned off when the tool is put away (another one
+     * opens, or the panel closes), so that the map is not drawn on with nothing
+     * to show it.
      */
-    #connectGeometryTools(): void {
+    #connectAreaOfInterest(): void {
         this.#toolbars.topLeft.toolbox.addEventListener(
             'toolchange',
-            this.#onGeometryToolChange
+            this.#onAreaOfInterestToolChange
         );
     }
 
@@ -236,9 +237,12 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
         if (active === SEARCH_TOOL) this.widgets.search.focus();
     };
 
-    #onGeometryToolChange = (event: Event): void => {
+    #onAreaOfInterestToolChange = (event: Event): void => {
         const { active } = (event as CustomEvent<ToolChangeDetail>).detail;
-        if (active !== GEOMETRY_TOOL) this.widgets.geometry.stop();
+        const { aoi } = this.widgets;
+
+        if (active === AOI_TOOL) aoi.start();
+        else aoi.stop();
     };
 
     #onBadgeClick = (event: Event): void => {
@@ -259,12 +263,12 @@ class GISApplicationExample extends GISApplication<ExampleWidgets> {
     };
 
     /**
-     * Shows the clicked coordinates in the popup, unless a mode of the geometry
-     * tools is on: then a click draws or selects, and is not a question about
-     * where it was.
+     * Shows the clicked coordinates in the popup, unless the area of interest is
+     * drawing or selecting: then a click draws or selects, and is not a question
+     * about where it was.
      */
     #onMapClick = (payload: object): void => {
-        if (this.widgets.geometry.active) return;
+        if (this.widgets.aoi.active) return;
 
         const { clickPopup, clickBody } = this.widgets;
         const { coordinate, originalEvent } = payload as MapBrowserEvent;

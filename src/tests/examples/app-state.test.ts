@@ -448,6 +448,91 @@ describe('the state of the app', () => {
         });
     });
 
+    describe('the area of interest', () => {
+        const area = {
+            type: 'Polygon',
+            coordinates: [
+                [
+                    [0, 0],
+                    [1, 0],
+                    [1, 1],
+                    [0, 0],
+                ],
+            ],
+        } as const;
+
+        it('is none at the start', () => {
+            expect(create().getAOI()).toBeNull();
+        });
+
+        it('is the one that was set, as a copy: changing it does not change the state', () => {
+            const state = create();
+            state.updateAOI({ aoi: structuredClone(area) as never });
+
+            const got = state.getAOI() as unknown as { type: string };
+            got.type = 'Point';
+
+            expect(state.getAOI()).toEqual(area);
+        });
+
+        it('tells the change, with a copy of the area', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('aoiChanged', heard);
+            const aoi = structuredClone(area) as never;
+
+            state.updateAOI({ aoi });
+
+            expect(heard).toHaveBeenCalledTimes(1);
+            expect(heard).toHaveBeenCalledWith({ aoi: area });
+            expect(heard.mock.calls[0][0].aoi).not.toBe(aoi);
+        });
+
+        it('has a new area replace the one it had, and tells it', () => {
+            const state = create();
+            state.updateAOI({ aoi: structuredClone(area) as never });
+            const heard = vi.fn();
+            state.on('aoiChanged', heard);
+            const other = { type: 'Point', coordinates: [5, 5] } as const;
+
+            state.updateAOI({ aoi: structuredClone(other) as never });
+
+            expect(state.getAOI()).toEqual(other);
+            expect(heard).toHaveBeenCalledWith({ aoi: other });
+        });
+
+        it('takes it away with null, and tells it', () => {
+            const state = create();
+            state.updateAOI({ aoi: structuredClone(area) as never });
+            const heard = vi.fn();
+            state.on('aoiChanged', heard);
+
+            state.updateAOI({ aoi: null });
+
+            expect(state.getAOI()).toBeNull();
+            expect(heard).toHaveBeenCalledWith({ aoi: null });
+        });
+
+        it('tells nobody when there was none and none is set', () => {
+            const state = create();
+            const heard = vi.fn();
+            state.on('aoiChanged', heard);
+
+            state.updateAOI({ aoi: null });
+
+            expect(heard).not.toHaveBeenCalled();
+        });
+
+        it('is not touched by the layers it is given', () => {
+            const state = create();
+            state.updateAOI({ aoi: structuredClone(area) as never });
+
+            state.initializeLayers([layer('z')]);
+
+            expect(state.getAOI()).toEqual(area);
+        });
+    });
+
     describe('AppState', () => {
         it('is a state, shared by the app', () => {
             expect(AppState).toBeInstanceOf(State);

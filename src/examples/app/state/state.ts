@@ -1,5 +1,7 @@
 import type { LayerConfig } from '../config';
+import type { Geometry } from 'geojson';
 import type {
+    AoiParams,
     AppStateEvents,
     FilterParams,
     LayerFailedParams,
@@ -11,8 +13,8 @@ import { Evented } from '@/components';
 /**
  * What the widgets of the app share: the layers, which of them are on (the
  * order they are drawn in is the one they are given in, and it does not change),
- * how they are filtered and which of them could not be
- * loaded. A widget changes it with `update...()` and hears the others' changes
+ * how they are filtered, which of them could not be
+ * loaded and the area of interest the user applied. A widget changes it with `update...()` and hears the others' changes
  * with `on()`, so none of them knows the others: the table of contents does not
  * touch the map, and the map does not know the table of contents. It is the
  * state that tells each one what changed. The state is a singleton (`AppState`),
@@ -42,6 +44,7 @@ class State extends Evented<AppStateEvents> {
     /** How each filtered layer is filtered, in the order they were filtered. */
     #filters = new Map<string, LayerFilter>();
     #failed = new Set<string>();
+    #aoi: Geometry | null = null;
 
     /**
      * Sets the layers, which replace the ones there were. The order they are
@@ -164,6 +167,22 @@ class State extends Evented<AppStateEvents> {
     retryLayer(layerId: string): void {
         this.#get(layerId);
         this.emit('layerRetryRequested', { layerId });
+    }
+
+    /** The area of interest that is applied, or `null` if there is none. */
+    getAOI(): Geometry | null {
+        return structuredClone(this.#aoi);
+    }
+
+    /**
+     * Sets the area of interest, or takes it away with `null`. Taking away what
+     * is not there tells nobody.
+     */
+    updateAOI({ aoi }: AoiParams): void {
+        if (aoi === null && this.#aoi === null) return;
+
+        this.#aoi = structuredClone(aoi);
+        this.emit('aoiChanged', { aoi: structuredClone(aoi) });
     }
 
     #get(layerId: string): LayerConfig {

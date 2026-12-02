@@ -1,0 +1,513 @@
+// @vitest-environment jsdom
+import Feature from 'ol/Feature.js';
+import type OLMap from 'ol/Map.js';
+import BaseEvent from 'ol/events/Event.js';
+import Point from 'ol/geom/Point.js';
+import Polygon from 'ol/geom/Polygon.js';
+import Draw, { DrawEvent } from 'ol/interaction/Draw.js';
+import type Layer from 'ol/layer/Layer.js';
+import type VectorLayer from 'ol/layer/Vector.js';
+import type VectorSource from 'ol/source/Vector.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubResizeObserver } from '../mapping/stub-resize-observer';
+import { State } from '../../examples/app/state';
+import { AreaOfInterest } from '../../examples/app/ui/area-of-interest';
+import { OlLibMap } from '@/components/mapping';
+import type { DrawTools } from '@/components/mapping';
+import type { Button, ToggleButton } from '@/ui/buttons';
+
+beforeEach(stubResizeObserver);
+
+afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+/** A map that is not drawn (jsdom has no canvas), and lets a test reach what is drawn on it. */
+class ProbeMap extends OlLibMap {
+    protected override setTarget(): void {}
+
+    /** The layers of the map, from the bottom: the layer of the figures is the last. */
+    stack(): Array<VectorLayer<VectorSource>> {
+        return this.olMap.getLayers().getArray() as Array<
+            VectorLayer<VectorSource>
+        >;
+    }
+
+    /** The layer the figures are on. */
+    figures(): VectorLayer<VectorSource> {
+        return this.stack().at(-1)!;
+    }
+
+    /** The draw interaction that is on the map, if any. */
+    interaction(): Draw | undefined {
+        return this.olMap
+            .getInteractions()
+            .getArray()
+            .find((each): each is Draw => each instanceof Draw);
+    }
+
+    /** The user clicks the map, on top of `feature`. */
+    clickOn(feature: Feature): void {
+        const layer = this.figures();
+        const openLayers: OLMap = this.olMap;
+        vi.spyOn(openLayers, 'forEachFeatureAtPixel').mockImplementation(((
+            _pixel: unknown,
+            callback: (feature: Feature, layer: Layer) => boolean,
+            options?: { layerFilter?: (layer: Layer) => boolean }
+        ) => {
+            if (options?.layerFilter?.(layer)) return callback(feature, layer);
+        }) as never);
+        openLayers.dispatchEvent(
+            Object.assign(new BaseEvent('singleclick'), { pixel: [1, 1] })
+        );
+    }
+}
+
+const create = () => {
+    const map = new ProbeMap({ center: [-96.8, 71.4], zoom: 3 });
+    const createDrawTools = vi.spyOn(map, 'createDrawTools');
+    const state = new State();
+    const widget = new AreaOfInterest();
+    widget.state = state;
+    document.body.appendChild(widget);
+    widget.configure({ map });
+    const tools = createDrawTools.mock.results[0].value as DrawTools;
+    const aoiChanged = vi.fn();
+    state.on('aoiChanged', aoiChanged);
+
+    const named = <T extends HTMLElement>(name: string): T =>
+        widget.elems[name] as T;
+    return {
+        map,
+        widget,
+        state,
+        tools,
+        aoiChanged,
+        source: map.figures().getSource()!,
+        undo: named<Button>('undo'),
+        select: named<ToggleButton>('select'),
+        remove: named<Button>('remove'),
+        apply: named<Button>('apply'),
+        clear: named<Button>('clear'),
+        message: named('message'),
+    };
+};
+
+/** A square with its lower left corner at `x`, `y`, in meters, that is drawn and not applied. */
+const draft = (x: number, y: number, size = 1000): Feature<Polygon> => {
+    const feature = new Feature(
+        new Polygon([
+            [
+                [x, y],
+                [x + size, y],
+                [x + size, y + size],
+                [x, y + size],
+                [x, y],
+            ],
+        ])
+    );
+    feature.set('type', 'single');
+    return feature;
+};
+
+/** The radio button of a shape. */
+const shapeButton = (widget: AreaOfInterest, shape: string): HTMLInputElement =>
+    widget.elems.shapes.querySelector(`input[value="${shape}"]`)!;
+
+describe('AreaOfInterest', () => {
+    describe('without a map', () => {
+        it('has nothing to use, and says that there is no area of interest', () => {
+            const widget = document.body.appendChild(new AreaOfInterest());
+            const { undo, select, remove, apply, clear, message } =
+                widget.elems;
+
+            for (const button of [undo, select, remove, apply, clear]) {
+                expect((button as Button).disabled).toBe(true);
+            }
+            expect(message.textContent).toBe('No area of interest selected.');
+            expect(widget.active).toBe(false);
+        });
+
+        it('does nothing when it is told to start', () => {
+            const widget = document.body.appendChild(new AreaOfInterest());
+
+            expect(() => widget.start()).not.toThrow();
+            expect(widget.active).toBe(false);
+        });
+    });
+
+    describe('with a map', () => {
+        it('draws on a layer of its own, over the layers of the map', () => {
+            const { map } = create();
+
+            expect(map.figures().getZIndex()).toBe(1000);
+        });
+
+        it('has nothing to undo, select, delete, apply or clear at the start', () => {
+            const { undo, select, remove, apply, clear, message } = create();
+
+            expect(
+                [undo, select, remove, apply, clear].map((b) => b.disabled)
+            ).toEqual([true, true, true, true, true]);
+            expect(message.textContent).toBe('No area of interest selected.');
+        });
+
+        it('draws nothing until it is told to start', () => {
+            const { widget, tools } = create();
+
+            expect(tools.isActive).toBe(false);
+            expect(widget.active).toBe(false);
+        });
+    });
+
+    describe('start() and stop()', () => {
+        it('start() draws the shape that is picked: a polygon at first', () => {
+            const { widget, tools, map } = create();
+            const start = vi.spyOn(tools, 'start');
+
+            widget.start();
+
+            expect(start).toHaveBeenCalledWith('Polygon');
+            expect(widget.active).toBe(true);
+            expect(map.interaction()).toBeInstanceOf(Draw);
+        });
+
+        it('picking the circle draws circles from then on', () => {
+            const { widget, tools } = create();
+            widget.start();
+            const start = vi.spyOn(tools, 'start');
+
+            shapeButton(widget, 'Circle').click();
+
+            expect(widget.shape).toBe('Circle');
+            expect(start).toHaveBeenCalledWith('Circle');
+        });
+
+        it('the shape that was picked is the one that start() draws', () => {
+            const { widget, tools } = create();
+            shapeButton(widget, 'Circle').click();
+            const start = vi.spyOn(tools, 'start');
+
+            widget.start();
+
+            expect(start).toHaveBeenCalledWith('Circle');
+        });
+
+        it('picking a shape does not start drawing if the tool was not started', () => {
+            const { widget, tools } = create();
+
+            shapeButton(widget, 'Circle').click();
+
+            expect(tools.isActive).toBe(false);
+        });
+
+        it('stop() turns drawing off, and what was drawn stays', () => {
+            const { widget, tools, source } = create();
+            widget.start();
+            source.addFeature(draft(0, 0));
+
+            widget.stop();
+
+            expect(widget.active).toBe(false);
+            expect(tools.isActive).toBe(false);
+            expect(tools.features).toHaveLength(1);
+        });
+
+        it('stop() also leaves the select mode', () => {
+            const { widget, tools, source, select } = create();
+            source.addFeature(draft(0, 0));
+            widget.start();
+            select.click();
+            expect(tools.isSelecting).toBe(true);
+
+            widget.stop();
+
+            expect(tools.isSelecting).toBe(false);
+            expect(select.pressed).toBe(false);
+        });
+    });
+
+    describe('Undo', () => {
+        it('is on while a shape is being drawn, and off before and after', () => {
+            const { widget, map, undo } = create();
+            widget.start();
+            expect(undo.disabled).toBe(true);
+
+            const sketch = new Feature(new Point([0, 0]));
+            map.interaction()!.dispatchEvent(
+                new DrawEvent('drawstart', sketch)
+            );
+            expect(undo.disabled).toBe(false);
+
+            map.interaction()!.dispatchEvent(
+                new DrawEvent('drawabort', sketch)
+            );
+            expect(undo.disabled).toBe(true);
+        });
+
+        it('takes the last point of the shape off', () => {
+            const { widget, map, undo } = create();
+            widget.start();
+            map.interaction()!.dispatchEvent(
+                new DrawEvent('drawstart', new Feature(new Point([0, 0])))
+            );
+            const removeLast = vi
+                .spyOn(map.interaction()!, 'removeLastPoint')
+                .mockImplementation(() => {});
+
+            undo.click();
+
+            expect(removeLast).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('Select and Delete', () => {
+        it('Select is off while there is nothing drawn', () => {
+            const { widget, select } = create();
+            widget.start();
+
+            expect(select.disabled).toBe(true);
+        });
+
+        it('Select enters the mode, and pressing it again goes back to drawing', () => {
+            const { widget, tools, source, select } = create();
+            source.addFeature(draft(0, 0));
+            widget.start();
+
+            select.click();
+            expect(tools.isSelecting).toBe(true);
+            expect(tools.isActive).toBe(false);
+            expect(select.pressed).toBe(true);
+
+            select.click();
+            expect(tools.isSelecting).toBe(false);
+            expect(tools.isActive).toBe(true);
+            expect(select.pressed).toBe(false);
+        });
+
+        it('Delete is on while something is selected, and removes it', () => {
+            const { widget, map, tools, source, select, remove } = create();
+            const keep = draft(0, 0);
+            const gone = draft(5000, 5000);
+            source.addFeatures([keep, gone]);
+            widget.start();
+            select.click();
+            expect(remove.disabled).toBe(true);
+
+            map.clickOn(gone);
+            expect(remove.disabled).toBe(false);
+            remove.click();
+
+            expect(tools.features).toEqual([keep]);
+            expect(remove.disabled).toBe(true);
+        });
+
+        it('leaves the select mode and draws again when nothing is left to select', () => {
+            const { widget, map, tools, source, select, remove } = create();
+            const only = draft(0, 0);
+            source.addFeature(only);
+            widget.start();
+            select.click();
+            map.clickOn(only);
+
+            remove.click();
+
+            expect(tools.features).toEqual([]);
+            expect(tools.isSelecting).toBe(false);
+            expect(tools.isActive).toBe(true);
+            expect(select.pressed).toBe(false);
+        });
+    });
+
+    describe('Apply', () => {
+        it('is on when there is something drawn that is not applied', () => {
+            const { source, apply } = create();
+            expect(apply.disabled).toBe(true);
+
+            source.addFeature(draft(0, 0));
+
+            expect(apply.disabled).toBe(false);
+        });
+
+        it('joins what is drawn: shapes that overlap become one area, and it is the area of interest', () => {
+            const { source, apply, tools, state, aoiChanged } = create();
+            source.addFeatures([draft(0, 0), draft(500, 500)]);
+
+            apply.click();
+
+            expect(tools.features).toHaveLength(1);
+            expect(tools.features[0].get('type')).toBe('merged');
+            expect(state.getAOI()?.type).toBe('Polygon');
+            expect(aoiChanged).toHaveBeenCalledTimes(1);
+            expect(aoiChanged.mock.calls[0][0].aoi.type).toBe('Polygon');
+        });
+
+        it('keeps the shapes that do not touch as areas of their own: the area is all of them', () => {
+            const { source, apply, tools, state } = create();
+            source.addFeatures([draft(0, 0), draft(100000, 100000)]);
+
+            apply.click();
+
+            expect(tools.features).toHaveLength(2);
+            expect(state.getAOI()?.type).toBe('MultiPolygon');
+        });
+
+        it('says there is an area of interest, and has nothing more to apply', () => {
+            const { source, apply, message } = create();
+            source.addFeature(draft(0, 0));
+
+            apply.click();
+
+            expect(message.textContent).toBe('Area of interest applied.');
+            expect(
+                message.classList.contains('area-of-interest__message--applied')
+            ).toBe(true);
+            expect(apply.disabled).toBe(true);
+        });
+
+        it('replaces the area that was applied with what is drawn after it, together with it', () => {
+            const { source, apply, tools, state } = create();
+            source.addFeature(draft(0, 0));
+            apply.click();
+            source.addFeature(draft(100000, 100000));
+
+            apply.click();
+
+            expect(tools.merged).toHaveLength(2);
+            expect(state.getAOI()?.type).toBe('MultiPolygon');
+        });
+
+        it('keeps drawing after it', () => {
+            const { widget, source, apply, tools } = create();
+            widget.start();
+            source.addFeature(draft(0, 0));
+
+            apply.click();
+
+            expect(tools.isActive).toBe(true);
+        });
+    });
+
+    describe('when an applied area is deleted', () => {
+        /** Two areas that are applied, and the select mode on. */
+        const applied = () => {
+            const created = create();
+            created.source.addFeatures([draft(0, 0), draft(100000, 100000)]);
+            created.widget.start();
+            created.apply.click();
+            created.select.click();
+            return created;
+        };
+
+        it('the area of interest is what is left of them', () => {
+            const { map, tools, remove, state } = applied();
+            const [first] = tools.features;
+
+            map.clickOn(first);
+            remove.click();
+
+            expect(state.getAOI()?.type).toBe('Polygon');
+        });
+
+        it('there is none when no area is left', () => {
+            const { map, tools, remove, state, aoiChanged, message } =
+                applied();
+
+            for (const feature of [...tools.features]) {
+                map.clickOn(feature);
+            }
+            remove.click();
+
+            expect(state.getAOI()).toBeNull();
+            expect(aoiChanged).toHaveBeenLastCalledWith({ aoi: null });
+            expect(message.textContent).toBe('No area of interest selected.');
+        });
+
+        it('a shape that was not applied goes without touching the area of interest', () => {
+            const { map, source, select, remove, aoiChanged, widget } =
+                create();
+            const drawn = draft(0, 0);
+            source.addFeature(drawn);
+            widget.start();
+            select.click();
+            map.clickOn(drawn);
+
+            remove.click();
+
+            expect(aoiChanged).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Clear', () => {
+        it('is on when there is anything, and removes every shape', () => {
+            const { source, clear, tools } = create();
+            expect(clear.disabled).toBe(true);
+            source.addFeatures([draft(0, 0), draft(5000, 5000)]);
+            expect(clear.disabled).toBe(false);
+
+            clear.click();
+
+            expect(tools.features).toEqual([]);
+            expect(clear.disabled).toBe(true);
+        });
+
+        it('takes the area of interest away if there was one', () => {
+            const { source, apply, clear, state, aoiChanged } = create();
+            source.addFeature(draft(0, 0));
+            apply.click();
+
+            clear.click();
+
+            expect(state.getAOI()).toBeNull();
+            expect(aoiChanged).toHaveBeenLastCalledWith({ aoi: null });
+        });
+
+        it('leaves the state alone if there was no area of interest', () => {
+            const { source, clear, aoiChanged } = create();
+            source.addFeature(draft(0, 0));
+
+            clear.click();
+
+            expect(aoiChanged).not.toHaveBeenCalled();
+        });
+
+        it('cancels the shape that is being drawn', () => {
+            const { widget, tools, map, clear } = create();
+            widget.start();
+            map.interaction()!.dispatchEvent(
+                new DrawEvent('drawstart', new Feature(new Point([0, 0])))
+            );
+            const cancel = vi.spyOn(tools, 'cancel');
+            expect(clear.disabled).toBe(false);
+
+            clear.click();
+
+            expect(cancel).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('the map it is given', () => {
+        it('lets go of the draw tools of the map it had: their layer is gone', () => {
+            const { widget, map } = create();
+            const layer = map.figures();
+
+            widget.configure({ map: null });
+
+            expect(map.stack()).not.toContain(layer);
+        });
+
+        it('is off again without a map', () => {
+            const { widget, apply, select, message } = create();
+            widget.start();
+
+            widget.configure({ map: null });
+
+            expect(apply.disabled).toBe(true);
+            expect(select.disabled).toBe(true);
+            expect(message.textContent).toBe('No area of interest selected.');
+            expect(widget.active).toBe(false);
+        });
+    });
+});

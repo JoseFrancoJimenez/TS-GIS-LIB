@@ -4,8 +4,8 @@ import type { ToolbarConfig } from '@/components/toolbar-builder';
 /** The id of the tool that holds the search in its toolbar. */
 const SEARCH_TOOL = 'search';
 
-/** The id of the tool that holds the geometry tools in its toolbar. */
-const GEOMETRY_TOOL = 'geometry';
+/** The id of the tool that holds the area of interest in its toolbar. */
+const AOI_TOOL = 'aoi';
 
 /** The id of the tool that holds the table of contents in its toolbar. */
 const TOC_TOOL = 'toc';
@@ -33,18 +33,18 @@ const TOOLBARS = {
         items: [
             { id: 'home', type: 'widget', widget: 'home' },
             {
+                id: AOI_TOOL,
+                type: 'panel',
+                widget: 'aoi',
+                title: 'Select an Area of Interest',
+                icon: 'fa-solid fa-draw-polygon',
+            },
+            {
                 id: SEARCH_TOOL,
                 type: 'panel',
                 widget: 'search',
                 title: 'Location Search',
                 icon: 'fa-solid fa-magnifying-glass',
-            },
-            {
-                id: GEOMETRY_TOOL,
-                type: 'panel',
-                widget: 'geometry',
-                title: 'Geometry tools',
-                icon: 'fa-solid fa-draw-polygon',
             },
         ],
     },
@@ -86,4 +86,4 @@ const TOOLBARS = {
     },
 } satisfies Record<string, ToolbarConfig<ExampleWidgets>>;
 
-export { TOOLBARS, SEARCH_TOOL, GEOMETRY_TOOL, TOC_TOOL, FILTER_TOOL };
+export { TOOLBARS, SEARCH_TOOL, AOI_TOOL, TOC_TOOL, FILTER_TOOL };

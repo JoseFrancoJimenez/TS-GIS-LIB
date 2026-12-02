@@ -6,10 +6,10 @@ export type {
     DrawToolsOptions,
     DrawToolsEvents,
 } from './openLayers/draw-tools.types.ts';
+export * as OlGeometryTools from './openLayers/ol-geometry-tools.ts';
 export { TurfGisTools } from './gisTools/turf-gis-tools.ts';
 export type {
     BufferPointRequest,
-    BufferUnit,
     FeatureProperties,
     GisTools,
     PointFeature,

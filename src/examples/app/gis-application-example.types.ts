@@ -1,5 +1,5 @@
 import type {
-    GeometryTools,
+    AreaOfInterest,
     LayerLoadErrors,
     LayersFilter,
     LayersLegend,
@@ -19,7 +19,7 @@ interface ExampleWidgets extends AppWidgetsRecord {
     /** The tools of the toolbars: `initialize()` hands them to the builder. */
     home: HomeButton;
     search: LocationSearch;
-    geometry: GeometryTools;
+    aoi: AreaOfInterest;
     toc: LayersToc;
     filter: LayersFilter;
     legend: LayersLegend;

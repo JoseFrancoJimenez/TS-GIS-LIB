@@ -1,3 +1,5 @@
+import type { Geometry } from 'geojson';
+
 /** A layer that is turned on or off. */
 type LayerParams = { layerId: string; visible: boolean };
 
@@ -13,10 +15,17 @@ type FilterParams = { layerId: string; filter: LayerFilter | null };
 /** A layer that could not be loaded, or that loads now. */
 type LayerFailedParams = { layerId: string; failed: boolean };
 
+/**
+ * The area of interest the user has applied, as a GeoJSON geometry in longitude
+ * and latitude, or `null` for none.
+ */
+type AoiParams = { aoi: Geometry | null };
+
 /** A layer that is asked to load again. */
 type LayerRetryParams = { layerId: string };
 
 type AppStateEvents = {
+    aoiChanged: AoiParams;
     layerVisibilityChanged: LayerParams;
     filterChanged: FilterParams;
     layerFailedChanged: LayerFailedParams;
@@ -24,6 +33,7 @@ type AppStateEvents = {
 };
 
 export type {
+    AoiParams,
     LayerParams,
     LayerFilter,
     FilterParams,

@@ -48,7 +48,7 @@ const create = () => {
     const map = new UndrawnMap(CONFIG);
     app.initialize(map);
 
-    const { toc, legend, filter, search, home, geometry, layerLoadErrors } =
+    const { toc, legend, filter, search, home, aoi, layerLoadErrors } =
         app.widgets;
     const showLayer = vi
         .spyOn(filter, 'showLayer')
@@ -67,7 +67,7 @@ const create = () => {
         filter,
         search,
         home,
-        geometry,
+        aoi,
         showLayer,
         showError,
         layerTools: toolbox('top-right'),
@@ -107,10 +107,10 @@ describe('GISApplicationExample', () => {
             expect(searchTools.contains(search)).toBe(true);
         });
 
-        it('has the geometry tools in the top-left toolbox, as a tool of its own', () => {
-            const { geometry, searchTools } = create();
+        it('has the area of interest in the top-left toolbox, as a tool of its own', () => {
+            const { aoi, searchTools } = create();
 
-            expect(searchTools.contains(geometry)).toBe(true);
+            expect(searchTools.contains(aoi)).toBe(true);
         });
 
         it('are given the map, those that act on it: the home button sends it home', () => {
@@ -277,42 +277,37 @@ describe('GISApplicationExample', () => {
         });
     });
 
-    describe('the geometry tools', () => {
-        /** The user opens the geometry tools and turns the point mode on. */
-        const drawing = () => {
-            const created = create();
-            created.searchTools.active = 'geometry';
-            (created.geometry.elems.point as HTMLElement).click();
-            return created;
-        };
+    describe('the area of interest', () => {
+        it('starts drawing when its tool is opened', () => {
+            const { aoi, searchTools } = create();
+            expect(aoi.active).toBe(false);
 
-        it('are put away with the mode that is on when another tool opens', () => {
-            const { geometry, searchTools } = drawing();
-            expect(geometry.active).toBe(true);
+            searchTools.active = 'aoi';
+
+            expect(aoi.active).toBe(true);
+        });
+
+        it('is put away when another tool opens', () => {
+            const { aoi, searchTools } = create();
+            searchTools.active = 'aoi';
 
             searchTools.active = 'search';
 
-            expect(geometry.active).toBe(false);
+            expect(aoi.active).toBe(false);
         });
 
-        it('are put away with the mode that is on when the panel closes', () => {
-            const { geometry, searchTools } = drawing();
+        it('is put away when the panel closes', () => {
+            const { aoi, searchTools } = create();
+            searchTools.active = 'aoi';
 
             searchTools.active = null;
 
-            expect(geometry.active).toBe(false);
+            expect(aoi.active).toBe(false);
         });
 
-        it('keep the mode that is on while their own panel is open', () => {
-            const { geometry, searchTools } = drawing();
-
-            searchTools.active = 'geometry';
-
-            expect(geometry.active).toBe(true);
-        });
-
-        it('do not let a click on the map show its coordinates while a mode is on', () => {
-            const { map, app } = drawing();
+        it('does not let a click on the map show its coordinates while it draws', () => {
+            const { map, app, searchTools } = create();
+            searchTools.active = 'aoi';
             const showAt = vi
                 .spyOn(app.widgets.clickPopup, 'showAt')
                 .mockImplementation(() => {});
@@ -322,7 +317,20 @@ describe('GISApplicationExample', () => {
             expect(showAt).not.toHaveBeenCalled();
         });
 
-        it('let a click on the map show its coordinates when no mode is on', () => {
+        it('lets a click on the map show its coordinates when it is put away', () => {
+            const { map, app, searchTools } = create();
+            searchTools.active = 'aoi';
+            searchTools.active = null;
+            const showAt = vi
+                .spyOn(app.widgets.clickPopup, 'showAt')
+                .mockImplementation(() => {});
+
+            map.click();
+
+            expect(showAt).toHaveBeenCalledWith(10, 20);
+        });
+
+        it('lets a click on the map show its coordinates when no tool was ever opened', () => {
             const { map, app } = create();
             const showAt = vi
                 .spyOn(app.widgets.clickPopup, 'showAt')

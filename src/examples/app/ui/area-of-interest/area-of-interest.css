@@ -1,0 +1,101 @@
+/* The area of interest: a note, the shape and Undo, Select and Delete, Apply
+   and Clear, and a line that says whether an area is applied. */
+.area-of-interest {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+
+    .area-of-interest__intro {
+        margin: 0;
+    }
+
+    .area-of-interest__group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    h3 {
+        margin: 0;
+        color: #0f172a;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        line-height: 1.25;
+    }
+
+    .area-of-interest__row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* The shapes sit side by side, with Undo after them. */
+    .area-of-interest__shapes {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0.4rem 0.65rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+
+        legend {
+            padding: 0 0.25rem;
+            font-size: 0.8125rem;
+            font-weight: 600;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+    }
+
+    .area-of-interest__message {
+        margin: 0;
+        padding: 0.38rem 0.9rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.3125rem;
+        background: #f8fafc;
+        color: #334155;
+        font-size: 0.8125rem;
+        overflow-wrap: anywhere;
+    }
+
+    /* An area is applied. */
+    .area-of-interest__message--applied {
+        border-color: #bbf7d0;
+        background: #ecfdf5;
+        color: #064e3b;
+    }
+
+    .area-of-interest__details {
+        padding: 0.55rem 0.65rem;
+        border: 1px solid #dbeafe;
+        border-radius: 0.3rem;
+        background: #eff6ff;
+        color: #1e3a8a;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        ul {
+            margin: 0.35rem 0 0;
+            padding-left: 1.05rem;
+            list-style: disc;
+        }
+
+        li + li {
+            margin-top: 0.2rem;
+        }
+    }
+}

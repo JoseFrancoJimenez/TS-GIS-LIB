@@ -4,9 +4,8 @@
     --toolbox-panel-width: 20rem;
 }
 
-/* The geometry tools: three rows of buttons, the distance of a buffer with its
-   unit, and a note. */
-.top-left-toolbox[active='geometry'] {
+/* The area of interest: a note, the shape, the buttons and a status line. */
+.top-left-toolbox[active='aoi'] {
     --toolbox-panel-width: 21rem;
 }
 
