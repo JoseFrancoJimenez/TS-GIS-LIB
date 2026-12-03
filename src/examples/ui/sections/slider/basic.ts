@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import './slider.css';
 import { seeFiles } from '../../shared';
 import { TEMPERATURE_COLORS } from './slider.constants';
 import { WebComponent } from '@/components';
@@ -42,7 +43,7 @@ class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
 
         return `
             ${seeFiles(SliderBasicExample.examplePath)}
-            <div class="demo">
+            <div class="demo slider-demo">
                 <${slider} thumbs="both" min="0" max="100" step="5" lower-value="20" upper-value="80" data-elem="slider"></${slider}>
                 <${button} text="Set 40 to 60" data-elem="set"></${button}>
                 <small data-elem="note">The page set 20 to 80: nothing was dispatched.</small>

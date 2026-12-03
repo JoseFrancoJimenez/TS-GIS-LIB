@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import './slider.css';
 import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -45,10 +46,14 @@ class SliderSingleExample extends WebComponent<SliderSingleExampleElements> {
         return `
             ${seeFiles(SliderSingleExample.examplePath)}
             <div class="demo">
-                <small>The upper thumb (the default): from min to the thumb.</small>
-                <${slider} min="0" max="100" step="5" upper-value="40" upper-label="Up to" data-elem="upper"></${slider}>
-                <small>The lower thumb: from the thumb to max, with a step of 0.1: a click gives 0.3, not 0.30000000000000004.</small>
-                <${slider} thumbs="lower" min="0" max="1" step="0.1" lower-value="0.6" lower-label="From" data-elem="lower"></${slider}>
+                <div class="slider-demo">
+                    <small>The upper thumb (the default): from min to the thumb.</small>
+                    <${slider} min="0" max="100" step="5" upper-value="40" upper-label="Up to" data-elem="upper"></${slider}>
+                </div>
+                <div class="slider-demo">
+                    <small>The lower thumb: from the thumb to max, with a step of 0.1: a click gives 0.3, not 0.30000000000000004.</small>
+                    <${slider} thumbs="lower" min="0" max="1" step="0.1" lower-value="0.6" lower-label="From" data-elem="lower"></${slider}>
+                </div>
                 <${button} text="Set up to 70, from 0.3" data-elem="set"></${button}>
                 <small data-elem="note">The page set up to 40 and from 0.6: nothing was dispatched.</small>
             </div>

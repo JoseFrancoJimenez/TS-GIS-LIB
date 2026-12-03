@@ -1,4 +1,5 @@
 import '../../shared/demo.css';
+import './slider.css';
 import { seeFiles } from '../../shared';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
@@ -35,7 +36,7 @@ class SliderDisabledExample extends WebComponent<SliderDisabledExampleElements> 
 
         return `
             ${seeFiles(SliderDisabledExample.examplePath)}
-            <div class="demo">
+            <div class="demo slider-demo">
                 <${slider} thumbs="both" lower-value="30" upper-value="70" disabled data-elem="slider"></${slider}>
                 <${button} text="Turn it on" data-elem="toggle"></${button}>
                 <small data-elem="note">It has the disabled attribute.</small>

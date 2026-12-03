@@ -1,0 +1,16 @@
+/* A box for a slider, so one can be told from the next. The lines under it are
+   `.demo` (shared/demo.css). */
+.slider-demo {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.slider-demo > * + * {
+    margin-top: 0.5rem;
+}
+
+.slider-demo > small {
+    display: block;
+    color: #667;
+}
