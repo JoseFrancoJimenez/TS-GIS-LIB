@@ -44,7 +44,7 @@ class SliderDisabledExample extends WebComponent<SliderDisabledExampleElements> 
         `;
     }
 
-    /** The page turns the first slider on or off. */
+    /** The page turns the slider on or off. */
     #onToggleClick = (): void => {
         const { slider, toggle, note } = this.elems;
 
