@@ -11,12 +11,9 @@ import { Color, buildGradient } from '@/components/color';
 import type { RootClasses } from '@/components';
 import { clamp } from '@/utils/core';
 
-const { DEFAULTS, VALUE_ATTRIBUTES, VALUE_CHANGE_EVENT } = SliderConstants;
+const { DEFAULTS, VALUE_ATTRIBUTES, VALUE_CHANGE_EVENT, VALUE_DECIMALS } =
+    SliderConstants;
 const css = SliderConstants.CSS_CLASSES;
-
-/** How many decimals a number is written with: 0.25 has 2. */
-const decimalsOf = (value: number): number =>
-    (String(value).split('.')[1] ?? '').length;
 
 /**
  * Slider component (APG pattern: Slider, or Slider (Multi-Thumb) with both
@@ -99,7 +96,7 @@ class Slider extends WebComponent<SliderElements> {
         this.setAttribute('max', String(value));
     }
 
-    /** What a step of the thumbs is (`step` attribute), above zero. 1 by default. */
+    /** What a step of the thumbs is (`step` attribute): 0.01 or more. 1 by default. */
     get step(): number {
         const step = this.#number('step', DEFAULTS.step);
         return step > 0 ? step : DEFAULTS.step;
@@ -414,9 +411,7 @@ class Slider extends WebComponent<SliderElements> {
         const { min, max, step } = this;
         const ratio = clamp((event.clientX - left) / width, 0, 1);
         const steps = Math.round((ratio * (max - min)) / step);
-        // `0 + 3 * 0.1` is 0.30000000000000004: keep the decimals of the step.
-        const decimals = Math.max(decimalsOf(min), decimalsOf(step));
-        const value = Number((min + steps * step).toFixed(decimals));
+        const value = Number((min + steps * step).toFixed(VALUE_DECIMALS));
         const bound = this.thumbs === 'both' ? this.#activeBound : this.thumbs;
         this.#activate(bound);
         this.#move(bound, clamp(value, min, max));
