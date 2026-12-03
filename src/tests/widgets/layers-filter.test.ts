@@ -656,6 +656,109 @@ describe('LayersFilter', () => {
         });
     });
 
+    describe('an item with one thumb', () => {
+        const upTo: LayersFilterItem = {
+            id: 'up-to',
+            label: 'Up to',
+            min: 0,
+            max: 50,
+            thumbs: 'upper',
+        };
+        const from: LayersFilterItem = {
+            id: 'from',
+            label: 'From',
+            min: 0,
+            max: 50,
+            thumbs: 'lower',
+        };
+
+        it('has both thumbs unless the item says otherwise', () => {
+            const filter = create();
+
+            pick(filter, stations);
+
+            expect(filter.elems.slider.thumbs).toBe('both');
+            expect(filter.elems.lowerGroup.hidden).toBe(false);
+            expect(filter.elems.upperGroup.hidden).toBe(false);
+        });
+
+        it('has the upper thumb, and only its number', () => {
+            const filter = create([upTo, from]);
+
+            pick(filter, upTo);
+
+            expect(filter.elems.slider.thumbs).toBe('upper');
+            expect(filter.elems.lowerGroup.hidden).toBe(true);
+            expect(filter.elems.upperGroup.hidden).toBe(false);
+        });
+
+        it('has the lower thumb, and only its number', () => {
+            const filter = create([upTo, from]);
+
+            pick(filter, from);
+
+            expect(filter.elems.slider.thumbs).toBe('lower');
+            expect(filter.elems.lowerGroup.hidden).toBe(false);
+            expect(filter.elems.upperGroup.hidden).toBe(true);
+        });
+
+        it('says a range from the least up to the thumb', () => {
+            const filter = create([upTo, from]);
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
+            pick(filter, upTo);
+
+            filter.elems.slider.upperValue = 30;
+            filter.elems.apply.click();
+
+            expect(heard).toEqual([
+                { id: 'up-to', filter: { lower: 0, upper: 30 } },
+            ]);
+        });
+
+        it('says a range from the thumb up to the greatest', () => {
+            const filter = create([upTo, from]);
+            const heard = listen<LayersFilterChangeDetail>(
+                filter,
+                'filterchange'
+            );
+            pick(filter, from);
+
+            filter.elems.slider.lowerValue = 20;
+            filter.elems.apply.click();
+
+            expect(heard).toEqual([
+                { id: 'from', filter: { lower: 20, upper: 50 } },
+            ]);
+        });
+
+        it('shows the thumb where the filter the page set puts it', () => {
+            const filter = create([upTo, from]);
+            filter.setFilter('up-to', { lower: 0, upper: 35 });
+            filter.setFilter('from', { lower: 15, upper: 50 });
+
+            pick(filter, upTo);
+            expect(filter.elems.slider.upperValue).toBe(35);
+            expect(filter.elems.upperInput.value).toBe('35');
+
+            pick(filter, from);
+            expect(filter.elems.slider.lowerValue).toBe(15);
+            expect(filter.elems.lowerInput.value).toBe('15');
+        });
+
+        it('shows both numbers again when an item with both thumbs is picked', () => {
+            const filter = create([upTo, stations]);
+            pick(filter, upTo);
+
+            pick(filter, stations);
+
+            expect(filter.elems.lowerGroup.hidden).toBe(false);
+            expect(filter.elems.upperGroup.hidden).toBe(false);
+        });
+    });
+
     describe('the numbers of the thumbs', () => {
         /** The user types `text` in a number field and leaves it. */
         const type = (input: HTMLInputElement, text: string): void => {

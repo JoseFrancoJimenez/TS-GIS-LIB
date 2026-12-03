@@ -35,6 +35,11 @@ layers-filter-component:not(:defined) {
         gap: 0.2rem;
     }
 
+    /* The class gives it a `display`, and `hidden` has to win over it. */
+    .layers-filter__input-group[hidden] {
+        display: none;
+    }
+
     .layers-filter__input-label {
         font-size: 0.75rem;
         color: #475569;

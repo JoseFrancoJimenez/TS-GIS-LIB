@@ -1,7 +1,7 @@
 import type { ElemsRecord } from '@/components';
 import type { Button } from '@/ui/buttons';
 import type { Select } from '@/ui/combobox';
-import type { Slider } from '@/ui/slider';
+import type { Slider, SliderThumbs } from '@/ui/slider';
 
 /** Something that can be filtered by a number: the range the number goes over, and how it is drawn. */
 interface LayersFilterItem {
@@ -15,6 +15,12 @@ interface LayersFilterItem {
     step?: number;
     /** What the number is measured in: it goes in the names of the two numbers and in the list. */
     unit?: string;
+    /**
+     * Which thumbs the slider has for this item: `both` (the default) filters by
+     * a range; `upper` keeps what is up to the thumb, and `lower` what is from
+     * the thumb. The number of the thumb that is not there is not shown.
+     */
+    thumbs?: SliderThumbs;
     /** The colours of the track of the slider, from `min` to `max`. Without them it has the default ones. */
     colors?: readonly string[];
 }
@@ -62,6 +68,10 @@ interface LayersFilterElements extends ElemsRecord {
     /** The slider, the numbers and the buttons: what is off when the picked item cannot be filtered. */
     controls: HTMLElement;
     slider: Slider;
+    /** The field of the minimum number: it is not shown when the slider has only the upper thumb. */
+    lowerGroup: HTMLElement;
+    /** The field of the maximum number: it is not shown when the slider has only the lower thumb. */
+    upperGroup: HTMLElement;
     lowerLabel: HTMLElement;
     upperLabel: HTMLElement;
     lowerInput: HTMLInputElement;

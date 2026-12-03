@@ -2,8 +2,8 @@ import type { LayersFilterItem } from '@/widgets/layersFilter';
 
 /**
  * What can be filtered. Each item has an `id`, a `label` and the range of its
- * number (`min`, `max`); `step`, `unit` and `colors` (the track of the slider)
- * are optional.
+ * number (`min`, `max`); `step`, `unit`, `colors` (the track of the slider) and
+ * `thumbs` (which thumbs the slider has) are optional.
  */
 const ITEMS: LayersFilterItem[] = [
     {
@@ -22,6 +22,7 @@ const ITEMS: LayersFilterItem[] = [
         max: 1000,
         step: 10,
         unit: 'ha',
+        thumbs: 'upper',
         colors: ['#fff3bf', '#e8590c', '#7d1d1d'],
     },
     {
@@ -29,6 +30,7 @@ const ITEMS: LayersFilterItem[] = [
         label: 'Storms',
         min: 0,
         max: 100,
+        thumbs: 'lower',
     },
 ];
 

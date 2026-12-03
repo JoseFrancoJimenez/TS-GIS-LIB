@@ -366,6 +366,34 @@ describe('Slider', () => {
             expect(slider.upperValue).toBe(20);
         });
 
+        it('lands on a value of a decimal step without the error of the float', () => {
+            const slider = create({ min: '0', max: '1', step: '0.1' });
+            slider.elems.upperRange.dispatchEvent(new Event('pointerdown'));
+
+            clickRail(slider, 60);
+
+            expect(slider.upperValue).toBe(0.3);
+        });
+
+        it('lands on a value of a step that starts at a decimal min', () => {
+            const slider = create({ min: '1.5', max: '7.5', step: '0.5' });
+            slider.elems.upperRange.dispatchEvent(new Event('pointerdown'));
+
+            clickRail(slider, 100);
+
+            expect(slider.upperValue).toBe(4.5);
+        });
+
+        it('does nothing when the range is a single value', () => {
+            const slider = create({ min: '5', max: '5' });
+            const details = listen(slider);
+
+            clickRail(slider, 100);
+
+            expect([slider.lowerValue, slider.upperValue]).toEqual([5, 5]);
+            expect(details).toEqual([]);
+        });
+
         it('does nothing when what was clicked is a thumb', () => {
             const slider = create();
             const details = listen(slider);

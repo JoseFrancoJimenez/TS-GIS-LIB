@@ -14,6 +14,10 @@ import { clamp } from '@/utils/core';
 const { DEFAULTS, VALUE_ATTRIBUTES, VALUE_CHANGE_EVENT } = SliderConstants;
 const css = SliderConstants.CSS_CLASSES;
 
+/** How many decimals a number is written with: 0.25 has 2. */
+const decimalsOf = (value: number): number =>
+    (String(value).split('.')[1] ?? '').length;
+
 /**
  * Slider component (APG pattern: Slider, or Slider (Multi-Thumb) with both
  * thumbs): a thumb, or a lower and an upper one, over a track that can show
@@ -154,11 +158,7 @@ class Slider extends WebComponent<SliderElements> {
         return this.#colors;
     }
 
-    /**
-     * @param colors - The colours of the track, spread evenly from `min` to `max`.
-     * @throws {TypeError} If a colour is not `#rgb`, `#rrggbb`, `rgb()` or
-     * `rgba()`: the track stays as it was.
-     */
+    /** Throws a `TypeError` if a colour is not `#rgb`, `#rrggbb`, `rgb()` or `rgba()`: the track stays as it was. */
     set colors(colors: readonly string[]) {
         this.#palette = colors.map((color) => Color.parse(color));
         this.#colors = [...colors];
@@ -216,10 +216,6 @@ class Slider extends WebComponent<SliderElements> {
     /**
      * Puts what changed in the parts: the values, the thumbs, the disabled
      * state or a name. It does nothing before the slider is rendered.
-     *
-     * @param name - The attribute that changed.
-     * @param oldValue - What it was, or `null` if it was not there.
-     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -240,8 +236,6 @@ class Slider extends WebComponent<SliderElements> {
     /**
      * The track, with the two ranges over it (they do not catch the pointer
      * but with their thumbs, so a click on the track reaches the rail).
-     *
-     * @returns The markup of the slider.
      */
     html(): string {
         return `
@@ -254,14 +248,7 @@ class Slider extends WebComponent<SliderElements> {
         `;
     }
 
-    /**
-     * Reads an attribute as a number.
-     *
-     * @param name - The attribute.
-     * @param fallback - What it is when the attribute is not there, is empty or
-     * is not a number.
-     * @returns The number.
-     */
+    /** Reads an attribute as a number. */
     #number(name: string, fallback: number): number {
         const raw = this.getAttribute(name);
         const value = raw === null || raw.trim() === '' ? NaN : Number(raw);
@@ -353,22 +340,13 @@ class Slider extends WebComponent<SliderElements> {
         );
     }
 
-    /**
-     * Makes a thumb the one that was used last.
-     *
-     * @param bound - The thumb.
-     */
+    /** Makes a thumb the one that was used last. */
     #activate(bound: SliderBound): void {
         this.#activeBound = bound;
         this.#syncActive();
     }
 
-    /**
-     * The thumb that an event of its range is about.
-     *
-     * @param event - An event of the lower or the upper range.
-     * @returns `lower` or `upper`.
-     */
+    /** The thumb that an event of its range is about. */
     #boundOf(event: Event): SliderBound {
         return event.currentTarget === this.elems.lowerRange
             ? 'lower'
@@ -379,9 +357,6 @@ class Slider extends WebComponent<SliderElements> {
      * Moves a thumb as far as the range and the other thumb let it, and tells
      * the page if it did move. When it does not move, the inputs go back to
      * where the thumb is: a thumb that was dragged past the other.
-     *
-     * @param bound - The thumb to move.
-     * @param value - Where the user took it.
      */
     #move(bound: SliderBound, value: number): void {
         const lower = bound === 'lower';
@@ -415,7 +390,7 @@ class Slider extends WebComponent<SliderElements> {
         this.#activate(this.#boundOf(event));
     };
 
-    /** The user moved a thumb. */
+    /** The user moved a thumb: it goes where they took it, as far as it can. */
     #onRangeInput = (event: Event): void => {
         const bound = this.#boundOf(event);
         this.#activate(bound);
@@ -429,8 +404,6 @@ class Slider extends WebComponent<SliderElements> {
      * A click on the track moves a thumb there, to the nearest step: the
      * thumb the slider has, or the one that was used last when it has both. It
      * does nothing when the click is on a thumb, or the slider is off.
-     *
-     * @param event - The click.
      */
     #onRailClick = (event: MouseEvent): void => {
         if (event.target instanceof HTMLInputElement) return;
@@ -441,9 +414,12 @@ class Slider extends WebComponent<SliderElements> {
         const { min, max, step } = this;
         const ratio = clamp((event.clientX - left) / width, 0, 1);
         const steps = Math.round((ratio * (max - min)) / step);
+        // `0 + 3 * 0.1` is 0.30000000000000004: keep the decimals of the step.
+        const decimals = Math.max(decimalsOf(min), decimalsOf(step));
+        const value = Number((min + steps * step).toFixed(decimals));
         const bound = this.thumbs === 'both' ? this.#activeBound : this.thumbs;
         this.#activate(bound);
-        this.#move(bound, clamp(min + steps * step, min, max));
+        this.#move(bound, clamp(value, min, max));
     };
 }
 

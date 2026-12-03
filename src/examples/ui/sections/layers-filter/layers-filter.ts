@@ -34,7 +34,7 @@ class LayersFilterExample extends WebComponent<LayersFilterExampleElements> {
     static readonly examplePath: string =
         'src/examples/ui/sections/layers-filter/layers-filter.ts';
     static readonly description: string =
-        'Picks a thing, sets a range of its number on a slider (or in the two number fields) and applies it. The things that are filtered are listed under it, each with a × that takes its filter off. It knows nothing about what is filtered: the page gives it the items, and does what it says when the user applies or removes a filter (`filterchange`). The first two items have a unit and colours on the track. The buttons under the filter are the page: one sets a filter as if it came from somewhere else (the filter shows it, and says nothing), the other turns Storms off, so there is nothing to filter, which the line under them says. The last line is what the filter told the page.';
+        'Picks a thing, sets a range of its number on a slider (or in the two number fields) and applies it. The things that are filtered are listed under it, each with a × that takes its filter off. It knows nothing about what is filtered: the page gives it the items, and does what it says when the user applies or removes a filter (`filterchange`). The first two items have a unit and colours on the track. Earthquakes filters by a range (two thumbs), Fires by an upper limit (one thumb: up to it) and Storms by a lower limit (one thumb: from it). The buttons under the filter are the page: one sets a filter as if it came from somewhere else (the filter shows it, and says nothing), the other turns Storms off, so there is nothing to filter, which the line under them says. The last line is what the filter told the page.';
 
     #stormsOff = false;
 
