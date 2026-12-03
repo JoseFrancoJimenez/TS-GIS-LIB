@@ -83,6 +83,10 @@ class Switch extends WebComponent<SwitchElements> {
     /**
      * Puts what changed in the inner input. It does nothing before the switch
      * is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -109,7 +113,11 @@ class Switch extends WebComponent<SwitchElements> {
         }
     }
 
-    /** Like the native `focus()`, does nothing until the switch has rendered. */
+    /**
+     * Like the native `focus()`, does nothing until the switch has rendered.
+     *
+     * @param options - What the native `focus()` takes.
+     */
     focus(options?: FocusOptions): void {
         if (this.rendered) this.elems.control.focus(options);
     }
@@ -119,7 +127,7 @@ class Switch extends WebComponent<SwitchElements> {
         if (this.rendered) this.elems.control.blur();
     }
 
-    /** The markup: the checkbox with its track and its label. */
+    /** @returns The markup: the checkbox with its track and its label. */
     html(): string {
         return `
             <label class="${css.element}">

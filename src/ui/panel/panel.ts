@@ -58,6 +58,7 @@ class Panel extends WebComponent<PanelElements> {
         return this.hasAttribute('open');
     }
 
+    /** @param value - `true` to open the panel; `openchange` says it changed. */
     set open(value: boolean) {
         this.toggleAttribute('open', value);
     }
@@ -83,7 +84,11 @@ class Panel extends WebComponent<PanelElements> {
         this.setAttribute('closable', String(value));
     }
 
-    /** Replaces the panel content. */
+    /**
+     * Replaces the panel content.
+     *
+     * @param value - The new content.
+     */
     set content(value: HTMLElement) {
         this.whenRendered(() => this.elems.content.replaceChildren(value));
     }
@@ -100,7 +105,13 @@ class Panel extends WebComponent<PanelElements> {
         this.addEventListener('keydown', this.#onKeyDown);
     }
 
-    /** Announces the state the attributes change to, and syncs the label. */
+    /**
+     * Announces the state the attributes change to, and syncs the label.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -128,7 +139,7 @@ class Panel extends WebComponent<PanelElements> {
         }
     }
 
-    /** The markup: the header (label, actions and close button) and the content. The label is set with `textContent`, never parsed as HTML. */
+    /** @returns The markup: the header (label, actions and close button) and the content. The label is set with `textContent`, never parsed as HTML. */
     html(): string {
         return `
             <div class="${css.body}" role="region" data-elem="body">
@@ -155,7 +166,11 @@ class Panel extends WebComponent<PanelElements> {
         this.open = false;
     };
 
-    /** Escape closes it, unless it cannot be closed or someone handled the key. */
+    /**
+     * Escape closes it, unless it cannot be closed or someone handled the key.
+     *
+     * @param event - The key.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (
             event.key === 'Escape' &&

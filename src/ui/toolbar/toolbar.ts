@@ -93,6 +93,10 @@ class Toolbar extends WebComponent<ToolbarElements> {
     /**
      * Every attribute it observes is synced the same way. It does nothing
      * before the toolbar is rendered.
+     *
+     * @param _name - The attribute that changed (not used).
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         _name: string,
@@ -103,7 +107,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         this.#syncAria();
     }
 
-    /** The markup: the element with the `toolbar` role, which holds the items. */
+    /** @returns The markup: the element with the `toolbar` role, which holds the items. */
     html(): string {
         return `<div class="${css.items}" role="toolbar" data-elem="items" data-slot></div>`;
     }
@@ -116,7 +120,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         else items.removeAttribute('aria-label');
     }
 
-    /** The control each visible item offers to the keyboard. */
+    /** @returns The control each visible item offers to the keyboard. */
     #controls(): HTMLElement[] {
         const controls: HTMLElement[] = [];
         for (const item of this.elems.items.children) {
@@ -130,6 +134,9 @@ class Toolbar extends WebComponent<ToolbarElements> {
     /**
      * The control of an item, or `null` when it has none that is enabled: the
      * item is, or holds, a native control.
+     *
+     * @param item - The item.
+     * @returns The control, or `null`.
      */
     #controlOf(item: HTMLElement): HTMLElement | null {
         return item.matches(ToolbarConstants.FOCUSABLE_SELECTOR)
@@ -155,7 +162,11 @@ class Toolbar extends WebComponent<ToolbarElements> {
         }
     }
 
-    /** The control that gets the focus is the tab stop from then on. */
+    /**
+     * The control that gets the focus is the tab stop from then on.
+     *
+     * @param event - The `focusin`.
+     */
     #onFocusIn = (event: FocusEvent): void => {
         const target = event.target as HTMLElement;
         if (!this.#controls().includes(target)) return;
@@ -167,6 +178,8 @@ class Toolbar extends WebComponent<ToolbarElements> {
     /**
      * The arrows of the orientation, Home and End move the focus through the
      * controls. A text field keeps the arrows for its own cursor.
+     *
+     * @param event - The key.
      */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (
@@ -199,6 +212,11 @@ class Toolbar extends WebComponent<ToolbarElements> {
      * The control the key goes to, from the one at `index` of `count`: the
      * arrows of the orientation wrap around, Home and End go to the ends.
      * `null` for a key the toolbar does not use.
+     *
+     * @param key - The key.
+     * @param index - The position of the control that has the focus.
+     * @param count - How many controls there are.
+     * @returns The position of the control to focus, or `null`.
      */
     #indexAfterKey(key: string, index: number, count: number): number | null {
         const [previous, next] =

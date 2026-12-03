@@ -65,7 +65,12 @@ abstract class Combobox<
     /** How the list draws an item, or `null` to draw its label. */
     #renderItem: DropdownRender<T> | null = null;
 
-    /** What the dropdown draws for an item: the page's `renderItem`, or the label. */
+    /**
+     * What the dropdown draws for an item: the page's `renderItem`, or the label.
+     *
+     * @param item - The item.
+     * @returns A node or text.
+     */
     #drawItem = (item: T): Node | string =>
         (this.#renderItem ?? this.#itemLabel)(item);
 
@@ -83,6 +88,7 @@ abstract class Combobox<
         return this.#itemLabel;
     }
 
+    /** @param itemLabel - How an item is written as text. */
     set itemLabel(itemLabel: (item: T) => string) {
         this.#itemLabel = itemLabel;
         // Both the field and the list (if it has no `renderItem`) use it.
@@ -95,6 +101,7 @@ abstract class Combobox<
         return this.#renderItem;
     }
 
+    /** @param render - How the list draws an item, or `null` to draw its `itemLabel`. */
     set renderItem(render: DropdownRender<T> | null) {
         this.#renderItem = render;
         this.dropdown.renderItem = this.#drawItem;
@@ -154,7 +161,11 @@ abstract class Combobox<
         this.toggleAttribute('disabled', value);
     }
 
-    /** Focuses the field, once it is rendered. */
+    /**
+     * Focuses the field, once it is rendered.
+     *
+     * @param options - What the native `focus()` takes.
+     */
     focus(options?: FocusOptions): void {
         this.whenRendered(() => this.elems.input.focus(options));
     }
@@ -172,6 +183,10 @@ abstract class Combobox<
     /**
      * Every attribute it observes is synced the same way. It does nothing
      * before the field is rendered.
+     *
+     * @param _name - The attribute that changed (not used).
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         _name: string,
@@ -202,6 +217,8 @@ abstract class Combobox<
      * Tells assistive technology whether the list is on the screen and which
      * item is active. The list is not on the screen if it has no items, even
      * if it is open.
+     *
+     * @returns Whether the list is on the screen.
      */
     protected syncAria(): boolean {
         if (!this.rendered) return false;

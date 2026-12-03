@@ -129,6 +129,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         return this.#source;
     }
 
+    /** @param source - What finds the items: it gets the text and a signal that is aborted when the answer is not wanted. */
     set source(source: TypeaheadSource<T>) {
         this.#source = source;
     }
@@ -138,6 +139,10 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         return this.#value;
     }
 
+    /**
+     * @param value - The item to pick, or `undefined` for none. The field shows
+     * its label, and a search that was going is given up. Dispatches nothing.
+     */
     set value(value: T | undefined) {
         this.#abandonSearch();
         this.#value = value;
@@ -150,6 +155,10 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         return this.#query;
     }
 
+    /**
+     * @param query - The text to put in the field. There is no value then, and
+     * a search that was going is given up. It does not search.
+     */
     set query(query: string) {
         this.#abandonSearch();
         this.#value = undefined;
@@ -259,7 +268,13 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         if (this.rendered) this.elems.input.value = this.#query;
     }
 
-    /** Reads an attribute as a number that is not negative. */
+    /**
+     * Reads an attribute as a number that is not negative.
+     *
+     * @param name - The attribute.
+     * @param fallback - What it is when the attribute is not there or is not such a number.
+     * @returns The number.
+     */
     #numberAttribute(name: string, fallback: number): number {
         const raw = this.getAttribute(name);
         const value = raw === null || raw.trim() === '' ? NaN : Number(raw);
@@ -342,7 +357,12 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         }
     }
 
-    /** Puts the list in a state, open unless it is idle. */
+    /**
+     * Puts the list in a state, open unless it is idle.
+     *
+     * @param state - What the search is doing.
+     * @param items - The items to show, if there are any.
+     */
     #show(state: SearchState, items: readonly T[] = []): void {
         this.#state = state;
         this.dropdown.items = items;
@@ -366,7 +386,12 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         this.syncAria();
     }
 
-    /** The text the list shows in place of the items. */
+    /**
+     * The text the list shows in place of the items.
+     *
+     * @param state - What the search is doing.
+     * @returns The text; empty when the search is not waiting, empty or error.
+     */
     #messageOf(state: SearchState): string {
         switch (state) {
             case 'loading':
@@ -400,6 +425,8 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
     /**
      * The arrows move through the list, or ask for suggestions when it is
      * closed; Enter picks the active item; Escape gives up the search.
+     *
+     * @param event - The key.
      */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
@@ -439,6 +466,8 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
     /**
      * The user picked an item (a click, or Enter on the active one): it is the
      * value, and `valuechange` says so if the value changed.
+     *
+     * @param event - The `itemselect` of the list.
      */
     #onItemSelect = (event: Event): void => {
         event.stopPropagation();
@@ -458,7 +487,11 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         );
     };
 
-    /** The active item of the list changed: the field says it to assistive technology. */
+    /**
+     * The active item of the list changed: the field says it to assistive technology.
+     *
+     * @param event - The `activechange` of the list.
+     */
     #onActiveChange = (event: Event): void => {
         event.stopPropagation();
         this.#syncState();

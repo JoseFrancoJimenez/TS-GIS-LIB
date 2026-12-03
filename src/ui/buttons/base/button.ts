@@ -87,6 +87,10 @@ class Button<
     /**
      * Puts what changed in the inner button. It does nothing before the
      * button is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -123,7 +127,11 @@ class Button<
         }
     }
 
-    /** Like the native `focus()`, does nothing until the button has rendered. */
+    /**
+     * Like the native `focus()`, does nothing until the button has rendered.
+     *
+     * @param options - What the native `focus()` takes.
+     */
     focus(options?: FocusOptions): void {
         if (this.rendered) this.elems.control.focus(options);
     }
@@ -133,7 +141,7 @@ class Button<
         if (this.rendered) this.elems.control.blur();
     }
 
-    /** The markup: the `<button>` with its icon and its label. */
+    /** @returns The markup: the `<button>` with its icon and its label. */
     html(): string {
         return `
             <button type="button" class="${css.control}" data-elem="control">
@@ -143,7 +151,11 @@ class Button<
         `;
     }
 
-    /** Replaces the icon with an `<i>` using the given class names, or clears it when empty. */
+    /**
+     * Replaces the icon with an `<i>` using the given class names, or clears it when empty.
+     *
+     * @param classNames - The classes of the icon, as in Font Awesome.
+     */
     #setIcon(classNames: string): void {
         const { icon } = this.elems;
         icon.replaceChildren();
@@ -157,6 +169,8 @@ class Button<
     /**
      * Copies one ARIA attribute from the (non-focusable) host to the inner
      * control, and removes it there when the host no longer has it.
+     *
+     * @param name - The attribute.
      */
     #forwardAria(name: string): void {
         const { control } = this.elems;

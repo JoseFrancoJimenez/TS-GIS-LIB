@@ -89,6 +89,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         return this.getAttribute('active') || null;
     }
 
+    /** @param value - The `id` of the tool to open, or `null` to close the panel. */
     set active(value: string | null) {
         if (value) this.setAttribute('active', value);
         else this.removeAttribute('active');
@@ -146,6 +147,8 @@ class Toolbox extends WebComponent<ToolboxElements> {
      * Adds a tool: its button to the toolbar and, if it has `content`, the
      * content to the panel. The same `id` replaces it. It waits for the
      * toolbox to be rendered.
+     *
+     * @param tool - The tool.
      */
     addTool(tool: ToolboxTool): void {
         this.whenRendered(() => {
@@ -173,6 +176,8 @@ class Toolbox extends WebComponent<ToolboxElements> {
     /**
      * Removes a tool, its button and its content. If it is the open one, the
      * panel closes.
+     *
+     * @param id - The `id` of the tool.
      */
     removeTool(id: string): void {
         this.whenRendered(() => {
@@ -182,7 +187,12 @@ class Toolbox extends WebComponent<ToolboxElements> {
         });
     }
 
-    /** Changes the panel's header of a tool (not the `title` of its button). */
+    /**
+     * Changes the panel's header of a tool (not the `title` of its button).
+     *
+     * @param id - The `id` of the tool. An unknown one is ignored.
+     * @param title - The new header, or `undefined` for none.
+     */
     setToolTitle(id: string, title: string | undefined): void {
         this.whenRendered(() => {
             const entry = this.#tools.get(id);
@@ -208,6 +218,10 @@ class Toolbox extends WebComponent<ToolboxElements> {
     /**
      * `active` changes the tool shown; the rest goes to the toolbar. It does
      * nothing before the toolbox is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -220,7 +234,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         else this.#syncToolbar();
     }
 
-    /** The markup: the toolbar, and the panel in a box that anchors it. */
+    /** @returns The markup: the toolbar, and the panel in a box that anchors it. */
     html(): string {
         return `
             <${Toolbar.tagName} class="${css.toolbar}" data-elem="toolbar"></${Toolbar.tagName}>
@@ -233,6 +247,8 @@ class Toolbox extends WebComponent<ToolboxElements> {
     /**
      * Opens or closes the tool of the clicked button, and announces the click
      * with `toolclick`.
+     *
+     * @param event - The click, anywhere in the toolbar.
      */
     #onToolbarClick = (event: Event): void => {
         const id = this.#idOf(event.target as Node);
@@ -249,7 +265,11 @@ class Toolbox extends WebComponent<ToolboxElements> {
         );
     };
 
-    /** The user closed the panel (its button, Escape): no tool is active. */
+    /**
+     * The user closed the panel (its button, Escape): no tool is active.
+     *
+     * @param event - The `openchange` of the panel.
+     */
     #onPanelOpenChange = (event: Event): void => {
         event.stopPropagation();
         if (this.#syncing) return;
@@ -300,7 +320,12 @@ class Toolbox extends WebComponent<ToolboxElements> {
         }
     }
 
-    /** The tool whose button is, or holds, a node. */
+    /**
+     * The tool whose button is, or holds, a node.
+     *
+     * @param node - The node, such as the target of a click.
+     * @returns The `id` of the tool, or `null` if there is none.
+     */
     #idOf(node: Node): string | null {
         for (const [id, entry] of this.#tools) {
             if (entry.button.contains(node)) return id;
@@ -308,7 +333,11 @@ class Toolbox extends WebComponent<ToolboxElements> {
         return null;
     }
 
-    /** Takes a tool out, with its button and its content. It announces nothing. */
+    /**
+     * Takes a tool out, with its button and its content. It announces nothing.
+     *
+     * @param id - The `id` of the tool. An unknown one is ignored.
+     */
     #removeTool(id: string): void {
         const entry = this.#tools.get(id);
         if (!entry) return;

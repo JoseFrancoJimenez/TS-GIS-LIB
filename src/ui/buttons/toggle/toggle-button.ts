@@ -32,7 +32,13 @@ class ToggleButton extends Button {
         this.addEventListener('click', this.#onClick);
     }
 
-    /** Also mirrors `pressed` to the inner button. */
+    /**
+     * Also mirrors `pressed` to the inner button.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,

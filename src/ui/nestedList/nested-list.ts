@@ -128,6 +128,10 @@ class NestedList extends WebComponent<NestedListElements> {
         return this.#items;
     }
 
+    /**
+     * @param items - The items, from the top. The groups that are still there
+     * keep their state.
+     */
     set items(items: readonly NestedListItem[]) {
         this.#items = items;
         // A group that is gone is not expanded any more; the others keep it.
@@ -143,6 +147,7 @@ class NestedList extends WebComponent<NestedListElements> {
         return this.#renderLeaf;
     }
 
+    /** @param render - Makes what goes after the label of a leaf, or `null` for nothing. */
     set renderLeaf(render: NestedListRender<NestedListLeaf> | null) {
         this.#renderLeaf = render;
         this.#draw();
@@ -153,6 +158,7 @@ class NestedList extends WebComponent<NestedListElements> {
         return this.#renderGroup;
     }
 
+    /** @param render - Makes what goes next to the button of a group, or `null` for nothing. */
     set renderGroup(render: NestedListRender<NestedListGroup> | null) {
         this.#renderGroup = render;
         this.#draw();
@@ -163,18 +169,30 @@ class NestedList extends WebComponent<NestedListElements> {
         return [...this.#groupIds].filter((id) => this.#expanded.has(id));
     }
 
-    /** Expands those groups and collapses the others. Ids of no group are ignored. */
+    /**
+     * Expands those groups and collapses the others. Ids of no group are ignored.
+     *
+     * @param ids - The ids of the groups to expand.
+     */
     set expandedIds(ids: readonly string[]) {
         this.#expanded = new Set(ids.filter((id) => this.#groupIds.has(id)));
         this.#reflectAll();
     }
 
-    /** Expands a group. Does nothing if `id` is not the id of a group. */
+    /**
+     * Expands a group. Does nothing if `id` is not the id of a group.
+     *
+     * @param id - The `id` of the group.
+     */
     expand(id: string): void {
         this.#setExpanded(id, true);
     }
 
-    /** Collapses a group. Does nothing if `id` is not the id of a group. */
+    /**
+     * Collapses a group. Does nothing if `id` is not the id of a group.
+     *
+     * @param id - The `id` of the group.
+     */
     collapse(id: string): void {
         this.#setExpanded(id, false);
     }
@@ -191,17 +209,31 @@ class NestedList extends WebComponent<NestedListElements> {
      * next to it, not the items it holds). `null` if there is no such item, or
      * the list has not drawn it. A new one is drawn when the items or a renderer
      * change.
+     *
+     * @param id - The `id` of the item.
+     * @returns The element of the row.
      */
     rowOf(id: string): HTMLElement | null {
         return this.#rows.get(id)?.header ?? this.#nodes.get(id) ?? null;
     }
 
-    /** Where an item is. */
+    /**
+     * Where an item is.
+     *
+     * @param id - The `id` of the item.
+     * @returns The group it is in and its index there, or `null` if there is no such item.
+     */
     locate(id: string): NestedListPosition | null {
         return locateItem(this.#items, id);
     }
 
-    /** Moves an item. It dispatches nothing. */
+    /**
+     * Moves an item. It dispatches nothing.
+     *
+     * @param id - The `id` of the item.
+     * @param to - The group it goes in (`null` for the top) and its index there.
+     * @returns Whether it changed anything: see the class.
+     */
     move(id: string, to: NestedListPosition): boolean {
         const items = moveItem(this.#items, id, to);
         if (!items) return false;
@@ -217,7 +249,7 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#draw();
     }
 
-    /** The markup: the root list, where the items are drawn from `items`. */
+    /** @returns The markup: the root list, where the items are drawn from `items`. */
     html(): string {
         return `<ul class="${css.children}" data-elem="list"></ul>`;
     }
@@ -233,12 +265,22 @@ class NestedList extends WebComponent<NestedListElements> {
         );
     }
 
-    /** The row of an item, with what it holds. */
+    /**
+     * The row of an item, with what it holds.
+     *
+     * @param item - A leaf or a group.
+     * @returns The `<li>`.
+     */
     #buildItem(item: NestedListItem): HTMLLIElement {
         return isGroup(item) ? this.#buildGroup(item) : this.#buildLeaf(item);
     }
 
-    /** A leaf: its label, if it has one, and what the page draws after it. */
+    /**
+     * A leaf: its label, if it has one, and what the page draws after it.
+     *
+     * @param leaf - The leaf.
+     * @returns The `<li>`.
+     */
     #buildLeaf(leaf: NestedListLeaf): HTMLLIElement {
         const item = document.createElement('li');
         item.className = css.leaf;
@@ -254,6 +296,9 @@ class NestedList extends WebComponent<NestedListElements> {
     /**
      * A group: the button that expands it, with its label, what the page draws
      * next to the button, and the list of its items, which the button controls.
+     *
+     * @param group - The group.
+     * @returns The `<li>`.
      */
     #buildGroup(group: NestedListGroup): HTMLLIElement {
         const item = document.createElement('li');
@@ -287,6 +332,10 @@ class NestedList extends WebComponent<NestedListElements> {
      * The button of a group that expands it: its label, and the arrow as its
      * icon (the `icon` is the class of an element, here one the stylesheet
      * draws). `aria-expanded` is set when the group is shown.
+     *
+     * @param group - The group.
+     * @param childrenId - The `id` of the list of its items, which the button controls.
+     * @returns The button.
      */
     #buildDisclosure(group: NestedListGroup, childrenId: string): Button {
         const button = new Button().configure({
@@ -299,7 +348,12 @@ class NestedList extends WebComponent<NestedListElements> {
         return button;
     }
 
-    /** The label of a row. */
+    /**
+     * The label of a row.
+     *
+     * @param text - The text.
+     * @returns The `<span>`.
+     */
     #buildLabel(text: string): HTMLSpanElement {
         const label = document.createElement('span');
         label.className = css.label;
@@ -307,7 +361,13 @@ class NestedList extends WebComponent<NestedListElements> {
         return label;
     }
 
-    /** What the page draws for an item. */
+    /**
+     * What the page draws for an item.
+     *
+     * @param render - What makes it, or `null` if the page draws nothing.
+     * @param item - The item.
+     * @returns The `<span>` that holds it, or `null` if there is nothing.
+     */
     #buildExtras<T extends NestedListItem>(
         render: NestedListRender<T> | null,
         item: T
@@ -326,6 +386,8 @@ class NestedList extends WebComponent<NestedListElements> {
      * Puts the row of an item where `items` says it is, without drawing it
      * again. There are no rows before the first render, and nothing to do.
      * Moving a node takes the focus from what had it inside: it goes back to it.
+     *
+     * @param id - The `id` of the item.
      */
     #placeRow(id: string): void {
         const row = this.#nodes.get(id);
@@ -350,7 +412,12 @@ class NestedList extends WebComponent<NestedListElements> {
         }
     }
 
-    /** Expands or collapses a group, if it is one. */
+    /**
+     * Expands or collapses a group, if it is one.
+     *
+     * @param id - The `id` of the group.
+     * @param expanded - `true` to expand it.
+     */
     #setExpanded(id: string, expanded: boolean): void {
         if (!this.#groupIds.has(id)) return;
 
@@ -359,7 +426,11 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#reflect(id);
     }
 
-    /** Shows the state of a group in its button and in its list. */
+    /**
+     * Shows the state of a group in its button and in its list.
+     *
+     * @param id - The `id` of the group.
+     */
     #reflect(id: string): void {
         const row = this.#rows.get(id);
         if (!row) return;
@@ -377,6 +448,8 @@ class NestedList extends WebComponent<NestedListElements> {
     /**
      * The user pressed the button of a group: it expands or collapses, and
      * `expandchange` says so.
+     *
+     * @param id - The `id` of the group.
      */
     #onToggle(id: string): void {
         const expanded = !this.#expanded.has(id);

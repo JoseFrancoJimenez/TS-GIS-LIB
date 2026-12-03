@@ -147,6 +147,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.hasAttribute('open');
     }
 
+    /** @param value - `true` to open the list; it shows if it has items or a message. */
     set open(value: boolean) {
         this.toggleAttribute('open', value);
     }
@@ -165,6 +166,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#items;
     }
 
+    /** @param items - The items. None is active afterwards. */
     set items(items: readonly T[]) {
         this.#items = [...items];
         const hadActive = this.#activeIndex !== -1;
@@ -178,6 +180,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#message;
     }
 
+    /** @param message - The text; empty to show the list. */
     set message(message: string) {
         this.#message = message;
         this.#syncMessage();
@@ -189,6 +192,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#renderItem;
     }
 
+    /** @param render - Makes the content of the row of an item: text or a node. */
     set renderItem(render: DropdownRender<T>) {
         this.#renderItem = render;
         this.#renderOptions();
@@ -199,6 +203,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#isItemDisabled;
     }
 
+    /** @param isDisabled - Whether an item is disabled. */
     set isItemDisabled(isDisabled: DropdownPredicate<T>) {
         this.#isItemDisabled = isDisabled;
         this.#renderOptions();
@@ -209,6 +214,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#isItemSelectable;
     }
 
+    /** @param isSelectable - Whether an item is an option; the active item is dropped if it stops being one. */
     set isItemSelectable(isSelectable: DropdownPredicate<T>) {
         this.#isItemSelectable = isSelectable;
         this.#renderOptions();
@@ -220,6 +226,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#anchor;
     }
 
+    /** @param anchor - The element the list goes under, or `null` for none. */
     set anchor(anchor: HTMLElement | null) {
         this.#anchor = anchor;
         if (!this.#isShown) return;
@@ -245,6 +252,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#value;
     }
 
+    /** @param value - The item to show as selected, or `undefined` for none. */
     set value(value: T | undefined) {
         this.#value = value;
         this.#syncSelected();
@@ -255,6 +263,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return this.#activeIndex;
     }
 
+    /** @param index - The position of the item to make active; none if it is not an option. */
     set activeIndex(index: number) {
         this.#setActive(index, true);
     }
@@ -277,6 +286,8 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     /**
      * Moves the active item `delta` items on (back if it is negative), wrapping
      * at the ends and skipping the headings. A disabled item is not skipped.
+     *
+     * @param delta - How many items, and which way: negative goes back.
      */
     move(delta: number): void {
         const step = delta < 0 ? -1 : 1;
@@ -291,12 +302,20 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#setActive(index, true);
     }
 
-    /** Whether an item can be the active one: an option (a disabled one too), not a heading. */
+    /**
+     * Whether an item can be the active one: an option (a disabled one too), not a heading.
+     *
+     * @param index - The position of the item.
+     */
     #isOption(index: number): boolean {
         return this.#selectable[index];
     }
 
-    /** Whether an item can be picked: an option that is not disabled. */
+    /**
+     * Whether an item can be picked: an option that is not disabled.
+     *
+     * @param index - The position of the item.
+     */
     #canBePicked(index: number): boolean {
         return this.#selectable[index] && !this.#disabled[index];
     }
@@ -304,6 +323,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     /**
      * The first option after `from`, going `step` places at a time and
      * wrapping; `-1` if there is none.
+     *
+     * @param from - The position to start from.
+     * @param step - How many places each try goes, and which way.
+     * @returns The position of the option.
      */
     #nextOption(from: number, step: number): number {
         const count = this.#items.length;
@@ -363,6 +386,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     /**
      * Puts what changed in the list: its name, or whether it is shown. It does
      * nothing before the list is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -375,7 +402,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         else this.#sync();
     }
 
-    /** The markup: `div`s, not a `ul`, because options and groups of them are not `li`s. */
+    /** @returns The markup: `div`s, not a `ul`, because options and groups of them are not `li`s. */
     html(): string {
         return `
             <div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>
@@ -422,7 +449,13 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#sync();
     }
 
-    /** The row of an item: an option, or a heading (only text). Nothing is parsed as HTML. */
+    /**
+     * The row of an item: an option, or a heading (only text). Nothing is parsed as HTML.
+     *
+     * @param item - The item.
+     * @param index - Its position.
+     * @returns The row.
+     */
     #buildOption(item: T, index: number): HTMLElement {
         const row = document.createElement('div');
         row.id = `${this.#listId}-option-${index}`;
@@ -443,6 +476,8 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     /**
      * What goes in the list: a heading starts a group with the options after it;
      * the ones before the first heading are in none.
+     *
+     * @returns The groups and the loose options, in order.
      */
     #groupOptions(): HTMLElement[] {
         const children: HTMLElement[] = [];
@@ -461,7 +496,12 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return children;
     }
 
-    /** A group named by its heading, which is its first row. */
+    /**
+     * A group named by its heading, which is its first row.
+     *
+     * @param heading - The row of the heading.
+     * @returns The group.
+     */
     #buildGroup(heading: HTMLElement): HTMLElement {
         const group = document.createElement('div');
         group.className = css.group;
@@ -489,7 +529,12 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /** Makes an item the active one (none if it is not an option) and says so. */
+    /**
+     * Makes an item the active one (none if it is not an option) and says so.
+     *
+     * @param index - The position of the item.
+     * @param scroll - Whether to bring it into view (not for the mouse, which is over it).
+     */
     #setActive(index: number, scroll: boolean): void {
         const next =
             Number.isInteger(index) &&
@@ -529,6 +574,8 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     /**
      * Picks an item, unless it is disabled or a heading, and says so with
      * `itemselect`. The list stays as it is.
+     *
+     * @param index - The position of the item.
      */
     #select(index: number): void {
         if (index < 0 || index >= this.#items.length) return;
@@ -546,14 +593,23 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /** The position of the option an event came from. */
+    /**
+     * The position of the option an event came from.
+     *
+     * @param target - The target of the event.
+     * @returns The position, or `-1` if it is not in an option.
+     */
     #indexOfOption(target: EventTarget | null): number {
         const option =
             target instanceof Element ? target.closest(`.${css.option}`) : null;
         return option ? this.#options.indexOf(option as HTMLElement) : -1;
     }
 
-    /** A click on an option picks it. */
+    /**
+     * A click on an option picks it.
+     *
+     * @param event - The click.
+     */
     #onClick = (event: MouseEvent): void => {
         this.#select(this.#indexOfOption(event.target));
     };
@@ -562,6 +618,8 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
      * The mouse makes the item under it the active one. Browsers repeat the last
      * mouse move after a scroll (the keys scroll the list): with no change of
      * place it is not the user.
+     *
+     * @param event - The mouse move.
      */
     #onMouseMove = (event: MouseEvent): void => {
         const last = this.#pointer;

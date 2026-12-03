@@ -6,11 +6,22 @@ import type {
 
 /** Operations on a tree of items. They never change the items they are given. */
 
-/** Whether an item is a group (it has `children`, even if there are none). */
+/**
+ * Whether an item is a group (it has `children`, even if there are none).
+ *
+ * @param item - The item.
+ * @returns `true` for a group; it narrows the type.
+ */
 const isGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
-/** The ids of the groups in `items`, at any depth, in document order. */
+/**
+ * The ids of the groups in `items`, at any depth, in document order.
+ *
+ * @param items - The items to look in.
+ * @param ids - The set the ids are added to; the recursion passes it down.
+ * @returns The ids.
+ */
 const groupIdsOf = (
     items: readonly NestedListItem[],
     ids = new Set<string>()
@@ -23,7 +34,13 @@ const groupIdsOf = (
     return ids;
 };
 
-/** The item with that id, at any depth. */
+/**
+ * The item with that id, at any depth.
+ *
+ * @param items - The items to look in.
+ * @param id - The `id` of the item.
+ * @returns The item, or `undefined` if there is none.
+ */
 const findItem = (
     items: readonly NestedListItem[],
     id: string
@@ -36,7 +53,13 @@ const findItem = (
     return undefined;
 };
 
-/** The items a group holds, or the top ones for `null`. */
+/**
+ * The items a group holds, or the top ones for `null`.
+ *
+ * @param items - The items to look in.
+ * @param parentId - The `id` of the group, or `null` for the top.
+ * @returns The children; none if there is no such group.
+ */
 const childrenOf = (
     items: readonly NestedListItem[],
     parentId: string | null
@@ -46,7 +69,14 @@ const childrenOf = (
     return parent && isGroup(parent) ? parent.children : [];
 };
 
-/** Where an item is. */
+/**
+ * Where an item is.
+ *
+ * @param items - The items to look in.
+ * @param id - The `id` of the item.
+ * @param parentId - The `id` of the group `items` belong to; the recursion passes it down.
+ * @returns The group it is in and its index there, or `null` if there is no such item.
+ */
 const locateItem = (
     items: readonly NestedListItem[],
     id: string,
@@ -62,7 +92,13 @@ const locateItem = (
     return null;
 };
 
-/** Whether `id` is the id of `item` or of an item inside it. */
+/**
+ * Whether `id` is the id of `item` or of an item inside it.
+ *
+ * @param item - The item.
+ * @param id - The `id` to look for.
+ * @returns `true` if it is.
+ */
 const holds = (item: NestedListItem, id: string): boolean =>
     item.id === id ||
     (isGroup(item) && item.children.some((child) => holds(child, id)));
@@ -71,6 +107,10 @@ const holds = (item: NestedListItem, id: string): boolean =>
  * The items with the one that has that id taken out, wherever it is. A group on
  * the way to it is a new object; what does not hold it is kept as it is, and so
  * is the array if nothing was taken out of it.
+ *
+ * @param items - The items.
+ * @param id - The `id` of the item to take out.
+ * @returns The items without it; `items` itself if it was not there.
  */
 const without = (
     items: readonly NestedListItem[],
@@ -97,7 +137,15 @@ const without = (
     return changed ? kept : items;
 };
 
-/** The items with `item` added to a group (or the top, for `null`) at `index`. */
+/**
+ * The items with `item` added to a group (or the top, for `null`) at `index`.
+ *
+ * @param items - The items.
+ * @param parentId - The `id` of the group it goes in, or `null` for the top.
+ * @param index - Where it goes among the children of that group.
+ * @param item - The item to add.
+ * @returns The items with it; `items` itself if the group is not there.
+ */
 const insertInto = (
     items: readonly NestedListItem[],
     parentId: string | null,
@@ -133,6 +181,11 @@ const insertInto = (
  * itself) or the item is already there. The position is where the item ends up
  * among its new siblings, counted without it; it is kept between the first and
  * the end.
+ *
+ * @param items - The items.
+ * @param id - The `id` of the item to move.
+ * @param to - The group it goes in and its index there.
+ * @returns The items with it moved, or `null` if nothing would change.
  */
 const moveItem = (
     items: readonly NestedListItem[],

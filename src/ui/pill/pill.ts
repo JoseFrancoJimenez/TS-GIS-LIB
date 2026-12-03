@@ -78,6 +78,7 @@ class Pill extends WebComponent<PillElements> {
         return this.hasAttribute('expanded');
     }
 
+    /** @param value - `true` to show the content; `expandedchange` says it changed. */
     set expanded(value: boolean) {
         this.toggleAttribute('expanded', value);
     }
@@ -119,7 +120,13 @@ class Pill extends WebComponent<PillElements> {
         pill.addEventListener('click', this.#onPillClick);
     }
 
-    /** Announces the state the attributes change to, and syncs the texts. */
+    /**
+     * Announces the state the attributes change to, and syncs the texts.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -154,6 +161,8 @@ class Pill extends WebComponent<PillElements> {
     /**
      * The texts are set through the buttons' properties and attributes, never
      * parsed as HTML. The content has an id for the buttons to point to.
+     *
+     * @returns The markup: the content with its collapse button, and the pill.
      */
     html(): string {
         const contentId = generateId('pill-content');
@@ -198,6 +207,8 @@ class Pill extends WebComponent<PillElements> {
      * the focus to the other button instead of losing it. Called as soon as the
      * attribute changes, when the focus has not moved yet. The element with the
      * focus is the `<button>` inside the `Button`, hence `contains()`.
+     *
+     * @param expanded - The state the pill is going to.
      */
     #keepFocus(expanded: boolean): void {
         const { content, collapse, pill } = this.elems;

@@ -71,6 +71,9 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         return this.dropdown.items;
     }
 
+    /**
+     * @param items - The items. The value stays if it is still one of them.
+     */
     set items(items: readonly T[]) {
         this.dropdown.items = items;
         this.#reconcile();
@@ -81,6 +84,10 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         return this.#value;
     }
 
+    /**
+     * @param value - The item to pick, or `undefined` for none. It is none too
+     * if it is not one of the items, or it cannot be chosen. Dispatches nothing.
+     */
     set value(value: T | undefined) {
         this.#value = value;
         this.#reconcile();
@@ -91,6 +98,7 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         return super.isItemSelectable;
     }
 
+    /** @param isSelectable - Which items can be chosen; the value is none if it cannot. */
     override set isItemSelectable(isSelectable: DropdownPredicate<T>) {
         super.isItemSelectable = isSelectable;
         this.#reconcile();
@@ -99,6 +107,9 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     /**
      * Adds an item, at the end or at `index` (counting from the end if it is
      * negative, as `splice` does).
+     *
+     * @param item - The item.
+     * @param index - Where it goes. The end by default.
      */
     addItem(item: T, index = this.items.length): void {
         const items = [...this.items];
@@ -109,6 +120,8 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     /**
      * Removes an item. If it was the value, there is no value any more, and
      * nothing is dispatched. Does nothing if it is not one of the items.
+     *
+     * @param item - The item to remove.
      */
     removeItem(item: T): void {
         const index = this.items.findIndex((other) => Object.is(other, item));
@@ -222,6 +235,8 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     /**
      * The arrows open the list and move through it; Enter and the space
      * open it, or pick the active item; Escape closes it.
+     *
+     * @param event - The key.
      */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
@@ -259,6 +274,8 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     /**
      * The user picked an item (a click, or Enter on the active one): it is the
      * value, the list closes, and `valuechange` says so if the value changed.
+     *
+     * @param event - The `itemselect` of the list.
      */
     #onItemSelect = (event: Event): void => {
         event.stopPropagation();
@@ -278,7 +295,11 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         );
     };
 
-    /** The active item of the list changed: the field says it to assistive technology. */
+    /**
+     * The active item of the list changed: the field says it to assistive technology.
+     *
+     * @param event - The `activechange` of the list.
+     */
     #onActiveChange = (event: Event): void => {
         event.stopPropagation();
         this.#syncExpanded();

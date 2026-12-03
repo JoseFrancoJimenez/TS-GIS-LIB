@@ -58,12 +58,17 @@ class Badges extends WebComponent {
         return this.#items.map((badge) => ({ ...badge }));
     }
 
+    /** @param badges - The badges, in the order they are drawn. */
     set items(badges: readonly Badge[]) {
         this.#items = badges.map((badge) => ({ ...badge }));
         this.#draw();
     }
 
-    /** Adds a badge, or replaces the one with the same `id`, in its place. */
+    /**
+     * Adds a badge, or replaces the one with the same `id`, in its place.
+     *
+     * @param badge - The badge.
+     */
     setBadge(badge: Badge): void {
         const index = this.#items.findIndex(({ id }) => id === badge.id);
         if (index === -1) this.#items.push({ ...badge });
@@ -71,13 +76,17 @@ class Badges extends WebComponent {
         this.#draw();
     }
 
-    /** Takes a badge off. Nothing happens if there is no such badge. */
+    /**
+     * Takes a badge off. Nothing happens if there is no such badge.
+     *
+     * @param badgeId - The `id` of the badge.
+     */
     removeBadge(badgeId: string): void {
         this.#items = this.#items.filter(({ id }) => id !== badgeId);
         this.#draw();
     }
 
-    /** Nothing: it has no template, the badges are its children, drawn in `afterRender()`. */
+    /** @returns Nothing: it has no template, the badges are its children, drawn in `afterRender()`. */
     override html(): string {
         return '';
     }
@@ -94,7 +103,12 @@ class Badges extends WebComponent {
         this.replaceChildren(...this.#items.map((badge) => this.#build(badge)));
     }
 
-    /** A badge: an image, or a button if it can be pressed. */
+    /**
+     * A badge: an image, or a button if it can be pressed.
+     *
+     * @param badge - The badge.
+     * @returns The element that shows it.
+     */
     #build({ id, icon, label, tone, clickable }: Badge): HTMLElement {
         const classes = [css.badge, tone && `${css.badge}--${tone}`];
 
@@ -118,7 +132,11 @@ class Badges extends WebComponent {
         return button;
     }
 
-    /** Tells the page that a badge was pressed, with `badgeclick`. */
+    /**
+     * Tells the page that a badge was pressed, with `badgeclick`.
+     *
+     * @param badgeId - The `id` of the badge.
+     */
     #dispatchBadgeClick(badgeId: string): void {
         this.dispatchEvent(
             new CustomEvent<BadgeClickDetail>(

@@ -95,6 +95,7 @@ class Popup extends WebComponent<PopupElements> {
         return this.hasAttribute('open');
     }
 
+    /** @param value - `true` to open the popup; `openchange` says it changed. */
     set open(value: boolean) {
         this.toggleAttribute('open', value);
     }
@@ -117,7 +118,11 @@ class Popup extends WebComponent<PopupElements> {
         this.setAttribute('closable', String(value));
     }
 
-    /** Replaces the popup content. */
+    /**
+     * Replaces the popup content.
+     *
+     * @param value - The new content.
+     */
     set content(value: HTMLElement) {
         this.whenRendered(() => (this.elems.panel.content = value));
     }
@@ -125,6 +130,9 @@ class Popup extends WebComponent<PopupElements> {
     /**
      * Appends `node` to the popup content, or to the header actions with the
      * `actions` slot: the panel's slots are the popup's.
+     *
+     * @param node - What to add.
+     * @param slot - The slot it goes in; the content by default.
      */
     override addContent(node: Node, slot = ''): void {
         this.whenRendered(() => this.elems.panel.addContent(node, slot));
@@ -140,6 +148,9 @@ class Popup extends WebComponent<PopupElements> {
      * like `MouseEvent.clientX` and `clientY`). The popup appears to the right
      * of and below the point; where there is no room it goes to the other
      * side, and it never leaves the `boundary` (the viewport by default).
+     *
+     * @param x - The horizontal position of the point, in client coordinates.
+     * @param y - The vertical position of the point, in client coordinates.
      */
     showAt(x: number, y: number): void {
         this.open = true;
@@ -176,7 +187,7 @@ class Popup extends WebComponent<PopupElements> {
         this.style.top = `${clientTop - originTop}px`;
     }
 
-    /** The area the popup stays inside, in viewport coordinates. */
+    /** @returns The area the popup stays inside, in viewport coordinates. */
     #bounds(): { left: number; top: number; right: number; bottom: number } {
         const { left, top, right, bottom } =
             this.boundary?.getBoundingClientRect() ?? {
@@ -220,6 +231,10 @@ class Popup extends WebComponent<PopupElements> {
     /**
      * `open` opens or closes the panel and says so with `openchange`; the
      * other attributes are passed to the panel.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -245,7 +260,7 @@ class Popup extends WebComponent<PopupElements> {
         }
     }
 
-    /** The markup: the popup is a `Panel` and adds only the position, the panel holds the content. */
+    /** @returns The markup: the popup is a `Panel` and adds only the position, the panel holds the content. */
     html(): string {
         return `<${Panel.tagName} class="${css.panel}" data-elem="panel"></${Panel.tagName}>`;
     }
@@ -258,13 +273,21 @@ class Popup extends WebComponent<PopupElements> {
         panel.open = this.open;
     }
 
-    /** The user closed the panel: the popup follows, and announces it. */
+    /**
+     * The user closed the panel: the popup follows, and announces it.
+     *
+     * @param event - The `openchange` of the panel.
+     */
     #onPanelOpenChange = (event: Event): void => {
         event.stopPropagation();
         this.open = (event as CustomEvent<PopupOpenChangeDetail>).detail.open;
     };
 
-    /** A click on the popup is not a click on what the popup is in. */
+    /**
+     * A click on the popup is not a click on what the popup is in.
+     *
+     * @param event - The click.
+     */
     #onClick = (event: Event): void => {
         event.stopPropagation();
     };

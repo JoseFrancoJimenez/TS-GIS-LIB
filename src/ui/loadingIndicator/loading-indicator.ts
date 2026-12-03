@@ -72,6 +72,7 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
         return this.hasAttribute('loading');
     }
 
+    /** @param value - `true` while something is loading: the card is shown and the status says so. */
     set loading(value: boolean) {
         this.toggleAttribute('loading', value);
     }
@@ -128,6 +129,10 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
     /**
      * Puts what changed in the card and the status. It does nothing before
      * the indicator is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -159,6 +164,8 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
      * The card is what is seen, the status what is heard: the card is hidden
      * from assistive technology, and the status, which must be in the page
      * before its text changes to be announced, is hidden from the eyes.
+     *
+     * @returns The markup: the card, and the status.
      */
     html(): string {
         return `
@@ -178,6 +185,8 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
     /**
      * Puts in the icon: an `<i>` with the given classes, or the default
      * spinner when there are none.
+     *
+     * @param classNames - The classes of the icon, as in Font Awesome.
      */
     #setIcon(classNames: string): void {
         const element = document.createElement(classNames ? 'i' : 'span');
