@@ -45,7 +45,8 @@ const decimalsOf = (value: number): number =>
  *   track stays as it was. Without colours the track has its own.
  * - `lower-label` and `upper-label` (`lowerLabel` and `upperLabel`): the names
  *   of the two thumbs for assistive technology, in English by default: set them
- *   to translate them.
+ *   to translate them. Each thumb has a tooltip (`title`) with its name and
+ *   where it is: "Maximum value: 40".
  * - `disabled` (`disabled`): the thumbs cannot be moved, by the user or with
  *   the keys, and the slider shows it (`cursor: not-allowed`). A slider inside a
  *   disabled `<fieldset>` is off too, as any form control.
@@ -277,6 +278,18 @@ class Slider extends WebComponent<SliderElements> {
         const { lowerRange, upperRange } = this.elems;
         lowerRange.setAttribute('aria-label', this.lowerLabel);
         upperRange.setAttribute('aria-label', this.upperLabel);
+        this.#syncTitles();
+    }
+
+    /**
+     * Gives each range a tooltip with the name of its thumb and where it is,
+     * for the user of a pointer. Assistive technology has the name in
+     * `aria-label` and reads the value from the range itself.
+     */
+    #syncTitles(): void {
+        const { lowerRange, upperRange } = this.elems;
+        lowerRange.title = `${this.lowerLabel}: ${this.lowerValue}`;
+        upperRange.title = `${this.upperLabel}: ${this.upperValue}`;
     }
 
     /** A thumb that the slider does not have is not shown. */
@@ -319,6 +332,8 @@ class Slider extends WebComponent<SliderElements> {
             element.step = String(step);
             element.value = String(value);
         }
+
+        this.#syncTitles();
 
         // With both thumbs, each one tells assistive technology how far it can
         // go: up to the other. The inputs keep the whole range, so they are

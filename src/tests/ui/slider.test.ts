@@ -79,6 +79,14 @@ describe('Slider', () => {
             expect(upperRange.getAttribute('aria-label')).toBe('Maximum value');
         });
 
+        it('gives each thumb a title with its name and where it is', () => {
+            const slider = create({ 'lower-value': '20', 'upper-value': '80' });
+            const { lowerRange, upperRange } = slider.elems;
+
+            expect(lowerRange.title).toBe('Minimum value: 20');
+            expect(upperRange.title).toBe('Maximum value: 80');
+        });
+
         it('has only the track and the two thumbs: no number fields, no buttons', () => {
             const slider = create();
 
@@ -257,6 +265,17 @@ describe('Slider', () => {
 
             expect(lowerRange.getAttribute('aria-label')).toBe('Min');
             expect(upperRange.getAttribute('aria-label')).toBe('Max');
+        });
+
+        it('keeps the value in the title of the thumb when the value or the name changes', () => {
+            const slider = create({ 'lower-value': '20', 'upper-value': '80' });
+            const { lowerRange, upperRange } = slider.elems;
+
+            slider.upperValue = 60;
+            slider.lowerLabel = 'Min';
+
+            expect(lowerRange.title).toBe('Min: 20');
+            expect(upperRange.title).toBe('Maximum value: 60');
         });
     });
 
