@@ -55,7 +55,13 @@ class DragButton extends Button {
         this.#bind();
     }
 
-    /** Rebuilds the dragging behavior when `target` or `disabled` change. */
+    /**
+     * Rebuilds the dragging behavior when `target` or `disabled` change.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -65,7 +71,11 @@ class DragButton extends Button {
         if (name === 'target' || name === 'disabled') this.#bind();
     }
 
-    /** Moves the target with the arrow keys: `KEY_STEP` px, or more with Shift. */
+    /**
+     * Moves the target with the arrow keys: `KEY_STEP` px, or more with Shift.
+     *
+     * @param event - The key.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         const direction = KEY_DIRECTIONS[event.key];
         const hasShortcutModifier =
@@ -83,7 +93,11 @@ class DragButton extends Button {
         if (position) this.#dispatchChange(position);
     };
 
-    /** Dispatches a bubbling `change` with the target's new position. */
+    /**
+     * Dispatches a bubbling `change` with the target's new position.
+     *
+     * @param position - Where the target is now.
+     */
     #dispatchChange(position: Position): void {
         this.dispatchEvent(
             new CustomEvent<Position>(DragButtonConstants.CHANGE_EVENT, {
@@ -93,7 +107,7 @@ class DragButton extends Button {
         );
     }
 
-    /** The element to move: the closest ancestor matching `target`, or the parent; `null` if there is none or the selector is not valid. */
+    /** @returns The element to move: the closest ancestor matching `target`, or the parent; `null` if there is none or the selector is not valid. */
     #resolveTarget(): HTMLElement | null {
         const selector = this.target;
         if (!selector) return this.parentElement;

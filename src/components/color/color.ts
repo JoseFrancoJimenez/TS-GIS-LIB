@@ -35,14 +35,25 @@ class Color {
         this.alpha = clamp(alpha, 0, 1);
     }
 
-    /** From red, green and blue (0 to 255) and the opacity (0 to 1). */
+    /**
+     * From red, green and blue (0 to 255) and the opacity (0 to 1).
+     *
+     * @param red - The red channel.
+     * @param green - The green channel.
+     * @param blue - The blue channel.
+     * @param alpha - The opacity.
+     * @returns The colour.
+     */
     static fromRgb(red: number, green: number, blue: number, alpha = 1): Color {
         return new Color(red, green, blue, alpha);
     }
 
     /**
      * From `[red, green, blue]` or `[red, green, blue, alpha]`.
-     * Throws a `TypeError` if it is not an array of three or four numbers.
+     *
+     * @param channels - The channels.
+     * @returns The colour.
+     * @throws {TypeError} If it is not an array of three or four numbers.
      */
     static fromArray(channels: readonly number[]): Color {
         const valid =
@@ -55,7 +66,11 @@ class Color {
 
     /**
      * From `#rgb` or `#rrggbb` (the `#` is optional), and the opacity (0 to 1).
-     * Throws a `TypeError` if the text is not a hexadecimal colour.
+     *
+     * @param hex - The hexadecimal text.
+     * @param alpha - The opacity.
+     * @returns The colour.
+     * @throws {TypeError} If the text is not a hexadecimal colour.
      */
     static fromHex(hex: string, alpha = 1): Color {
         const channels = parseHex(hex.trim());
@@ -66,7 +81,10 @@ class Color {
 
     /**
      * From the text of a colour: `#rgb`, `#rrggbb`, `rgb()` or `rgba()`.
-     * Throws a `TypeError` if the text is none of them.
+     *
+     * @param text - The text.
+     * @returns The colour.
+     * @throws {TypeError} If the text is none of them.
      */
     static parse(text: string): Color {
         const value = text.trim();
@@ -76,7 +94,12 @@ class Color {
         return new Color(...channels);
     }
 
-    /** The same colour with another opacity. */
+    /**
+     * The same colour with another opacity.
+     *
+     * @param alpha - The opacity, from 0 to 1.
+     * @returns A new colour; this one does not change.
+     */
     withAlpha(alpha: number): Color {
         return new Color(this.red, this.green, this.blue, alpha);
     }

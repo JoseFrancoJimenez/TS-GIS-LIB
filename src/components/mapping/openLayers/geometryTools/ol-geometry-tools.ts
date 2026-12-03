@@ -27,7 +27,12 @@ import type { AreaGeometry } from './ol-geometry-tools.types';
 
 const geoJsonFormat = new GeoJSON();
 
-/** What the GeoJSON format needs to go between the data (lon/lat) and the map. */
+/**
+ * What the GeoJSON format needs to go between the data (lon/lat) and the map.
+ *
+ * @param projection - The projection of the map.
+ * @returns The two projections the format takes.
+ */
 const projections = (projection: ProjectionLike) => ({
     featureProjection: projection,
     dataProjection: DATA_PROJECTION,
@@ -36,13 +41,22 @@ const projections = (projection: ProjectionLike) => ({
 /**
  * OL has no true "circle" geometry in GeoJSON terms, so approximate it as
  * a polygon before handing it to the GIS tools.
+ *
+ * @param geometry - The geometry.
+ * @returns The geometry, or the polygon that approximates it if it is a circle.
  */
 const toPolygonalGeometry = (geometry: Geometry): Geometry =>
     geometry.getType() === 'Circle'
         ? fromCircle(geometry as Circle, CIRCLE_SIDES)
         : geometry;
 
-/** OL geometry -> GeoJSON geometry object, in `DATA_PROJECTION`. A Circle, which GeoJSON has not, goes as the polygon that approximates it. */
+/**
+ * OL geometry -> GeoJSON geometry object, in `DATA_PROJECTION`. A Circle, which GeoJSON has not, goes as the polygon that approximates it.
+ *
+ * @param geometry - The geometry.
+ * @param projection - The projection of the map.
+ * @returns The GeoJSON geometry.
+ */
 const toGeoJson = (
     geometry: Geometry,
     projection: ProjectionLike
@@ -52,7 +66,13 @@ const toGeoJson = (
         projections(projection)
     ) as GeoJSONGeometry;
 
-/** OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for the union and the intersection of the GIS tools. */
+/**
+ * OL polygonal geometry -> GeoJSON Polygon/MultiPolygon feature, for the union and the intersection of the GIS tools.
+ *
+ * @param geometry - The geometry.
+ * @param projection - The projection of the map.
+ * @returns The GeoJSON feature, with `properties` set.
+ */
 const toGeoJsonPolygonalFeature = (
     geometry: Geometry,
     projection: ProjectionLike
@@ -69,6 +89,9 @@ const toGeoJsonPolygonalFeature = (
 /**
  * The geometries with the GeometryCollections flattened (so a previous merge
  * result can be fed back in), split into the ones that can be unioned and the rest.
+ *
+ * @param geometries - The geometries.
+ * @returns The polygonal ones, and the others.
  */
 const splitPolygonal = (
     geometries: Geometry[]
@@ -91,6 +114,10 @@ const splitPolygonal = (
  * are kept as-is. Multiple results are bundled into a GeometryCollection.
  * GeometryCollection inputs are flattened first, so a previous merge
  * result can be fed back in.
+ *
+ * @param geometries - The geometries.
+ * @param projection - The projection of the map.
+ * @returns The feature, or `null` if there are no geometries.
  */
 const unionGeometries = (
     geometries: Geometry[],
@@ -128,6 +155,9 @@ const unionGeometries = (
  * Partitions polygonal features into connected-component clusters: any two
  * features whose polygonal intersection is non-empty end up in the same
  * cluster, transitively.
+ *
+ * @param features - The polygonal features.
+ * @returns The clusters, as lists of indices into `features`.
  */
 const clusterByIntersection = (features: PolygonFeature[]): number[][] => {
     const parent = features.map((_, index) => index);
@@ -167,6 +197,10 @@ const clusterByIntersection = (features: PolygonFeature[]): number[][] => {
  * end up in their own group. Non-polygonal geometries are never merged with
  * one another and each stays in its own group. GeometryCollection inputs are
  * flattened first, so a previous `group()` result can be fed back in.
+ *
+ * @param geometries - The geometries.
+ * @param projection - The projection of the map.
+ * @returns One area for each group.
  */
 const group = (
     geometries: Geometry[],
@@ -198,13 +232,25 @@ const group = (
     return groups;
 };
 
-/** GeoJSON geometry (in `DATA_PROJECTION`) -> OL geometry in the map projection. */
+/**
+ * GeoJSON geometry (in `DATA_PROJECTION`) -> OL geometry in the map projection.
+ *
+ * @param geoJson - The GeoJSON geometry.
+ * @param projection - The projection of the map.
+ * @returns The OpenLayers geometry.
+ */
 const geometryFromGeoJson = (
     geoJson: object,
     projection: ProjectionLike
 ): Geometry => geoJsonFormat.readGeometry(geoJson, projections(projection))!;
 
-/** Convert a GeoJSON feature (as produced by `unionGeometries`) back into an OpenLayers geometry. */
+/**
+ * Convert a GeoJSON feature (as produced by `unionGeometries`) back into an OpenLayers geometry.
+ *
+ * @param feature - The feature.
+ * @param projection - The projection of the map.
+ * @returns The OpenLayers geometry.
+ */
 const toGeometry = (
     feature: AreaGeometry,
     projection: ProjectionLike
@@ -213,6 +259,10 @@ const toGeometry = (
 /**
  * Reads a GeoJSON feature collection in EPSG:4326 as OpenLayers features in
  * the map projection.
+ *
+ * @param collection - The GeoJSON feature collection.
+ * @param projection - The projection of the map.
+ * @returns The OpenLayers features.
  */
 const readGeoJsonFeatures = (
     collection: FeatureCollection,
@@ -223,6 +273,10 @@ const readGeoJsonFeatures = (
 /**
  * Converts point features from an OpenLayers vector source to GeoJSON features
  * in EPSG:4326. Non-point features are omitted.
+ *
+ * @param source - The source of the features.
+ * @param projection - The projection of the map.
+ * @returns The GeoJSON point features.
  */
 const toPointFeatures = (
     source: VectorSource,
@@ -241,7 +295,14 @@ const toPointFeatures = (
         ];
     });
 
-/** Whether a geometry is fully contained within a GeoJSON geometry. */
+/**
+ * Whether a geometry is fully contained within a GeoJSON geometry.
+ *
+ * @param container - The GeoJSON geometry that may hold it.
+ * @param geometry - The OpenLayers geometry that may be inside.
+ * @param projection - The projection of the map.
+ * @returns `true` if it is inside.
+ */
 const contains = (
     container: object,
     geometry: Geometry,

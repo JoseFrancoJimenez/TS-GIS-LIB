@@ -94,7 +94,8 @@ class GISApplication<
 
     /**
      * Map of named elements flagged with `data-app-widget`, populated by `render()`.
-     * Throws an `Error` if accessed before the component has rendered
+     *
+     * @throws Error if accessed before the component has rendered
      */
     get widgets(): W {
         if (!this.#widgets) {
@@ -124,7 +125,9 @@ class GISApplication<
 
     /**
      * Gets the map passed to `initialize()`.
-     * Throws an `Error` if accessed before `initialize()` was called
+     *
+     * @returns The LibMap instance
+     * @throws Error if accessed before `initialize()` was called
      */
     get map(): LibMap {
         if (!this.#map) {
@@ -136,7 +139,8 @@ class GISApplication<
     /**
      * Element the map is mounted into. Defaults to `data-elem="map-container"`.
      * Override to choose another element, or return a `MapUIShell` to use it as is.
-     * Throws an `Error` if the template has no `map-container` element
+     *
+     * @throws Error if the template has no `map-container` element
      */
     mapHost(): HTMLElement {
         const container = this.elems['map-container'];
@@ -155,6 +159,8 @@ class GISApplication<
      * Subclasses should call `super.initialize(map)` first, then add their own logic.
      * Call it explicitly after the component is connected. Calling it again
      * releases the previous map first.
+     *
+     * @param map - The LibMap instance to display
      */
     initialize(map: LibMap): void {
         const host = this.mapHost();
@@ -166,6 +172,8 @@ class GISApplication<
     /**
      * Returns the HTML template for the application layout.
      * The map is mounted into the `map-container` element.
+     *
+     * @returns HTML string
      */
     html(): string {
         return `

@@ -15,6 +15,9 @@ import type { ToolChangeDetail } from '@/ui/toolbox';
  * does not touch its buttons, so whoever made them follows its `toolchange`.
  * The button flips itself when it is clicked; this is what keeps it right when
  * the tool is closed or another one is opened some other way.
+ *
+ * @param toolbox - The toolbox whose `toolchange` is followed.
+ * @param buttons - The buttons of its panel items, by the `id` of the item.
  */
 const pressActiveButton = (
     toolbox: Toolbox,
@@ -64,6 +67,9 @@ const pressActiveButton = (
 class ToolbarBuilder<W extends ToolbarWidgets> {
     readonly #widgets: W;
 
+    /**
+     * @param widgets - The elements the toolbars hold, by name
+     */
     constructor(widgets: W) {
         this.#widgets = widgets;
     }
@@ -72,6 +78,9 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
      * Builds a toolbar from its description. An item whose widget does not
      * exist is left out, with a warning. The toolbox is not in the page: add
      * it where the toolbar goes.
+     *
+     * @param config - The description of the toolbar.
+     * @returns The toolbox of the toolbar.
      */
     build(config: ToolbarConfig<W>): BuiltToolbar {
         const toolbox = this.createToolbox(config);
@@ -92,7 +101,12 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
         return { toolbox };
     }
 
-    /** Builds several toolbars, in the order of the record. */
+    /**
+     * Builds several toolbars, in the order of the record.
+     *
+     * @param configs - The description of each toolbar, by a name of the page's.
+     * @returns The toolbar of each description, under the same name.
+     */
     buildMany(
         configs: Record<string, ToolbarConfig<W>>
     ): Record<string, BuiltToolbar> {
@@ -108,6 +122,9 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
      * The toolbox of a toolbar, with the orientation, the name, the classes and
      * the side of the panel the config gives. A subclass can override it to
      * make another one.
+     *
+     * @param config - The description of the toolbar.
+     * @returns The toolbox, with no items yet.
      */
     protected createToolbox(config: ToolbarConfig<W>): Toolbox {
         const toolbox = new Toolbox();
@@ -123,6 +140,9 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
     /**
      * The button of a panel item: a toggle, pressed while its panel is open. A
      * subclass can override it to make another one.
+     *
+     * @param item - The panel item the button is for.
+     * @returns The button, with the title and the icon of the item.
      */
     protected createPanelButton(item: PanelItemConfig<W>): ToggleButton {
         return new ToggleButton().configure({
@@ -135,6 +155,10 @@ class ToolbarBuilder<W extends ToolbarWidgets> {
      * Puts the items in the toolbox: a widget goes in as its button, a panel
      * item gets a button and shows its widget in the panel. Returns the buttons
      * of the panel items, by `id`.
+     *
+     * @param config - The description of the toolbar.
+     * @param toolbox - The toolbox the items go in.
+     * @returns The buttons of the panel items, by the `id` of the item.
      */
     #addItems(
         config: ToolbarConfig<W>,

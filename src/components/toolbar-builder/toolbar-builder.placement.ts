@@ -3,17 +3,28 @@ import type { ToolbarConfig, ToolbarWidgets } from './toolbar-builder.types';
 import type { MapPosition } from '@/ui/mapShell';
 import type { ToolboxAlignment, ToolboxPlacement } from '@/ui/toolbox';
 
-/** Whether a corner of the map is one of the two on the right. */
+/**
+ * Whether a corner of the map is one of the two on the right.
+ *
+ * @param corner - The corner, if the config has one.
+ */
 const isOnRight = (corner: MapPosition | undefined): boolean =>
     corner?.endsWith('Right') ?? false;
 
-/** Whether a corner of the map is one of the two at the bottom. */
+/**
+ * Whether a corner of the map is one of the two at the bottom.
+ *
+ * @param corner - The corner, if the config has one.
+ */
 const isAtBottom = (corner: MapPosition | undefined): boolean =>
     corner?.startsWith('bottom') ?? false;
 
 /**
  * The side the panel opens on: the one in the config, or the one away from
  * the side of the map the toolbar is on, so it opens over the map.
+ *
+ * @param config - The config of the toolbar.
+ * @returns The side: `left`, `right`, `above` or `below`.
  */
 const placementOf = <W extends ToolbarWidgets>(
     config: ToolbarConfig<W>
@@ -30,6 +41,9 @@ const placementOf = <W extends ToolbarWidgets>(
  * inside the map. A panel beside the toolbar lines up with the bottom edge
  * in a bottom corner, so it grows upwards; one above or below it lines up with
  * the edge nearest to the side of the map.
+ *
+ * @param config - The config of the toolbar.
+ * @returns `start` or `end`.
  */
 const alignmentOf = <W extends ToolbarWidgets>(
     config: ToolbarConfig<W>

@@ -137,6 +137,9 @@ class WebComponent<
      * omitted), at the end of its content. Before the component has rendered,
      * it is added on render. If the slot does not exist the node is not added,
      * and a warning is logged in development.
+     *
+     * @param node - What to add.
+     * @param slot - The name of the slot; the default one when omitted.
      */
     addContent(node: Node, slot = ''): void {
         this.whenRendered(() => this.#place(node, slot));
@@ -157,6 +160,9 @@ class WebComponent<
      * lists in `configureLast` (the `value` of a select, say): those go after
      * the rest, in the order of that list, so they never depend on the order of
      * the object.
+     *
+     * @param props - The properties to set, by name.
+     * @returns The component, to chain.
      */
     configure(props: ComponentProps<this>): this {
         const entries = Object.entries(props).filter(
@@ -181,6 +187,8 @@ class WebComponent<
     /**
      * Runs `task` now if the component has rendered, or right after its first
      * render (after `afterRender()`) otherwise. Tasks run in call order.
+     *
+     * @param task - What to run.
      */
     protected whenRendered(task: () => void): void {
         if (this.#rendered) task();
@@ -200,6 +208,8 @@ class WebComponent<
      * place of its children, which go to the slots.
      *
      * Does nothing if the component already rendered.
+     *
+     * @param html - The template of the component.
      */
     render(html: string): void {
         if (this.#rendered) return;
@@ -234,6 +244,9 @@ class WebComponent<
     /**
      * Discovers the `data-slot` elements of the detached fragment, by slot
      * name (`''` for the default slot). The first one with a name wins.
+     *
+     * @param root - The detached fragment.
+     * @returns The slots, by name.
      */
     #extractSlots(root: DocumentFragment): Map<string, HTMLElement> {
         const slots = new Map<string, HTMLElement>();
@@ -244,7 +257,12 @@ class WebComponent<
         return slots;
     }
 
-    /** The slot a node asks for through its `slot` attribute. */
+    /**
+     * The slot a node asks for through its `slot` attribute.
+     *
+     * @param node - The node.
+     * @returns The name; `''` (the default slot) if it does not ask for one.
+     */
     #slotOf(node: Node): string {
         return node instanceof Element ? (node.getAttribute('slot') ?? '') : '';
     }
@@ -260,6 +278,9 @@ class WebComponent<
     /**
      * Appends `node` to the named slot. Without that slot the node is left out
      * of the DOM; blank text between elements is dropped without a warning.
+     *
+     * @param node - What to add.
+     * @param slot - The name of the slot.
      */
     #place(node: Node, slot: string): void {
         const target = this.#slots.get(slot);
@@ -279,6 +300,9 @@ class WebComponent<
      * Discovers all `data-elem` elements within the given detached fragment.
      * Running before the fragment is attached keeps nested components' own
      * `data-elem` markup out of the result, since they haven't rendered yet.
+     *
+     * @param root - The detached fragment.
+     * @returns The elements, by their `data-elem` name.
      */
     #extractElems(root: DocumentFragment): Record<string, HTMLElement> {
         const elems: Record<string, HTMLElement> = {};
@@ -301,7 +325,9 @@ class WebComponent<
 
     /**
      * The HTML template of the component. Every subclass has its own.
-     * Throws an `Error` in the base class, which has none.
+     *
+     * @returns The markup.
+     * @throws Error in the base class, which has none.
      */
     html(): string {
         throw new Error('html() function not implemented.');

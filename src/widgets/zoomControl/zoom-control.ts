@@ -53,6 +53,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
     #subscription: Subscription | null = null;
 
     /** The map it zooms. */
+    /** @param map - The map to zoom, or `null` for none: then the buttons and the slider are off. */
     set map(map: LibMap | null) {
         this.#map = map;
         this.#listen();
@@ -109,6 +110,10 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
     /**
      * `slider` shows or hides the slider; the other attributes are names. It
      * does nothing before the control is rendered.
+     *
+     * @param name - The attribute that changed.
+     * @param oldValue - What it was, or `null` if it was not there.
+     * @param newValue - What it is, or `null` if it was taken off.
      */
     attributeChangedCallback(
         name: string,
@@ -133,7 +138,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#subscription = null;
     }
 
-    /** The markup: zoom in, the slider, zoom out. The slider is always there, hidden unless asked for. */
+    /** @returns The markup: zoom in, the slider, zoom out. The slider is always there, hidden unless asked for. */
     html(): string {
         const { tagName: button } = Button;
 

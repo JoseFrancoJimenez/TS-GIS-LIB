@@ -25,6 +25,7 @@ class HomeButton extends Button {
     /** The map this button sends home. */
     #map: LibMap | null = null;
 
+    /** @param map - The map to send home, or `null` for none: a click then warns, in development. */
     set map(map: LibMap | null) {
         this.#map = map;
     }
@@ -34,6 +35,7 @@ class HomeButton extends Button {
         return super.icon || DEFAULTS.icon;
     }
 
+    /** @param value - The classes of the icon. */
     override set icon(value: string) {
         super.icon = value;
     }
@@ -43,6 +45,7 @@ class HomeButton extends Button {
         return super.title || DEFAULTS.title;
     }
 
+    /** @param value - The name of the button. */
     override set title(value: string) {
         super.title = value;
     }

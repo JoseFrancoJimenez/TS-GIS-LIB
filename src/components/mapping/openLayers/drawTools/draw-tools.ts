@@ -51,6 +51,10 @@ class DrawTools extends Evented<DrawToolsEvents> {
     /** How a selected feature is drawn. */
     #selectStyle: OL.StyleLike;
 
+    /**
+     * @param map - The map of OpenLayers the tools draw on.
+     * @param options - The style and the `zIndex` of the layer, and the select style.
+     */
     constructor(map: OL.Map, options: DrawToolsOptions = {}) {
         super();
 
@@ -67,10 +71,12 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#source.on('removefeature', this.#onFeatureRemoved);
     }
 
+    /** @param style - The style that replaces the one of this instance's layer. */
     set style(style: OL.StyleLike) {
         this.#layer.setStyle(style);
     }
 
+    /** @param style - The style that replaces the one applied to selected features. */
     set selectStyle(style: OL.StyleLike) {
         this.#selectStyle = style;
         for (const feature of this.#selected) feature.setStyle(style);
@@ -106,7 +112,11 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return this.features.filter((f) => f.get('type') === 'merged');
     }
 
-    /** Start drawing on this instance's layer, replacing any previous draw interaction. */
+    /**
+     * Start drawing on this instance's layer, replacing any previous draw interaction.
+     *
+     * @param type - What to draw: a point, a line, a polygon...
+     */
     start(type: GeometryTypeName): void {
         this.stop();
         this.stopSelect();
@@ -146,6 +156,9 @@ class DrawTools extends Evented<DrawToolsEvents> {
     /**
      * Put a figure that was not drawn here (a saved area, say) on this instance's
      * layer, with `type` as its `type` attribute. Does nothing if it is on it already.
+     *
+     * @param feature - The figure.
+     * @param type - Its `type` attribute: `single` or `merged`.
      */
     addFeature(feature: OL.Feature, type: FigureType = 'single'): void {
         if (this.#source.hasFeature(feature)) return;
@@ -154,7 +167,11 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#source.addFeature(feature);
     }
 
-    /** Remove a single feature from this instance's layer. Does nothing for a feature that is not on it. */
+    /**
+     * Remove a single feature from this instance's layer. Does nothing for a feature that is not on it.
+     *
+     * @param feature - The feature.
+     */
     deleteFeature(feature: OL.Feature): void {
         if (!this.#source.hasFeature(feature)) return;
 
@@ -195,6 +212,8 @@ class DrawTools extends Evented<DrawToolsEvents> {
      * Group intersecting/overlapping features and union each group into a
      * `'merged'` feature, replacing the layer's contents. Returns null if there
      * was nothing to merge. The layer is swapped, never seen empty by `changed`.
+     *
+     * @returns The merged features, or `null` if there was nothing to merge.
      */
     merge(): OL.Feature[] | null {
         const features = this.features;
@@ -251,7 +270,11 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.emit('changed', { type: 'remove' });
     };
 
-    /** A sketch started: `changed` and `drawstart` say so. */
+    /**
+     * A sketch started: `changed` and `drawstart` say so.
+     *
+     * @param event - The event of the draw interaction.
+     */
     #onDrawStart = (event: OL.DrawEvent): void => {
         this.#sketch = event.feature;
         this.emit('changed', { type: 'drawstart' });
@@ -265,14 +288,22 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.emit('drawabort', {});
     };
 
-    /** A figure was finished: it is a `single` one, and `drawend` says so. */
+    /**
+     * A figure was finished: it is a `single` one, and `drawend` says so.
+     *
+     * @param event - The event of the draw interaction.
+     */
     #onDrawEnd = (event: OL.DrawEvent): void => {
         this.#sketch = null;
         event.feature.set('type', 'single');
         this.emit('drawend', { feature: event.feature });
     };
 
-    /** Escape cancels the sketch; Ctrl or Cmd with Z undoes the last vertex. */
+    /**
+     * Escape cancels the sketch; Ctrl or Cmd with Z undoes the last vertex.
+     *
+     * @param event - The key.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (event.key === 'Escape') this.cancel();
         if (event.key === 'z' && (event.ctrlKey || event.metaKey)) {
@@ -281,13 +312,22 @@ class DrawTools extends Evented<DrawToolsEvents> {
         }
     };
 
-    /** A click while selecting: the feature under it is selected, or not any more. */
+    /**
+     * A click while selecting: the feature under it is selected, or not any more.
+     *
+     * @param evt - The click on the map.
+     */
     #onSelectClick = (evt: OL.MapBrowserEvent): void => {
         const feature = this.#featureAtPixel(evt.pixel);
         if (feature) this.#toggleSelected(feature);
     };
 
-    /** The feature of this instance's layer at a pixel. */
+    /**
+     * The feature of this instance's layer at a pixel.
+     *
+     * @param pixel - The pixel of the map.
+     * @returns The feature, or `null` if there is none.
+     */
     #featureAtPixel(pixel: OL.Pixel): OL.Feature | null {
         let found: OL.Feature | null = null;
 
@@ -303,7 +343,11 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return found;
     }
 
-    /** Selects a feature, or takes it off the selection, and says so. */
+    /**
+     * Selects a feature, or takes it off the selection, and says so.
+     *
+     * @param feature - The feature.
+     */
     #toggleSelected(feature: OL.Feature): void {
         if (this.#selected.has(feature)) {
             this.#selected.delete(feature);

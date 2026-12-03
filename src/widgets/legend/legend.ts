@@ -95,6 +95,7 @@ class Legend extends WebComponent {
         }));
     }
 
+    /** @param layers - The layers, from the top. A layer is shown unless it says `visible: false`. */
     set layers(layers: readonly LegendLayer[]) {
         this.#layers = layers.map((layer) => ({
             ...layer,
@@ -109,6 +110,7 @@ class Legend extends WebComponent {
         return this.#layers.map(({ id }) => id);
     }
 
+    /** @param ids - The ids of the layers in the order to put the cards in; the ones left out go last, as they were. */
     set order(ids: readonly string[]) {
         /** Where an id is in the new order; the ones that are not named go after. */
         const position = (id: string): number => {
@@ -124,6 +126,9 @@ class Legend extends WebComponent {
     /**
      * Shows or hides the card of a layer. It does not touch the map: the page
      * says what is on it.
+     *
+     * @param id - The `id` of the layer. An unknown one is ignored.
+     * @param visible - `true` to show the card.
      */
     setVisible(id: string, visible: boolean): void {
         const layer = this.#layers.find((each) => each.id === id);
@@ -134,7 +139,12 @@ class Legend extends WebComponent {
         if (card) card.hidden = !visible;
     }
 
-    /** Adds a badge to a layer, or replaces the one with the same `id`. */
+    /**
+     * Adds a badge to a layer, or replaces the one with the same `id`.
+     *
+     * @param id - The `id` of the layer. An unknown one is ignored.
+     * @param badge - The badge.
+     */
     setBadge(id: string, badge: Badge): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;
@@ -148,7 +158,12 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
-    /** Takes a badge off a layer. */
+    /**
+     * Takes a badge off a layer.
+     *
+     * @param id - The `id` of the layer. An unknown one is ignored.
+     * @param badgeId - The `id` of the badge.
+     */
     removeBadge(id: string, badgeId: string): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;
@@ -159,7 +174,7 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
-    /** Nothing: it has no template, the cards are its children. */
+    /** @returns Nothing: it has no template, the cards are its children. */
     override html(): string {
         return '';
     }
@@ -189,7 +204,12 @@ class Legend extends WebComponent {
         );
     }
 
-    /** The card of a layer: its icon, label and badges, and inside, its text and entries. */
+    /**
+     * The card of a layer: its icon, label and badges, and inside, its text and entries.
+     *
+     * @param layer - The layer.
+     * @returns The card.
+     */
     #buildCard(layer: Layer): HTMLDetailsElement {
         const card = create('details', css.layer);
         card.hidden = !layer.visible;
@@ -214,7 +234,12 @@ class Legend extends WebComponent {
         return card;
     }
 
-    /** The badges of a layer, after its label. */
+    /**
+     * The badges of a layer, after its label.
+     *
+     * @param layer - The layer.
+     * @returns The box that holds them.
+     */
     #buildBadges(layer: Layer): Badges {
         const box = new Badges();
         box.items = layer.badges ?? [];
@@ -228,14 +253,23 @@ class Legend extends WebComponent {
         return box;
     }
 
-    /** Gives the badges of a layer the ones it has now. */
+    /**
+     * Gives the badges of a layer the ones it has now.
+     *
+     * @param id - The `id` of the layer.
+     */
     #showBadges(id: string): void {
         const box = this.#badgeBoxes.get(id);
         const layer = this.#layers.find((each) => each.id === id);
         if (box && layer) box.items = layer.badges ?? [];
     }
 
-    /** A badge was pressed: the legend adds the layer to the event, as `badgeclick`. */
+    /**
+     * A badge was pressed: the legend adds the layer to the event, as `badgeclick`.
+     *
+     * @param id - The `id` of the layer.
+     * @param event - The `badgeclick` of its badges.
+     */
     #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
         event.stopPropagation();
 
@@ -247,14 +281,25 @@ class Legend extends WebComponent {
         );
     }
 
-    /** The icon of a layer: decoration. */
+    /**
+     * The icon of a layer: decoration.
+     *
+     * @param classes - The classes of the icon, as in Font Awesome.
+     * @returns The icon.
+     */
     #buildIcon(classes: string): HTMLElement {
         const icon = create('i', `${classes} ${css.icon}`);
         icon.setAttribute('aria-hidden', 'true');
         return icon;
     }
 
-    /** The picture of the whole legend of a layer, as a service draws it. */
+    /**
+     * The picture of the whole legend of a layer, as a service draws it.
+     *
+     * @param src - The address of the picture.
+     * @param label - The name of the layer, which is the text of the picture.
+     * @returns The picture.
+     */
     #buildImage(src: string, label: string): HTMLElement {
         const image = create('img', css.image);
         image.src = src;
@@ -262,14 +307,24 @@ class Legend extends WebComponent {
         return image;
     }
 
-    /** The list of the entries of a layer. */
+    /**
+     * The list of the entries of a layer.
+     *
+     * @param entries - The entries.
+     * @returns The list.
+     */
     #buildEntries(entries: readonly LegendEntry[]): HTMLElement {
         const list = create('ul', css.entries);
         list.append(...entries.map((entry) => this.#buildEntry(entry)));
         return list;
     }
 
-    /** An entry: its symbol or swatch, and its label. */
+    /**
+     * An entry: its symbol or swatch, and its label.
+     *
+     * @param entry - The entry.
+     * @returns The row.
+     */
     #buildEntry(entry: LegendEntry): HTMLElement {
         const item = create('li', css.entry);
 
@@ -283,7 +338,12 @@ class Legend extends WebComponent {
         return item;
     }
 
-    /** What stands for the entry on the map: an image, or a square of its colour. */
+    /**
+     * What stands for the entry on the map: an image, or a square of its colour.
+     *
+     * @param entry - The entry.
+     * @returns The image or the square.
+     */
     #buildMark(entry: LegendEntry): HTMLElement {
         if (entry.symbol) {
             const symbol = create('img', css.symbol);

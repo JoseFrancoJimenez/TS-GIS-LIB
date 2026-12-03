@@ -19,10 +19,20 @@ import { Switch } from '@/ui/switch';
 
 const css = TocConstants.CSS_CLASSES;
 
-/** Whether an item of the toc is a group (it has `children`). */
+/**
+ * Whether an item of the toc is a group (it has `children`).
+ *
+ * @param item - The item.
+ * @returns `true` for a group; it narrows the type.
+ */
 const isTocGroup = (item: TocItem): item is TocGroup => 'children' in item;
 
-/** Whether an item of the list is a group (it has `children`). */
+/**
+ * Whether an item of the list is a group (it has `children`).
+ *
+ * @param item - The item.
+ * @returns `true` for a group; it narrows the type.
+ */
 const isListGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
@@ -104,6 +114,10 @@ class Toc extends WebComponent<TocElements> {
             : this.#items;
     }
 
+    /**
+     * @param items - The layers and the groups. A group the toc has already seen
+     * stays as the user left it.
+     */
     set items(items: readonly TocItem[]) {
         this.#items = items;
         this.#records = new Map();
@@ -121,6 +135,9 @@ class Toc extends WebComponent<TocElements> {
      * Shows a layer as on or off, as when something else turned it on or off. It
      * only moves the switch: the toc never touches the map, and it does not
      * dispatch `visiblechange`.
+     *
+     * @param id - The `id` of the layer. An unknown one, or a group, is ignored.
+     * @param visible - `true` for on.
      */
     setVisible(id: string, visible: boolean): void {
         const record = this.#records.get(id);
@@ -134,6 +151,9 @@ class Toc extends WebComponent<TocElements> {
     /**
      * Disables or enables the switch of a layer, as when the layer failed to load.
      * The user cannot flip a disabled one. Dispatches nothing.
+     *
+     * @param id - The `id` of the layer. An unknown one, or a group, is ignored.
+     * @param disabled - `true` to disable it.
      */
     setDisabled(id: string, disabled: boolean): void {
         const record = this.#records.get(id);
@@ -147,6 +167,9 @@ class Toc extends WebComponent<TocElements> {
     /**
      * Adds a badge to a layer, or replaces the one with the same `id`.
      * Dispatches nothing.
+     *
+     * @param id - The `id` of the layer. An unknown one, or a group, is ignored.
+     * @param badge - The badge.
      */
     setBadge(id: string, badge: Badge): void {
         const record = this.#records.get(id);
@@ -158,7 +181,12 @@ class Toc extends WebComponent<TocElements> {
         this.#showBadges(id);
     }
 
-    /** Takes a badge off a layer. Dispatches nothing. */
+    /**
+     * Takes a badge off a layer. Dispatches nothing.
+     *
+     * @param id - The `id` of the layer. An unknown one, or a group, is ignored.
+     * @param badgeId - The `id` of the badge.
+     */
     removeBadge(id: string, badgeId: string): void {
         const record = this.#records.get(id);
         if (!record || record.isGroup) return;
@@ -175,14 +203,19 @@ class Toc extends WebComponent<TocElements> {
         this.#draw();
     }
 
-    /** The markup: the list that holds the layers and the groups. */
+    /** @returns The markup: the list that holds the layers and the groups. */
     html(): string {
         return `
             <${NestedList.tagName} class="${css.list}" data-elem="list"></${NestedList.tagName}>
         `;
     }
 
-    /** Takes note of what the toc knows of every item, by `id`, from the items it is given. */
+    /**
+     * Takes note of what the toc knows of every item, by `id`, from the items it is given.
+     *
+     * @param items - The items to take note of, at any depth.
+     * @param opensAtStart - The set the `id` of every group that starts open is added to.
+     */
     #index(items: readonly TocItem[], opensAtStart: Set<string>): void {
         for (const item of items) {
             const group = isTocGroup(item);
@@ -222,7 +255,12 @@ class Toc extends WebComponent<TocElements> {
         );
     }
 
-    /** The items as the list needs them: a layer is only its `id`, as its switch has the label. */
+    /**
+     * The items as the list needs them: a layer is only its `id`, as its switch has the label.
+     *
+     * @param items - The layers and the groups.
+     * @returns The items of the list.
+     */
     #toListItems(items: readonly TocItem[]): NestedListItem[] {
         return items.map((item) =>
             isTocGroup(item)
@@ -238,6 +276,9 @@ class Toc extends WebComponent<TocElements> {
     /**
      * What the `items` getter gives: the order of the list, with what the toc
      * knows of each item (on or off, disabled, badges) and which groups are open.
+     *
+     * @param items - The items of the list, in its order.
+     * @returns The items of the toc.
      */
     #snapshot(items: readonly NestedListItem[]): TocItem[] {
         const { list } = this.elems;
@@ -270,7 +311,12 @@ class Toc extends WebComponent<TocElements> {
         });
     }
 
-    /** A layer: its icon, its switch (which has the label) and its badges. */
+    /**
+     * A layer: its icon, its switch (which has the label) and its badges.
+     *
+     * @param id - The `id` of the layer.
+     * @returns The row.
+     */
     #buildLayerRow(id: string): HTMLElement {
         const record = this.#records.get(id);
         const row = document.createElement('div');
@@ -292,7 +338,12 @@ class Toc extends WebComponent<TocElements> {
         return row;
     }
 
-    /** The badges of a layer. */
+    /**
+     * The badges of a layer.
+     *
+     * @param id - The `id` of the layer.
+     * @returns The box that holds them.
+     */
     #buildBadges(id: string): Badges {
         const box = new Badges();
         box.addEventListener('badgeclick', (event) =>
@@ -304,13 +355,22 @@ class Toc extends WebComponent<TocElements> {
         return box;
     }
 
-    /** Gives the badges of a layer the ones it has now. */
+    /**
+     * Gives the badges of a layer the ones it has now.
+     *
+     * @param id - The `id` of the layer.
+     */
     #showBadges(id: string): void {
         const box = this.#badgeBoxes.get(id);
         if (box) box.items = this.#records.get(id)?.badges ?? [];
     }
 
-    /** A badge was pressed: the toc adds the layer to the event, as `badgeclick`. */
+    /**
+     * A badge was pressed: the toc adds the layer to the event, as `badgeclick`.
+     *
+     * @param id - The `id` of the layer.
+     * @param event - The `badgeclick` of its badges.
+     */
     #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
         event.stopPropagation();
 
@@ -322,7 +382,12 @@ class Toc extends WebComponent<TocElements> {
         );
     }
 
-    /** The icon of a layer: decoration. */
+    /**
+     * The icon of a layer: decoration.
+     *
+     * @param classes - The classes of the icon, as in Font Awesome.
+     * @returns The icon.
+     */
     #buildIcon(classes: string): HTMLElement {
         const icon = document.createElement('i');
         icon.className = `${classes} ${css.icon}`;
@@ -330,7 +395,12 @@ class Toc extends WebComponent<TocElements> {
         return icon;
     }
 
-    /** The user flipped a switch: the layer is on or off, and `visiblechange` says so. */
+    /**
+     * The user flipped a switch: the layer is on or off, and `visiblechange` says so.
+     *
+     * @param id - The `id` of the layer.
+     * @param toggle - Its switch.
+     */
     #onToggle(id: string, toggle: Switch): void {
         const record = this.#records.get(id);
         if (record) record.visible = toggle.checked;

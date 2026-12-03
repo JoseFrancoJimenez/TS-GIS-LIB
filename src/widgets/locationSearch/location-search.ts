@@ -51,6 +51,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
     }
 
     /** The map it moves to the place that the user picked. */
+    /** @param map - The map to move, or `null` for none: a pick then warns, in development. */
     set map(map: LibMap | null) {
         this.#map = map;
     }
@@ -62,6 +63,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
             : DEFAULTS.minLength;
     }
 
+    /** @param value - How many characters it takes to search. */
     override set minLength(value: number) {
         super.minLength = value;
     }
@@ -71,6 +73,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
         return this.getAttribute('label') ?? DEFAULTS.label;
     }
 
+    /** @param value - The accessible name of the field. */
     override set label(value: string) {
         super.label = value;
     }
@@ -80,6 +83,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
         return this.getAttribute('placeholder') ?? DEFAULTS.placeholder;
     }
 
+    /** @param value - What the field shows with no text. */
     override set placeholder(value: string) {
         super.placeholder = value;
     }
@@ -89,6 +93,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
         return this.getAttribute('error-text') ?? DEFAULTS.errorText;
     }
 
+    /** @param value - What the list says when the search failed. */
     override set errorText(value: string) {
         super.errorText = value;
     }
@@ -105,7 +110,11 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
         return [];
     };
 
-    /** The user picked a place: the map goes to it and the field is cleared. */
+    /**
+     * The user picked a place: the map goes to it and the field is cleared.
+     *
+     * @param event - The `valuechange` of the typeahead.
+     */
     #onValueChange = (event: Event): void => {
         if (!this.#map) {
             if (import.meta.env.DEV) console.warn(WARNINGS.noMap);

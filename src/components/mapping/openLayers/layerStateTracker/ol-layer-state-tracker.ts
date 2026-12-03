@@ -16,7 +16,14 @@ import {
 import type { MultiEventTarget } from './ol-layer-state-tracker.types';
 import { Evented } from '@/components';
 
-/** Listens to several events of a target at once. */
+/**
+ * Listens to several events of a target at once.
+ *
+ * @param target - What emits the events (a source, say).
+ * @param types - The names of the events.
+ * @param fn - What to call when any of them happens.
+ * @returns The keys that stop the listening.
+ */
 const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
     (target as MultiEventTarget).on(types, fn);
 
@@ -55,12 +62,18 @@ class LayerStateTracker extends Evented {
         { count: number; timer: ReturnType<typeof setTimeout> }
     >();
 
+    /** @param map - The map whose layers are followed. */
     constructor(map: OLMap) {
         super();
         this.#map = map;
     }
 
-    /** Tracks source loading events for a layer. */
+    /**
+     * Tracks source loading events for a layer.
+     *
+     * @param layer - The layer whose source should be tracked.
+     * @param timeout - Timeout in milliseconds for an active load cycle.
+     */
     track(layer: Layer, timeout = LOAD_TIMEOUT_MS): void {
         if (this.#olLayerListeners.has(layer)) return;
 
@@ -78,20 +91,32 @@ class LayerStateTracker extends Evented {
         ]);
     }
 
-    /** A load of the layer ended: it is loaded, and it is told so. */
+    /**
+     * A load of the layer ended: it is loaded, and it is told so.
+     *
+     * @param layer - The layer.
+     */
     #onLoadEnd(layer: Layer): void {
         this.#finishTrackedLoad(layer);
         this.#loadedLayers.add(layer);
         this.emit('layerLoadSuccess', { layer });
     }
 
-    /** A load of the layer failed: it is told so. */
+    /**
+     * A load of the layer failed: it is told so.
+     *
+     * @param layer - The layer.
+     */
     #onLoadError(layer: Layer): void {
         this.#finishTrackedLoad(layer);
         this.emit('layerLoadError', { layer });
     }
 
-    /** The source of the layer was emptied: the loads it waited for are over, and it is not loaded. */
+    /**
+     * The source of the layer was emptied: the loads it waited for are over, and it is not loaded.
+     *
+     * @param layer - The layer.
+     */
     #onClear(layer: Layer): void {
         this.#clearTrackedLoads(layer);
         this.invalidate(layer);
@@ -101,6 +126,10 @@ class LayerStateTracker extends Evented {
      * A load of the layer started: it is pending, and a timer gives it up if
      * it never ends. Loads that start while another is in flight share the
      * timer of the first.
+     *
+     * @param layer - The layer.
+     * @param source - Its source.
+     * @param timeout - How long to wait, in milliseconds.
      */
     #onLoadStart(
         layer: Layer,
@@ -126,7 +155,12 @@ class LayerStateTracker extends Evented {
         this.#trackedLoads.set(layer, { count: 1, timer });
     }
 
-    /** Counts loads of a layer as over, and stops the timer when none is left. */
+    /**
+     * Counts loads of a layer as over, and stops the timer when none is left.
+     *
+     * @param layer - The layer.
+     * @param count - How many loads are over.
+     */
     #finishTrackedLoad(layer: Layer, count = 1): void {
         const trackedLoads = this.#trackedLoads.get(layer);
         if (!trackedLoads) return;
@@ -140,7 +174,11 @@ class LayerStateTracker extends Evented {
         this.#trackedLoads.delete(layer);
     }
 
-    /** Counts every load of a layer as over. */
+    /**
+     * Counts every load of a layer as over.
+     *
+     * @param layer - The layer.
+     */
     #clearTrackedLoads(layer: Layer): void {
         const trackedLoads = this.#trackedLoads.get(layer);
         if (trackedLoads) this.#finishTrackedLoad(layer, trackedLoads.count);
@@ -152,6 +190,13 @@ class LayerStateTracker extends Evented {
      * not if the load ended, or was replaced by another, in the meantime); if it
      * does, the source is told to abort the load and, when `reportError` is
      * set, the layer is reported as failed.
+     *
+     * @param layer - The layer.
+     * @param source - Its source.
+     * @param timeout - How long to wait, in milliseconds.
+     * @param onTimeout - Undoes what depends on the load; says whether the timeout still applies.
+     * @param reportError - Whether the layer is reported as failed.
+     * @returns The timer.
      */
     #scheduleLoadTimeout(
         layer: Layer,
@@ -170,7 +215,11 @@ class LayerStateTracker extends Evented {
         }, timeout);
     }
 
-    /** Stops tracking the loading state of a layer, unsubscribing from its source events. */
+    /**
+     * Stops tracking the loading state of a layer, unsubscribing from its source events.
+     *
+     * @param layer - The layer.
+     */
     untrack(layer: Layer): void {
         unByKey(this.#olLayerListeners.get(layer) ?? []);
         this.#olLayerListeners.delete(layer);
@@ -182,6 +231,8 @@ class LayerStateTracker extends Evented {
      * Marks a layer as loaded without waiting for its source events.
      * This can be used for layers that are known to be loaded immediately.
      * Or when we add features to a vector layer programmatically and want to mark it as loaded.
+     *
+     * @param layer - The layer.
      */
     markLoaded(layer: Layer): void {
         this.#loadedLayers.add(layer);
@@ -190,6 +241,8 @@ class LayerStateTracker extends Evented {
     /**
      * Updates the pending request count and emits busy/idle events as needed.
      * A positive delta indicates a new pending request, while a negative delta indicates a completed request.
+     *
+     * @param delta - How many requests started (positive) or ended (negative).
      */
     #setPending(delta: number): void {
         this.#pending = Math.max(0, this.#pending + delta);
@@ -226,6 +279,8 @@ class LayerStateTracker extends Evented {
     /**
      * Forgets that a layer is loaded or loading, so that the next `loadLayer()`
      * asks for its data again.
+     *
+     * @param layer - The layer.
      */
     invalidate(layer: Layer): void {
         this.#loadedLayers.delete(layer);
@@ -249,6 +304,9 @@ class LayerStateTracker extends Evented {
      * Loads a layer, returning a promise that resolves when the layer is loaded.
      * If the layer is already loaded, the promise resolves immediately.
      * If the layer is already loading, the existing promise is returned.
+     *
+     * @param layer - The layer.
+     * @returns A promise that resolves when the layer has loaded, and rejects if it fails.
      */
     loadLayer(layer: Layer): Promise<void> {
         const cached = this.#loadingLayers.get(layer);
@@ -267,6 +325,10 @@ class LayerStateTracker extends Evented {
      * Internal method to load a layer, subscribing to its source events and resolving when the layer is loaded.
      * If the layer is not a vector layer, it resolves immediately.
      * If the layer is already loaded, it resolves immediately.
+     *
+     * @param layer - The layer.
+     * @param timeout - How long to wait, in milliseconds.
+     * @returns A promise that resolves when the layer has loaded, and rejects if it fails or times out.
      */
     #doLoad(layer: Layer, timeout = LOAD_TIMEOUT_MS): Promise<void> {
         const source = layer.getSource();

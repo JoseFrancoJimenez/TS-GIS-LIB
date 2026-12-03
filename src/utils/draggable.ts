@@ -16,6 +16,9 @@ const CLICK_THRESHOLD = 3;
 /**
  * How far an element has been moved, read from its `translate` (in px) so that
  * moves made by other `makeDraggable` calls on it are kept.
+ *
+ * @param el - The element.
+ * @returns The offset: `[x, y]`, 0 for what is not set.
  */
 const readOffset = (el: HTMLElement): [number, number] => {
     const [x, y] = el.style.translate
@@ -24,12 +27,23 @@ const readOffset = (el: HTMLElement): [number, number] => {
     return [x ?? 0, y ?? 0];
 };
 
-/** Moves an element by setting its `translate`. */
+/**
+ * Moves an element by setting its `translate`.
+ *
+ * @param el - The element.
+ * @param x - The horizontal offset, in px.
+ * @param y - The vertical offset, in px.
+ */
 const setOffset = (el: HTMLElement, x: number, y: number): void => {
     el.style.translate = `${x}px ${y}px`;
 };
 
-/** The area an element is kept in. */
+/**
+ * The area an element is kept in.
+ *
+ * @param boundary - The element that bounds it, or `null` for the viewport.
+ * @returns The box of the boundary, or the viewport's.
+ */
 const boundsOf = (boundary: HTMLElement | null): Bounds =>
     boundary?.getBoundingClientRect() ?? {
         left: 0,
@@ -38,7 +52,16 @@ const boundsOf = (boundary: HTMLElement | null): Bounds =>
         bottom: window.innerHeight,
     };
 
-/** The closest place to a point where a box fits inside an area. */
+/**
+ * The closest place to a point where a box fits inside an area.
+ *
+ * @param bounds - The area.
+ * @param left - The wanted left edge of the box.
+ * @param top - The wanted top edge of the box.
+ * @param width - The width of the box.
+ * @param height - The height of the box.
+ * @returns The left and top of the box, as near to the wanted ones as the area lets it.
+ */
 const clampPosition = (
     bounds: Bounds,
     left: number,
@@ -53,6 +76,10 @@ const clampPosition = (
 /**
  * Captures or releases a pointer. Pointer capture throws for pointers the
  * browser does not know, e.g. synthetic events: that is ignored.
+ *
+ * @param handle - The element that holds the pointer.
+ * @param pointerId - The pointer.
+ * @param capture - `true` to capture it, `false` to release it.
  */
 const tryCapture = (
     handle: HTMLElement,
@@ -67,7 +94,11 @@ const tryCapture = (
     }
 };
 
-/** Swallows the click the browser sends right after a drag ends. */
+/**
+ * Swallows the click the browser sends right after a drag ends.
+ *
+ * @param handle - The element the click goes to.
+ */
 const suppressNextClick = (handle: HTMLElement): void => {
     const stop = (event: Event): void => {
         event.stopPropagation();
@@ -81,6 +112,10 @@ const suppressNextClick = (handle: HTMLElement): void => {
 /**
  * Whether the press is on a control inside the handle (not the handle itself):
  * those keep their own behavior.
+ *
+ * @param event - The press.
+ * @param handle - The element that starts the drag.
+ * @returns `true` if the press is on such a control.
  */
 const pressedInnerControl = (
     event: PointerEvent,
@@ -93,6 +128,12 @@ const pressedInnerControl = (
 /**
  * The state of a drag that has just started. Everything is measured once, here,
  * so moving does not cause reflows.
+ *
+ * @param event - The press that starts it.
+ * @param rect - The box of the element when the drag starts.
+ * @param offset - The offset the element already had: `[x, y]`.
+ * @param bounds - The area the element is kept in.
+ * @returns The state of the drag.
  */
 const startDrag = (
     event: PointerEvent,
@@ -146,6 +187,10 @@ class ElementDragger implements Draggable {
     /** The drag in progress, or `null`. */
     #drag: Drag | null = null;
 
+    /**
+     * @param el - The element to move.
+     * @param options - What the page asked for.
+     */
     constructor(el: HTMLElement, options: DraggableOptions) {
         this.#el = el;
         this.#options = options;
@@ -167,7 +212,13 @@ class ElementDragger implements Draggable {
         window.addEventListener('resize', this.#fit);
     }
 
-    /** Moves the element by a distance, inside the boundary. */
+    /**
+     * Moves the element by a distance, inside the boundary.
+     *
+     * @param deltaX - How far to the right (negative: to the left), in px.
+     * @param deltaY - How far down (negative: up), in px.
+     * @returns Where the element is now, or `null` while a drag is in progress.
+     */
     moveBy(deltaX: number, deltaY: number): Position | null {
         return this.#drag ? null : this.#shift(deltaX, deltaY);
     }
@@ -184,6 +235,8 @@ class ElementDragger implements Draggable {
     /**
      * A press with the main button on the handle starts a drag, unless it is on
      * a control inside the handle.
+     *
+     * @param event - The press.
      */
     #onPointerDown = (event: PointerEvent): void => {
         if (this.#drag || event.button !== 0) return;
@@ -213,7 +266,11 @@ class ElementDragger implements Draggable {
         window.addEventListener('pointercancel', this.#endDrag);
     };
 
-    /** The pointer moved: the element follows it, once per animation frame. */
+    /**
+     * The pointer moved: the element follows it, once per animation frame.
+     *
+     * @param event - The move.
+     */
     #onMove = (event: PointerEvent): void => {
         const drag = this.#drag;
         if (!drag) return;
@@ -234,7 +291,11 @@ class ElementDragger implements Draggable {
         });
     };
 
-    /** Puts the element where the pointer is, inside the boundary. */
+    /**
+     * Puts the element where the pointer is, inside the boundary.
+     *
+     * @param drag - The drag in progress.
+     */
     #applyMove(drag: Drag): void {
         const position = clampPosition(
             drag.bounds,
@@ -273,7 +334,13 @@ class ElementDragger implements Draggable {
         });
     };
 
-    /** Moves the element by a distance, inside the boundary. Skips the write when nothing changes. */
+    /**
+     * Moves the element by a distance, inside the boundary. Skips the write when nothing changes.
+     *
+     * @param deltaX - How far to the right (negative: to the left), in px.
+     * @param deltaY - How far down (negative: up), in px.
+     * @returns Where the element is now.
+     */
     #shift(deltaX: number, deltaY: number): Position {
         const rect = this.#el.getBoundingClientRect();
         const position = clampPosition(
@@ -324,6 +391,10 @@ class ElementDragger implements Draggable {
  *
  * To put the element back where its layout places it, clear its `translate`
  * (`el.style.translate = ''`): that is the whole offset.
+ *
+ * @param el - The element to move.
+ * @param options - The handle that moves it, the boundary and the callbacks.
+ * @returns What moves it by code and stops it.
  */
 const makeDraggable = (
     el: HTMLElement,

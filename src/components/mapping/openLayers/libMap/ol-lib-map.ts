@@ -75,6 +75,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Makes an OpenLayers map from `config`. Its home view is `center` and `zoom`
      * (or the defaults): what `zoomToHome()` goes back to.
+     *
+     * @param config - Map construction options.
      */
     constructor(config: MapTypes.MapConfig) {
         super();
@@ -102,7 +104,13 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.#forwardViewChanges();
     }
 
-    /** The view of the map: its projection, where it starts (home) and how far it can go. */
+    /**
+     * The view of the map: its projection, where it starts (home) and how far it can go.
+     *
+     * @param config - Map construction options.
+     * @param home - Where the view starts.
+     * @returns The view.
+     */
     #createView(config: MapTypes.MapConfig, home: MapTypes.HomeInfo): OL.View {
         const projection = config.projection ?? MapDefaults.PROJECTION;
         const extent = OL.transformExtent(
@@ -130,17 +138,29 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.layerStateTracker.on('layerLoadSuccess', this.#onLayerLoadSuccess);
     }
 
-    /** The tracker says something is loading: the map says it. */
+    /**
+     * The tracker says something is loading: the map says it.
+     *
+     * @param payload - What the tracker sent with the event.
+     */
     #onBusy = (payload: object): void => {
         this.emit('busy', payload);
     };
 
-    /** The tracker says nothing is loading: the map says it. */
+    /**
+     * The tracker says nothing is loading: the map says it.
+     *
+     * @param payload - What the tracker sent with the event.
+     */
     #onIdle = (payload: object): void => {
         this.emit('idle', payload);
     };
 
-    /** A layer that has an id failed: it goes in the list, and the map says so. */
+    /**
+     * A layer that has an id failed: it goes in the list, and the map says so.
+     *
+     * @param payload - What the tracker sent: the layer.
+     */
     #onLayerLoadError = (payload: object): void => {
         const { layer } = payload as { layer: OL.Layer };
         const layerId = layer.get('id');
@@ -150,7 +170,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.emit('layerLoadError', { layerId, error });
     };
 
-    /** A layer that has an id loaded: its failure, if it had one, is over. */
+    /**
+     * A layer that has an id loaded: its failure, if it had one, is over.
+     *
+     * @param payload - What the tracker sent: the layer.
+     */
     #onLayerLoadSuccess = (payload: object): void => {
         const { layer } = payload as { layer: OL.Layer };
         const layerId = layer.get('id');
@@ -179,17 +203,26 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.emit('viewChanged', {});
     };
 
-    /** A snapshot of the current layer-load errors. */
+    /** @returns A snapshot of the current layer-load errors. */
     getLayerLoadErrors(): MapTypes.LayerLoadError[] {
         return Array.from(this.#layerLoadErrors.values());
     }
 
-    /** Makes the source of the layer forget what it has, so that it asks for it again. */
+    /**
+     * Makes the source of the layer forget what it has, so that it asks for it again.
+     *
+     * @param id - The `id` of the layer. Throws if there is none.
+     */
     retryLayer(id: string): void {
         this.getLayer(id).getSource()?.refresh();
     }
 
-    /** Notes that a layer failed to load. A layer that is already in the list is not added again. */
+    /**
+     * Notes that a layer failed to load. A layer that is already in the list is not added again.
+     *
+     * @param layerId - The `id` of the layer.
+     * @returns The error of that layer.
+     */
     #recordLayerLoadError(layerId: string): MapTypes.LayerLoadError {
         const existingError = this.#layerLoadErrors.get(layerId);
         if (existingError) return existingError;
@@ -207,12 +240,16 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         });
     }
 
-    /** Binds the OL map canvas to the given element, or releases it when `null`. */
+    /**
+     * Binds the OL map canvas to the given element, or releases it when `null`.
+     *
+     * @param target - The element the canvas goes in, or `null` to release it.
+     */
     protected setTarget(target: HTMLElement | null): void {
         this.olMap.setTarget(target ?? undefined);
     }
 
-    /** The element the map is drawn in. */
+    /** @returns The element the map is drawn in. */
     getTarget(): HTMLElement {
         return this.olMap.getTarget() as HTMLElement;
     }
@@ -230,7 +267,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.olMap.dispose();
     }
 
-    /** Sets the base map layer, replacing any existing base map. */
+    /**
+     * Sets the base map layer, replacing any existing base map.
+     *
+     * @param layer - The new base map.
+     */
     setBaseMap(layer: OL.Layer): void {
         if (this.#baseMap) {
             this.layerStateTracker.untrack(this.#baseMap);
@@ -243,7 +284,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.layerStateTracker.track(layer);
     }
 
-    /** Shows or hides the OpenLayers attribution control without recreating the map. */
+    /**
+     * Shows or hides the OpenLayers attribution control without recreating the map.
+     *
+     * @param visible Whether the attribution control should be visible.
+     */
     showAttribution(visible: boolean): void {
         if (!this.#attributionControl) return;
 
@@ -259,6 +304,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Adds the scale line of OpenLayers to the map: a bar that says how far
      * across it is.
+     *
+     * @param options - The units and the width of the bar.
+     * @returns A subscription that takes the scale line off the map.
      */
     addScaleLine(options: MapTypes.ScaleLineOptions = {}): Subscription {
         const { units = 'metric', minWidth, maxWidth } = options;
@@ -273,6 +321,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * is taken). It goes at `options.index`, 1 by default: over the base map,
      * which is at 0. With `options.track` the map follows what the layer loads
      * (`busy`, `idle`, `layerLoadSuccess`, `layerLoadError`).
+     *
+     * @param layer - The layer.
+     * @param id - The `id` of the layer; it has to be new.
+     * @param options - Where it goes (`index`) and whether the map follows what it loads (`track`).
      */
     addLayer(
         layer: OL.Layer,
@@ -296,6 +348,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Takes a layer off the map, stops following what it loads and forgets its
      * load error, if it had one. Throws if there is no layer with that `id`.
+     *
+     * @param id - The `id` of the layer.
      */
     removeLayer(id: string): void {
         const layer = this.getLayer(id);
@@ -311,6 +365,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Returns the OL layer associated with the given ID.
      * Throws an error if the layer is not found.
+     *
+     * @param id - The `id` of the layer.
+     * @returns The layer.
      */
     getLayer(id: string): OL.Layer {
         const layer = this.layers.get(id);
@@ -325,6 +382,9 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Loads a layer by its ID, returning a promise that resolves when the layer is loaded.
      * Throws an error if the layer is not found.
+     *
+     * @param id - The `id` of the layer.
+     * @returns A promise that resolves when the layer has loaded.
      */
     loadLayer(id: string): Promise<void> {
         const layer = this.getLayer(id);
@@ -335,6 +395,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * Makes a vector layer (with an empty source if `options` has none) and puts
      * it on the map as `id`, at index 1, as `addLayer()` does. With `track` the
      * map follows what it loads.
+     *
+     * @param id - The `id` of the layer; it has to be new.
+     * @param options - The options of the layer of OpenLayers.
+     * @param track - Whether the map follows what the layer loads.
+     * @returns The layer.
      */
     createVectorLayer(
         id: string,
@@ -351,12 +416,21 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return layer;
     }
 
-    /** A `DrawTools` with its own layer, styled and sized by `options`. */
+    /**
+     * A `DrawTools` with its own layer, styled and sized by `options`.
+     *
+     * @param options - How the tools look and what they can do.
+     * @returns The tools. Whoever makes them `destroy()`s them.
+     */
     createDrawTools(options: DrawToolsOptions = {}): DrawTools {
         return new DrawTools(this.olMap, options);
     }
 
-    /** Applies a filter function to a layer's renderer, hiding features that do not pass the filter. */
+    /**
+     * Applies a filter function to a layer's renderer, hiding features that do not pass the filter.
+     *
+     * @param params - The `layerId` and the `filterFn`, which says whether a feature is shown.
+     */
     async applyLayerRendererFilter(
         params: MapTypes.LayerRendererFilter
     ): Promise<void> {
@@ -384,7 +458,11 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.filteredFeatures.set(layer, filtered);
     }
 
-    /** Resets the renderer filter for a layer, restoring all features to their default styles. */
+    /**
+     * Resets the renderer filter for a layer, restoring all features to their default styles.
+     *
+     * @param layerId - The `id` of the layer.
+     */
     resetLayerRendererFilter(layerId: string): void {
         const layer = this.getLayer(layerId) as OL.VectorLayer;
 
@@ -401,6 +479,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Performs a hit test at the given pixel coordinates, returning a map of
      * layer id to the features found at that pixel for that layer.
+     *
+     * @param pixel - The pixel of the map: `[x, y]`.
+     * @param targetLayerIds - The layers to look in; all the layers by default.
+     * @returns The features, by the `id` of their layer. The ones a filter hides are left out.
      */
     hitTest(
         pixel: [number, number],
@@ -437,7 +519,12 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return results;
     }
 
-    /** Fits the map view to a map-projected extent. */
+    /**
+     * Fits the map view to a map-projected extent.
+     *
+     * @param extent - The extent, in the projection of the map.
+     * @param options - The most it zooms in, how long it takes, and the padding.
+     */
     zoomToExtent(
         extent: MapTypes.MapExtent,
         options: MapTypes.ZoomToExtentOptions = {}
@@ -462,6 +549,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * Moves the view to a place, in longitude and latitude, with a one second
      * animation (it cuts short one that was going on). The zoom is 14 unless
      * `zoom` says another.
+     *
+     * @param longitude - The longitude of the place.
+     * @param latitude - The latitude of the place.
+     * @param zoom - The zoom to end at.
      */
     zoomTo(
         longitude: number,
@@ -477,12 +568,16 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         });
     }
 
-    /** How zoomed in the map is now. */
+    /** @returns How zoomed in the map is now. */
     getZoom(): number {
         return this.olMap.getView().getZoom() ?? 0;
     }
 
-    /** Sets the zoom at once, cutting short an animation that was going on. */
+    /**
+     * Sets the zoom at once, cutting short an animation that was going on.
+     *
+     * @param zoom - The zoom.
+     */
     setZoom(zoom: number): void {
         const view = this.olMap.getView();
         view.cancelAnimations();
@@ -492,6 +587,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Zooms in or out by `delta` levels, with an animation, as the zoom buttons
      * of OpenLayers do: the view stops at the zoom it can reach.
+     *
+     * @param delta - How many levels; negative zooms out.
      */
     zoomBy(delta: number): void {
         const view = this.olMap.getView();
@@ -510,6 +607,8 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
      * its extent, which stops it zooming out sooner than the range it was made
      * with, and by how much depends on the size of the map: this is the zoom
      * that can really be reached.
+     *
+     * @returns The least and the most zoom.
      */
     getZoomRange(): MapTypes.ZoomRange {
         const view = this.olMap.getView();
@@ -522,7 +621,14 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         };
     }
 
-    /** Subscribe to a LibMap event or any native OL map event. */
+    /**
+     * Subscribe to a LibMap event or any native OL map event.
+     *
+     * @param event - The name of the event.
+     * @param handler - What to call with it.
+     * @param once - `true` to listen only to the first time.
+     * @returns A subscription that stops listening.
+     */
     #subscribe(
         event: string,
         handler: (payload: object) => void,
@@ -552,6 +658,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Subscribe to a LibMap event or any native OL map event through a single API.
      * The events of the map (`LibMapEvents`) are typed; all other strings are forwarded to OL.
+     *
+     * @param event - The name of the event.
+     * @param handler - What to call with it.
+     * @returns A subscription that stops listening.
      */
     override on<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,
@@ -571,6 +681,10 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Subscribe to an event exactly once. The events of the map are typed; all other strings are forwarded to OL.
      * Cancel before the event fires by calling `Subscription.remove()` on the returned value.
+     *
+     * @param event - The name of the event.
+     * @param handler - What to call with it.
+     * @returns A subscription that stops listening.
      */
     override once<K extends keyof MapTypes.LibMapEvents & string>(
         event: K,
@@ -587,7 +701,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return this.#subscribe(event, handler, true);
     }
 
-    /** The projection of the view: the one the coordinates of the map are in. */
+    /** @returns The projection of the view: the one the coordinates of the map are in. */
     getProjection(): OL.Projection {
         return this.olMap.getView().getProjection();
     }
