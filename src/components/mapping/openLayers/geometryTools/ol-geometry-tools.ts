@@ -127,7 +127,7 @@ const unionGeometries = (
 /**
  * Partitions polygonal features into connected-component clusters: any two
  * features whose polygonal intersection is non-empty end up in the same
- * cluster, transitively. Returns clusters as lists of indices into `features`.
+ * cluster, transitively.
  */
 const clusterByIntersection = (features: PolygonFeature[]): number[][] => {
     const parent = features.map((_, index) => index);
@@ -241,7 +241,7 @@ const toPointFeatures = (
         ];
     });
 
-/** Is `geometry` fully contained within `container`, a GeoJSON geometry? */
+/** Whether a geometry is fully contained within a GeoJSON geometry. */
 const contains = (
     container: object,
     geometry: Geometry,

@@ -12,9 +12,7 @@ abstract class BaseLibMap extends Evented {
     #shell: MapUIShell | null = null;
     #ownsShell = false;
 
-    /**
-     * Binds the map canvas to `target`, or releases it when `null`.
-     */
+    /** Binds the map canvas to `target`, or releases it when `null`. */
     protected abstract setTarget(target: HTMLElement | null): void;
 
     /**
@@ -23,9 +21,7 @@ abstract class BaseLibMap extends Evented {
      * - Otherwise a new `MapUIShell` is created inside `target`.
      *
      * Any previous mount is released first.
-     *
-     * @param target - A host element, a shell, or a CSS selector resolving to one
-     * @throws Error if a selector matches no element, or the host (or shell) is not attached to the DOM
+     * Throws an `Error` if a selector matches no element, or the host (or shell) is not attached to the DOM
      */
     mount(target: string | HTMLElement): void {
         const host = this.#resolveTarget(target);
@@ -67,8 +63,7 @@ abstract class BaseLibMap extends Evented {
 
     /**
      * The shell hosting this map, for adding overlay content.
-     *
-     * @throws Error if the map has not been mounted
+     * Throws an `Error` if the map has not been mounted
      */
     get shell(): MapUIShell {
         if (!this.#shell) {
@@ -77,6 +72,10 @@ abstract class BaseLibMap extends Evented {
         return this.#shell;
     }
 
+    /**
+     * Finds the element a map is mounted into.
+     * Throws an `Error` if a selector matches no element.
+     */
     #resolveTarget(target: string | HTMLElement): HTMLElement {
         if (typeof target !== 'string') return target;
 

@@ -3,9 +3,11 @@ import type { ToolbarConfig, ToolbarWidgets } from './toolbar-builder.types';
 import type { MapPosition } from '@/ui/mapShell';
 import type { ToolboxAlignment, ToolboxPlacement } from '@/ui/toolbox';
 
+/** Whether a corner of the map is one of the two on the right. */
 const isOnRight = (corner: MapPosition | undefined): boolean =>
     corner?.endsWith('Right') ?? false;
 
+/** Whether a corner of the map is one of the two at the bottom. */
 const isAtBottom = (corner: MapPosition | undefined): boolean =>
     corner?.startsWith('bottom') ?? false;
 

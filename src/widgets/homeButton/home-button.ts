@@ -22,9 +22,9 @@ const { DEFAULTS, WARNINGS } = HomeButtonConstants;
 class HomeButton extends Button {
     static readonly tagName: string = HomeButtonConstants.tagName;
 
+    /** The map this button sends home. */
     #map: LibMap | null = null;
 
-    /** The map this button sends home. */
     set map(map: LibMap | null) {
         this.#map = map;
     }
@@ -53,6 +53,7 @@ class HomeButton extends Button {
         this.addEventListener('click', this.#onClick);
     }
 
+    /** A click sends the map home, unless the button is disabled. */
     #onClick = (): void => {
         if (this.disabled) return;
 

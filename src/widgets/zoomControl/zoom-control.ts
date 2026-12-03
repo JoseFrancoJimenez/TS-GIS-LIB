@@ -41,11 +41,15 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
     static readonly tagName: string = ZoomControlConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the control follows: `slider` and the names. */
     static get observedAttributes(): string[] {
         return [...ZoomControlConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** The map it zooms. */
     #map: LibMap | null = null;
+
+    /** What follows the view of the map, while the element is in the page. */
     #subscription: Subscription | null = null;
 
     /** The map it zooms. */
@@ -102,7 +106,10 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#update();
     }
 
-    /** `slider` shows or hides the slider; the other attributes are names. */
+    /**
+     * `slider` shows or hides the slider; the other attributes are names. It
+     * does nothing before the control is rendered.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -126,7 +133,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#subscription = null;
     }
 
-    /** Zoom in, the slider, zoom out. The slider is always there, hidden unless asked for. */
+    /** The markup: zoom in, the slider, zoom out. The slider is always there, hidden unless asked for. */
     html(): string {
         const { tagName: button } = Button;
 
@@ -143,10 +150,12 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         `;
     }
 
+    /** Shows the slider if the control has it, and hides it if not. */
     #syncSlider(): void {
         this.elems.slider.hidden = !this.slider;
     }
 
+    /** Gives the two buttons and the slider their names. */
     #syncLabels(): void {
         const { zoomIn, zoomOut, slider } = this.elems;
         zoomIn.title = this.zoomInLabel;
@@ -180,10 +189,12 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         slider.value = String(map.getZoom());
     }
 
+    /** The user pressed the button that zooms in: one level. */
     #onZoomInClick = (): void => {
         this.#map?.zoomBy(1);
     };
 
+    /** The user pressed the button that zooms out: one level. */
     #onZoomOutClick = (): void => {
         this.#map?.zoomBy(-1);
     };
@@ -193,6 +204,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         this.#map?.setZoom(Number(this.elems.slider.value));
     };
 
+    /** The view of the map changed: the slider follows it. */
     #onViewChange = (): void => {
         this.#update();
     };

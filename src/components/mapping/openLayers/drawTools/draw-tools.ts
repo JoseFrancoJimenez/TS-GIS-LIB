@@ -27,19 +27,30 @@ import { Evented } from '@/components';
  * `destroy()` takes the tools off the map when they are no longer needed.
  */
 class DrawTools extends Evented<DrawToolsEvents> {
+    /** The map of OpenLayers the tools draw on. */
     #map: OL.Map;
+
+    /** The features of the tools. */
     #source = new OL.VectorSource();
+
+    /** The layer of the tools, over the map. */
     #layer: OL.VectorLayer<OL.VectorSource>;
+
+    /** The draw interaction while the tools are drawing. */
     #draw?: OL.Draw;
+
+    /** The figure being drawn, if there is one. */
     #sketch: OL.Feature | null = null;
+
+    /** Whether a click on a feature selects it. */
     #selecting = false;
+
+    /** The features that are selected. */
     #selected = new Set<OL.Feature>();
+
+    /** How a selected feature is drawn. */
     #selectStyle: OL.StyleLike;
 
-    /**
-     * @param map The map of OpenLayers the tools draw on.
-     * @param options The style and the `zIndex` of the layer, and the select style.
-     */
     constructor(map: OL.Map, options: DrawToolsOptions = {}) {
         super();
 
@@ -56,12 +67,10 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#source.on('removefeature', this.#onFeatureRemoved);
     }
 
-    /** Replace the style of this instance's layer. */
     set style(style: OL.StyleLike) {
         this.#layer.setStyle(style);
     }
 
-    /** Replace the style applied to selected features. */
     set selectStyle(style: OL.StyleLike) {
         this.#selectStyle = style;
         for (const feature of this.#selected) feature.setStyle(style);
@@ -97,7 +106,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return this.features.filter((f) => f.get('type') === 'merged');
     }
 
-    /** Start drawing `type` on this instance's layer, replacing any previous draw interaction. */
+    /** Start drawing on this instance's layer, replacing any previous draw interaction. */
     start(type: GeometryTypeName): void {
         this.stop();
         this.stopSelect();
@@ -232,32 +241,38 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.#map.removeLayer(this.#layer);
     }
 
+    /** A feature was added to the layer: `changed` says so. */
     #onFeatureAdded = (): void => {
         this.emit('changed', { type: 'add' });
     };
 
+    /** A feature was removed from the layer: `changed` says so. */
     #onFeatureRemoved = (): void => {
         this.emit('changed', { type: 'remove' });
     };
 
+    /** A sketch started: `changed` and `drawstart` say so. */
     #onDrawStart = (event: OL.DrawEvent): void => {
         this.#sketch = event.feature;
         this.emit('changed', { type: 'drawstart' });
         this.emit('drawstart', { feature: event.feature });
     };
 
+    /** The sketch in progress was aborted: `changed` and `drawabort` say so. */
     #onDrawAbort = (): void => {
         this.#sketch = null;
         this.emit('changed', { type: 'drawabort' });
         this.emit('drawabort', {});
     };
 
+    /** A figure was finished: it is a `single` one, and `drawend` says so. */
     #onDrawEnd = (event: OL.DrawEvent): void => {
         this.#sketch = null;
         event.feature.set('type', 'single');
         this.emit('drawend', { feature: event.feature });
     };
 
+    /** Escape cancels the sketch; Ctrl or Cmd with Z undoes the last vertex. */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (event.key === 'Escape') this.cancel();
         if (event.key === 'z' && (event.ctrlKey || event.metaKey)) {
@@ -266,11 +281,13 @@ class DrawTools extends Evented<DrawToolsEvents> {
         }
     };
 
+    /** A click while selecting: the feature under it is selected, or not any more. */
     #onSelectClick = (evt: OL.MapBrowserEvent): void => {
         const feature = this.#featureAtPixel(evt.pixel);
         if (feature) this.#toggleSelected(feature);
     };
 
+    /** The feature of this instance's layer at a pixel. */
     #featureAtPixel(pixel: OL.Pixel): OL.Feature | null {
         let found: OL.Feature | null = null;
 
@@ -286,6 +303,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
         return found;
     }
 
+    /** Selects a feature, or takes it off the selection, and says so. */
     #toggleSelected(feature: OL.Feature): void {
         if (this.#selected.has(feature)) {
             this.#selected.delete(feature);
@@ -299,6 +317,7 @@ class DrawTools extends Evented<DrawToolsEvents> {
         this.emit('select', { features: this.selected });
     }
 
+    /** Takes every feature off the selection, and says so if there were any. */
     #clearSelection(): void {
         if (this.#selected.size === 0) return;
 

@@ -40,8 +40,10 @@ const { DEFAULTS, WARNINGS } = LocationSearchConstants;
 class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
     static readonly tagName: string = LocationSearchConstants.tagName;
 
+    /** The map it moves to the place that the user picked. */
     #map: LibMap | null = null;
 
+    /** Gives it the source that finds nothing, and the name of a place as the label of an item. */
     constructor() {
         super();
         this.source = this.#noSource;
@@ -103,6 +105,7 @@ class LocationSearch<T extends GeoName = GeoName> extends Typeahead<T> {
         return [];
     };
 
+    /** The user picked a place: the map goes to it and the field is cleared. */
     #onValueChange = (event: Event): void => {
         if (!this.#map) {
             if (import.meta.env.DEV) console.warn(WARNINGS.noMap);

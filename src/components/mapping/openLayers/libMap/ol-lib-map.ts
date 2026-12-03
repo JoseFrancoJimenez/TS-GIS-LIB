@@ -45,22 +45,36 @@ import type { Subscription } from '@/components';
  * ```
  */
 class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
+    /** The map of OpenLayers, for a subclass that needs the engine. */
     protected olMap: OL.Map;
+
+    /** What follows what the layers load. */
     protected layerStateTracker: LayerStateTracker;
+
+    /** The layers put on the map with an id, by that id (not the base map). */
     protected layers = new Map<string, OL.Layer>();
+
+    /** The features each vector layer hides because they do not pass its filter. */
     protected filteredFeatures = new WeakMap<
         OL.VectorLayer<OL.VectorSource>,
         Set<OL.Feature<OL.Geometry>>
     >();
+
+    /** The layer under all the others. */
     #baseMap!: OL.Layer;
+
+    /** Where `zoomToHome()` goes back to. */
     #homeInfo: MapTypes.HomeInfo;
+
+    /** The attribution control of OpenLayers, to show or hide it. */
     #attributionControl?: OL.Attribution;
+
+    /** The layers that failed to load, by `id`. */
     #layerLoadErrors = new Map<string, MapTypes.LayerLoadError>();
 
     /**
      * Makes an OpenLayers map from `config`. Its home view is `center` and `zoom`
      * (or the defaults): what `zoomToHome()` goes back to.
-     * @param config Map construction options.
      */
     constructor(config: MapTypes.MapConfig) {
         super();
@@ -116,10 +130,12 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.layerStateTracker.on('layerLoadSuccess', this.#onLayerLoadSuccess);
     }
 
+    /** The tracker says something is loading: the map says it. */
     #onBusy = (payload: object): void => {
         this.emit('busy', payload);
     };
 
+    /** The tracker says nothing is loading: the map says it. */
     #onIdle = (payload: object): void => {
         this.emit('idle', payload);
     };
@@ -158,11 +174,12 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.olMap.on('change:size', this.#onViewChange);
     }
 
+    /** The view changed: the map says `viewChanged`. */
     #onViewChange = (): void => {
         this.emit('viewChanged', {});
     };
 
-    /** Returns a snapshot of the current layer-load errors. */
+    /** A snapshot of the current layer-load errors. */
     getLayerLoadErrors(): MapTypes.LayerLoadError[] {
         return Array.from(this.#layerLoadErrors.values());
     }
@@ -172,6 +189,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.getLayer(id).getSource()?.refresh();
     }
 
+    /** Notes that a layer failed to load. A layer that is already in the list is not added again. */
     #recordLayerLoadError(layerId: string): MapTypes.LayerLoadError {
         const existingError = this.#layerLoadErrors.get(layerId);
         if (existingError) return existingError;
@@ -182,15 +200,14 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return error;
     }
 
+    /** Says that the list of layers that failed changed, with the list. */
     #emitLayerLoadErrorsChanged(): void {
         this.emit('layerLoadErrorsChanged', {
             errors: this.getLayerLoadErrors(),
         });
     }
 
-    /**
-     * Binds the OL map canvas to the given element, or releases it when `null`.
-     */
+    /** Binds the OL map canvas to the given element, or releases it when `null`. */
     protected setTarget(target: HTMLElement | null): void {
         this.olMap.setTarget(target ?? undefined);
     }
@@ -213,9 +230,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.olMap.dispose();
     }
 
-    /**
-     * Sets the base map layer, replacing any existing base map.
-     */
+    /** Sets the base map layer, replacing any existing base map. */
     setBaseMap(layer: OL.Layer): void {
         if (this.#baseMap) {
             this.layerStateTracker.untrack(this.#baseMap);
@@ -228,11 +243,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.layerStateTracker.track(layer);
     }
 
-    /**
-     * Shows or hides the OpenLayers attribution control without recreating the map.
-     *
-     * @param visible Whether the attribution control should be visible.
-     */
+    /** Shows or hides the OpenLayers attribution control without recreating the map. */
     showAttribution(visible: boolean): void {
         if (!this.#attributionControl) return;
 
@@ -248,8 +259,6 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
     /**
      * Adds the scale line of OpenLayers to the map: a bar that says how far
      * across it is.
-     *
-     * @returns A subscription that takes the scale line off the map.
      */
     addScaleLine(options: MapTypes.ScaleLineOptions = {}): Subscription {
         const { units = 'metric', minWidth, maxWidth } = options;
@@ -347,9 +356,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return new DrawTools(this.olMap, options);
     }
 
-    /**
-     * Applies a filter function to a layer's renderer, hiding features that do not pass the filter.
-     */
+    /** Applies a filter function to a layer's renderer, hiding features that do not pass the filter. */
     async applyLayerRendererFilter(
         params: MapTypes.LayerRendererFilter
     ): Promise<void> {
@@ -377,9 +384,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         this.filteredFeatures.set(layer, filtered);
     }
 
-    /**
-     * Resets the renderer filter for a layer, restoring all features to their default styles.
-     */
+    /** Resets the renderer filter for a layer, restoring all features to their default styles. */
     resetLayerRendererFilter(layerId: string): void {
         const layer = this.getLayer(layerId) as OL.VectorLayer;
 
@@ -432,9 +437,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         return results;
     }
 
-    /**
-     * Fits the map view to a map-projected extent.
-     */
+    /** Fits the map view to a map-projected extent. */
     zoomToExtent(
         extent: MapTypes.MapExtent,
         options: MapTypes.ZoomToExtentOptions = {}
@@ -448,9 +451,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         });
     }
 
-    /**
-     * Zooms to the initial home position and zoom level.
-     **/
+    /** Zooms to the initial home position and zoom level. */
     zoomToHome(): void {
         const home = this.#homeInfo;
 
@@ -521,9 +522,7 @@ class OlLibMap extends BaseLibMap implements MapTypes.LibMap {
         };
     }
 
-    /**
-     * Subscribe to a LibMap event or any native OL map event.
-     */
+    /** Subscribe to a LibMap event or any native OL map event. */
     #subscribe(
         event: string,
         handler: (payload: object) => void,

@@ -24,11 +24,12 @@ const readOffset = (el: HTMLElement): [number, number] => {
     return [x ?? 0, y ?? 0];
 };
 
+/** Moves an element by setting its `translate`. */
 const setOffset = (el: HTMLElement, x: number, y: number): void => {
     el.style.translate = `${x}px ${y}px`;
 };
 
-/** The boundary's box, or the viewport when there is no boundary. */
+/** The area an element is kept in. */
 const boundsOf = (boundary: HTMLElement | null): Bounds =>
     boundary?.getBoundingClientRect() ?? {
         left: 0,
@@ -37,7 +38,7 @@ const boundsOf = (boundary: HTMLElement | null): Bounds =>
         bottom: window.innerHeight,
     };
 
-/** The closest place to (`left`, `top`) where a `width`×`height` box fits in `bounds`. */
+/** The closest place to a point where a box fits inside an area. */
 const clampPosition = (
     bounds: Bounds,
     left: number,
@@ -49,7 +50,10 @@ const clampPosition = (
     top: clamp(top, bounds.top, Math.max(bounds.top, bounds.bottom - height)),
 });
 
-/** Pointer capture throws for pointers the browser does not know, e.g. synthetic events. */
+/**
+ * Captures or releases a pointer. Pointer capture throws for pointers the
+ * browser does not know, e.g. synthetic events: that is ignored.
+ */
 const tryCapture = (
     handle: HTMLElement,
     pointerId: number,
@@ -118,14 +122,28 @@ const startDrag = (
 
 /** What `makeDraggable` returns: the listeners of one element and its drag. */
 class ElementDragger implements Draggable {
+    /** The element that moves. */
     readonly #el: HTMLElement;
+
+    /** The element the pointer presses to move it. */
     readonly #handle: HTMLElement;
+
+    /** The element it is kept inside, or `null` for the viewport. */
     readonly #boundary: HTMLElement | null;
+
+    /** The class the element has while it is dragged. */
     readonly #className: string;
+
+    /** What the page asked for. */
     readonly #options: DraggableOptions;
+
+    /** The `touch-action` of the handle, given back on `destroy()`. */
     readonly #previousTouchAction: string;
+
+    /** Watches the element and the boundary for a change of size. */
     readonly #resizeObserver: ResizeObserver | null;
 
+    /** The drag in progress, or `null`. */
     #drag: Drag | null = null;
 
     constructor(el: HTMLElement, options: DraggableOptions) {
@@ -149,10 +167,12 @@ class ElementDragger implements Draggable {
         window.addEventListener('resize', this.#fit);
     }
 
+    /** Moves the element by a distance, inside the boundary. */
     moveBy(deltaX: number, deltaY: number): Position | null {
         return this.#drag ? null : this.#shift(deltaX, deltaY);
     }
 
+    /** Stops listening, ends a drag in progress and leaves the element where it is. */
     destroy(): void {
         this.#handle.removeEventListener('pointerdown', this.#onPointerDown);
         this.#handle.style.touchAction = this.#previousTouchAction;
@@ -161,6 +181,10 @@ class ElementDragger implements Draggable {
         this.#endDrag();
     }
 
+    /**
+     * A press with the main button on the handle starts a drag, unless it is on
+     * a control inside the handle.
+     */
     #onPointerDown = (event: PointerEvent): void => {
         if (this.#drag || event.button !== 0) return;
         if (pressedInnerControl(event, this.#handle)) return;
@@ -189,6 +213,7 @@ class ElementDragger implements Draggable {
         window.addEventListener('pointercancel', this.#endDrag);
     };
 
+    /** The pointer moved: the element follows it, once per animation frame. */
     #onMove = (event: PointerEvent): void => {
         const drag = this.#drag;
         if (!drag) return;
@@ -226,6 +251,7 @@ class ElementDragger implements Draggable {
         this.#options.onMove?.(position);
     }
 
+    /** The drag ends (the pointer was released or cancelled): it stops listening and says where the element is. */
     #endDrag = (): void => {
         const drag = this.#drag;
         if (!drag) return;

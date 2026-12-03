@@ -14,12 +14,7 @@ class Evented<
     /** Internal event registry keyed by event name. */
     readonly #handlers = new Map<string, Array<(payload: unknown) => void>>();
 
-    /**
-     * Register a handler for every future emission of the given event.
-     * @param event Event name to subscribe to.
-     * @param handler Callback to run each time the event is emitted.
-     * @returns A subscription that removes this handler when `remove()` is called.
-     */
+    /** Register a handler for every future emission of the given event. */
     on<K extends keyof TEvents & string>(
         event: K,
         handler: (payload: TEvents[K]) => void
@@ -29,12 +24,7 @@ class Evented<
         return { remove: () => this.off(event, handler) };
     }
 
-    /**
-     * Register a handler that is removed automatically after the first emission.
-     * @param event Event name to subscribe to.
-     * @param handler Callback to run when the event first fires.
-     * @returns A subscription that cancels the one-time listener before it fires.
-     */
+    /** Register a handler that is removed automatically after the first emission. */
     once<K extends keyof TEvents & string>(
         event: K,
         handler: (payload: TEvents[K]) => void
@@ -46,11 +36,7 @@ class Evented<
         return sub;
     }
 
-    /**
-     * Remove a previously registered handler for the given event.
-     * @param event Event name the handler was registered against.
-     * @param handler Handler instance to remove.
-     */
+    /** Remove a previously registered handler for the given event. */
     protected off<K extends keyof TEvents & string>(
         event: K,
         handler: (payload: TEvents[K]) => void
@@ -62,11 +48,7 @@ class Evented<
         else this.#handlers.delete(event);
     }
 
-    /**
-     * Notify current subscribers with the provided event payload.
-     * @param event Event name to emit.
-     * @param data Payload to pass to subscribed handlers.
-     */
+    /** Notify current subscribers with the provided event payload. */
     protected emit<K extends keyof TEvents & string>(
         event: K,
         data: TEvents[K]

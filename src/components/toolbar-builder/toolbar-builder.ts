@@ -64,9 +64,6 @@ const pressActiveButton = (
 class ToolbarBuilder<W extends ToolbarWidgets> {
     readonly #widgets: W;
 
-    /**
-     * @param widgets - The elements the toolbars hold, by name
-     */
     constructor(widgets: W) {
         this.#widgets = widgets;
     }

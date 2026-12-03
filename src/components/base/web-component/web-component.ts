@@ -72,10 +72,19 @@ class WebComponent<
      */
     protected readonly configureLast: readonly string[] = [];
 
+    /** The `data-elem` elements, once rendered. */
     #elems: T | null = null;
+
+    /** The `data-slot` elements, by slot name (`''` for the default one). */
     #slots = new Map<string, HTMLElement>();
+
+    /** Whether `render()` has built the DOM. */
     #rendered = false;
+
+    /** What `whenRendered()` was given before the first render. */
     #renderQueue: Array<() => void> = [];
+
+    /** What `abortSignal` belongs to. */
     #abortController = new AbortController();
 
     /**
@@ -235,7 +244,7 @@ class WebComponent<
         return slots;
     }
 
-    /** Name of the slot a node asks for through its `slot` attribute. */
+    /** The slot a node asks for through its `slot` attribute. */
     #slotOf(node: Node): string {
         return node instanceof Element ? (node.getAttribute('slot') ?? '') : '';
     }
@@ -291,7 +300,8 @@ class WebComponent<
     }
 
     /**
-     * Returns the HTML template for the component.
+     * The HTML template of the component. Every subclass has its own.
+     * Throws an `Error` in the base class, which has none.
      */
     html(): string {
         throw new Error('html() function not implemented.');

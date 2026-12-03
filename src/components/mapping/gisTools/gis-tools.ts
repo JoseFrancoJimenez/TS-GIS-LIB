@@ -18,11 +18,13 @@ import type {
     PolygonGeometry,
 } from './gis-tools.types';
 
+/** Whether a geometry is a polygon, or several (it narrows the type). */
 const isPolygonGeometry = (
     geometry: Geometry | null | undefined
 ): geometry is PolygonGeometry =>
     geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon';
 
+/** A feature of polygons that has its own properties, from the result of Turf. */
 const toPolygonFeature = (
     feature: Feature<Geometry, FeatureProperties> | null | undefined
 ): PolygonFeature | null => {
@@ -65,7 +67,7 @@ const buffer = async (
     return toPolygonFeature(buffered);
 };
 
-/** Dissolves polygon features into one merged surface. `null` if there is none. */
+/** Dissolves polygon features into one merged surface. */
 const unionPolygons = (
     features: PolygonFeature[],
     properties: FeatureProperties = {}
@@ -82,7 +84,7 @@ const unionPolygons = (
     return toPolygonFeature(merged);
 };
 
-/** The geometric intersection between two polygon features, or `null` if they do not share any area. */
+/** The geometric intersection between two polygon features. */
 const intersectPolygons = (
     first: PolygonFeature,
     second: PolygonFeature,
@@ -96,7 +98,7 @@ const intersectPolygons = (
     return toPolygonFeature(intersection);
 };
 
-/** Is `geometry` fully inside `container`? Not if its type cannot be checked. */
+/** Whether a geometry is fully inside another one. */
 const contains = (container: Geometry, geometry: Geometry): boolean =>
     CONTAINABLE_TYPES.has(geometry.type) &&
     booleanContains(container, geometry);

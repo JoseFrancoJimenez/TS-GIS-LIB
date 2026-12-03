@@ -28,6 +28,7 @@ const { WARNINGS, KEY_DIRECTIONS } = DragButtonConstants;
 class DragButton extends Button {
     static readonly tagName: string = DragButtonConstants.tagName;
 
+    /** The attributes the button follows: the ones of `Button` and `target`. */
     static get observedAttributes(): string[] {
         return [
             ...super.observedAttributes,
@@ -92,7 +93,7 @@ class DragButton extends Button {
         );
     }
 
-    /** The element to move: the closest ancestor matching `target`, or the parent. */
+    /** The element to move: the closest ancestor matching `target`, or the parent; `null` if there is none or the selector is not valid. */
     #resolveTarget(): HTMLElement | null {
         const selector = this.target;
         if (!selector) return this.parentElement;

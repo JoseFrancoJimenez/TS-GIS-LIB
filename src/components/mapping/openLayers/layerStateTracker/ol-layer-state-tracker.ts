@@ -16,7 +16,7 @@ import {
 import type { MultiEventTarget } from './ol-layer-state-tracker.types';
 import { Evented } from '@/components';
 
-/** Listens to several events of a target at once, and gives the keys that stop it. */
+/** Listens to several events of a target at once. */
 const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
     (target as MultiEventTarget).on(types, fn);
 
@@ -28,13 +28,28 @@ const onAny = (target: object, types: string[], fn: () => void): EventsKey[] =>
  * as failed.
  */
 class LayerStateTracker extends Evented {
+    /** The map whose layers are followed. */
     #map: OLMap;
+
+    /** How many loads are in flight. */
     #pending = 0;
+
+    /** Whether `busy` was said and `idle` was not. */
     #layersBusy = false;
+
+    /** The wait before `idle` is said. */
     #idleTimer?: ReturnType<typeof setTimeout>;
+
+    /** What stops the listening to the source of each tracked layer. */
     #olLayerListeners = new Map<Layer, EventsKey[]>();
+
+    /** The `loadLayer()` of each layer that is loading. */
     #loadingLayers = new Map<Layer, Promise<void>>();
+
+    /** The layers that have loaded. */
     #loadedLayers = new Set<Layer>();
+
+    /** The loads of each tracked layer that are in flight, and the timer that gives them up. */
     #trackedLoads = new Map<
         Layer,
         { count: number; timer: ReturnType<typeof setTimeout> }
@@ -45,11 +60,7 @@ class LayerStateTracker extends Evented {
         this.#map = map;
     }
 
-    /**
-     * Tracks source loading events for a layer.
-     * @param layer The layer whose source should be tracked.
-     * @param timeout Timeout in milliseconds for an active load cycle.
-     */
+    /** Tracks source loading events for a layer. */
     track(layer: Layer, timeout = LOAD_TIMEOUT_MS): void {
         if (this.#olLayerListeners.has(layer)) return;
 
@@ -115,6 +126,7 @@ class LayerStateTracker extends Evented {
         this.#trackedLoads.set(layer, { count: 1, timer });
     }
 
+    /** Counts loads of a layer as over, and stops the timer when none is left. */
     #finishTrackedLoad(layer: Layer, count = 1): void {
         const trackedLoads = this.#trackedLoads.get(layer);
         if (!trackedLoads) return;
@@ -128,6 +140,7 @@ class LayerStateTracker extends Evented {
         this.#trackedLoads.delete(layer);
     }
 
+    /** Counts every load of a layer as over. */
     #clearTrackedLoads(layer: Layer): void {
         const trackedLoads = this.#trackedLoads.get(layer);
         if (trackedLoads) this.#finishTrackedLoad(layer, trackedLoads.count);
@@ -157,9 +170,7 @@ class LayerStateTracker extends Evented {
         }, timeout);
     }
 
-    /**
-     * Stops tracking the loading state of a layer, unsubscribing from its source events.
-     */
+    /** Stops tracking the loading state of a layer, unsubscribing from its source events. */
     untrack(layer: Layer): void {
         unByKey(this.#olLayerListeners.get(layer) ?? []);
         this.#olLayerListeners.delete(layer);
@@ -221,9 +232,7 @@ class LayerStateTracker extends Evented {
         this.#loadingLayers.delete(layer);
     }
 
-    /**
-     * Cleans up all tracked layers and their event listeners.
-     */
+    /** Cleans up all tracked layers and their event listeners. */
     dispose(): void {
         for (const keys of this.#olLayerListeners.values()) unByKey(keys);
         this.#olLayerListeners.clear();

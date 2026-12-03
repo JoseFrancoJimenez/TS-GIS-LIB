@@ -79,7 +79,9 @@ class Legend extends WebComponent {
     static readonly tagName: string = LegendConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The layers, from the top, with their state. */
     #layers: Layer[] = [];
+
     /** The card of each layer, by id. They are built once, so an open card stays open. */
     #cards = new Map<string, HTMLDetailsElement>();
     /** The badges of the card of each layer. */
@@ -108,6 +110,7 @@ class Legend extends WebComponent {
     }
 
     set order(ids: readonly string[]) {
+        /** Where an id is in the new order; the ones that are not named go after. */
         const position = (id: string): number => {
             const index = ids.indexOf(id);
             return index === -1 ? ids.length : index;
@@ -118,7 +121,10 @@ class Legend extends WebComponent {
         this.#place();
     }
 
-    /** Shows or hides the card of a layer. It does not touch the map: the page says what is on it. */
+    /**
+     * Shows or hides the card of a layer. It does not touch the map: the page
+     * says what is on it.
+     */
     setVisible(id: string, visible: boolean): void {
         const layer = this.#layers.find((each) => each.id === id);
         if (!layer) return;
@@ -153,7 +159,7 @@ class Legend extends WebComponent {
         this.#showBadges(id);
     }
 
-    /** No template: the cards are its children. */
+    /** Nothing: it has no template, the cards are its children. */
     override html(): string {
         return '';
     }
@@ -229,7 +235,7 @@ class Legend extends WebComponent {
         if (box && layer) box.items = layer.badges ?? [];
     }
 
-    /** A badge was pressed: the legend adds the layer to the event. */
+    /** A badge was pressed: the legend adds the layer to the event, as `badgeclick`. */
     #onBadgeClick(id: string, event: CustomEvent<BadgeClickDetail>): void {
         event.stopPropagation();
 
@@ -256,6 +262,7 @@ class Legend extends WebComponent {
         return image;
     }
 
+    /** The list of the entries of a layer. */
     #buildEntries(entries: readonly LegendEntry[]): HTMLElement {
         const list = create('ul', css.entries);
         list.append(...entries.map((entry) => this.#buildEntry(entry)));
