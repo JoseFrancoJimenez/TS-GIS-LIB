@@ -24,6 +24,7 @@ class Switch extends WebComponent<SwitchElements> {
     static readonly tagName: string = SwitchConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the switch follows: its text, state, title and name. */
     static get observedAttributes(): string[] {
         return [...SwitchConstants.OBSERVED_ATTRIBUTES];
     }
@@ -69,9 +70,7 @@ class Switch extends WebComponent<SwitchElements> {
         this.toggleAttribute('disabled', value);
     }
 
-    /**
-     * Syncs the freshly rendered `elems` with the current host attributes.
-     */
+    /** Puts the attributes of the host in the inner input: state, label and name. */
     afterRender(): void {
         const { control, label } = this.elems;
         control.checked = this.checked;
@@ -81,7 +80,10 @@ class Switch extends WebComponent<SwitchElements> {
         control.addEventListener('change', this.#onChange);
     }
 
-    /** Synchronizes changes to observed host attributes with the inner input. */
+    /**
+     * Puts what changed in the inner input. It does nothing before the switch
+     * is rendered.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -117,9 +119,7 @@ class Switch extends WebComponent<SwitchElements> {
         if (this.rendered) this.elems.control.blur();
     }
 
-    /**
-     * Returns the internal markup of the component.
-     */
+    /** The markup: the checkbox with its track and its label. */
     html(): string {
         return `
             <label class="${css.element}">

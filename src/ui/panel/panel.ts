@@ -48,6 +48,7 @@ class Panel extends WebComponent<PanelElements> {
     static readonly tagName: string = PanelConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the panel follows: `open`, `label` and `closable`. */
     static get observedAttributes(): string[] {
         return [...PanelConstants.OBSERVED_ATTRIBUTES];
     }
@@ -127,7 +128,7 @@ class Panel extends WebComponent<PanelElements> {
         }
     }
 
-    /** The label is set with `textContent`, never parsed as HTML. */
+    /** The markup: the header (label, actions and close button) and the content. The label is set with `textContent`, never parsed as HTML. */
     html(): string {
         return `
             <div class="${css.body}" role="region" data-elem="body">
@@ -149,6 +150,7 @@ class Panel extends WebComponent<PanelElements> {
         else body.removeAttribute('aria-label');
     }
 
+    /** The user pressed the close button. */
     #onCloseClick = (): void => {
         this.open = false;
     };

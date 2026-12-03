@@ -71,13 +71,13 @@ class Badges extends WebComponent {
         this.#draw();
     }
 
-    /** Takes a badge off. */
+    /** Takes a badge off. Nothing happens if there is no such badge. */
     removeBadge(badgeId: string): void {
         this.#items = this.#items.filter(({ id }) => id !== badgeId);
         this.#draw();
     }
 
-    /** It has no template: the badges are its children, drawn in `afterRender()`. */
+    /** Nothing: it has no template, the badges are its children, drawn in `afterRender()`. */
     override html(): string {
         return '';
     }
@@ -118,6 +118,7 @@ class Badges extends WebComponent {
         return button;
     }
 
+    /** Tells the page that a badge was pressed, with `badgeclick`. */
     #dispatchBadgeClick(badgeId: string): void {
         this.dispatchEvent(
             new CustomEvent<BadgeClickDetail>(

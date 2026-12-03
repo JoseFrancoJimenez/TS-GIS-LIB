@@ -16,8 +16,7 @@ class MapUIShell extends WebComponent<MapUIShellElements> {
 
     /**
      * Element the map canvas renders into.
-     *
-     * @throws Error if the shell has not rendered yet (not connected to the DOM)
+     * Throws an `Error` if the shell has not rendered yet (not connected to the DOM)
      */
     get mapContainer(): HTMLElement {
         return this.elems.map;

@@ -71,11 +71,14 @@ class Toolbox extends WebComponent<ToolboxElements> {
     static readonly tagName: string = ToolboxConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the toolbox follows: `active`, `orientation`, `label`, `placement` and `alignment`. */
     static get observedAttributes(): string[] {
         return [...ToolboxConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** The tools added, by `id`. */
     #tools = new Map<string, ToolEntry>();
+
     /** The tool the panel shows, as last announced. */
     #shown: string | null = null;
     /** True while the toolbox itself opens or closes the panel. */
@@ -139,7 +142,11 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.setAttribute('alignment', value);
     }
 
-    /** Adds a tool: its button to the toolbar and, if it has `content`, the content to the panel. The same `id` replaces it. */
+    /**
+     * Adds a tool: its button to the toolbar and, if it has `content`, the
+     * content to the panel. The same `id` replaces it. It waits for the
+     * toolbox to be rendered.
+     */
     addTool(tool: ToolboxTool): void {
         this.whenRendered(() => {
             this.#removeTool(tool.id);
@@ -163,7 +170,10 @@ class Toolbox extends WebComponent<ToolboxElements> {
         });
     }
 
-    /** Removes a tool, its button and its content. */
+    /**
+     * Removes a tool, its button and its content. If it is the open one, the
+     * panel closes.
+     */
     removeTool(id: string): void {
         this.whenRendered(() => {
             this.#removeTool(id);
@@ -195,7 +205,10 @@ class Toolbox extends WebComponent<ToolboxElements> {
         this.#sync();
     }
 
-    /** `active` changes the tool shown; the rest goes to the toolbar. */
+    /**
+     * `active` changes the tool shown; the rest goes to the toolbar. It does
+     * nothing before the toolbox is rendered.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -207,6 +220,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         else this.#syncToolbar();
     }
 
+    /** The markup: the toolbar, and the panel in a box that anchors it. */
     html(): string {
         return `
             <${Toolbar.tagName} class="${css.toolbar}" data-elem="toolbar"></${Toolbar.tagName}>
@@ -216,7 +230,10 @@ class Toolbox extends WebComponent<ToolboxElements> {
         `;
     }
 
-    /** Opens or closes the tool of the clicked button, and announces the click. */
+    /**
+     * Opens or closes the tool of the clicked button, and announces the click
+     * with `toolclick`.
+     */
     #onToolbarClick = (event: Event): void => {
         const id = this.#idOf(event.target as Node);
         if (id === null) return;
@@ -283,7 +300,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         }
     }
 
-    /** The `id` of the tool whose button is, or holds, `node`, if any. */
+    /** The tool whose button is, or holds, a node. */
     #idOf(node: Node): string | null {
         for (const [id, entry] of this.#tools) {
             if (entry.button.contains(node)) return id;
@@ -291,6 +308,7 @@ class Toolbox extends WebComponent<ToolboxElements> {
         return null;
     }
 
+    /** Takes a tool out, with its button and its content. It announces nothing. */
     #removeTool(id: string): void {
         const entry = this.#tools.get(id);
         if (!entry) return;

@@ -68,6 +68,7 @@ class Pill extends WebComponent<PillElements> {
     static readonly tagName: string = PillConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the pill follows: `expanded`, `text` and the two labels. */
     static get observedAttributes(): string[] {
         return [...PillConstants.OBSERVED_ATTRIBUTES];
     }
@@ -206,10 +207,12 @@ class Pill extends WebComponent<PillElements> {
         else if (expanded && pill.contains(activeElement)) collapse.focus();
     }
 
+    /** The user pressed the button that collapses the content. */
     #onCollapseClick = (): void => {
         this.expanded = false;
     };
 
+    /** The user pressed the pill: the content is shown. */
     #onPillClick = (): void => {
         this.expanded = true;
     };

@@ -94,23 +94,43 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
     static readonly tagName: string = DropdownConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the list follows: `open`, `label` and `flip`. */
     static get observedAttributes(): string[] {
         return [...DropdownConstants.OBSERVED_ATTRIBUTES];
     }
 
+    /** The items the list shows. */
     #items: readonly T[] = [];
+
+    /** The text shown in place of the list. */
     #message = '';
+
+    /** The row of each item, in the order of the items. */
     #options: HTMLElement[] = [];
+
+    /** How an item is drawn. */
     #renderItem: DropdownRender<T> = (item) => String(item);
+
+    /** Which items are disabled. */
     #isItemDisabled: DropdownPredicate<T> = () => false;
+
+    /** Which items are options (the others are headings). */
     #isItemSelectable: DropdownPredicate<T> = () => true;
+
     /** Whether each item was disabled when the options were drawn. */
     #disabled: boolean[] = [];
     /** Whether each item could be selected when the options were drawn. */
     #selectable: boolean[] = [];
+    /** The item shown as selected. */
     #value: T | undefined;
+
+    /** The position of the active item, `-1` for none. */
     #activeIndex = -1;
+
+    /** The element the list goes under. */
     #anchor: HTMLElement | null = null;
+
+    /** The `id` of the list. */
     #listId = generateId('dropdown-list');
 
     /** Whether the list is on the screen: it is open and has items. */
@@ -271,12 +291,12 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#setActive(index, true);
     }
 
-    /** Whether the item at `index` can be the active one: an option (a disabled one too), not a heading. */
+    /** Whether an item can be the active one: an option (a disabled one too), not a heading. */
     #isOption(index: number): boolean {
         return this.#selectable[index];
     }
 
-    /** Whether the item at `index` can be picked: an option that is not disabled. */
+    /** Whether an item can be picked: an option that is not disabled. */
     #canBePicked(index: number): boolean {
         return this.#selectable[index] && !this.#disabled[index];
     }
@@ -307,11 +327,13 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         if (this.#activeIndex >= 0) this.#select(this.#activeIndex);
     }
 
+    /** Shows the list if it is open and has something to show. */
     connectedCallback(): void {
         super.connectedCallback();
         this.#sync();
     }
 
+    /** Gives up the top layer and stops following the anchor. */
     disconnectedCallback(): void {
         // A disconnected element leaves the top layer by itself.
         this.#popoverOpen = false;
@@ -338,6 +360,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#renderOptions();
     }
 
+    /**
+     * Puts what changed in the list: its name, or whether it is shown. It does
+     * nothing before the list is rendered.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -349,7 +375,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         else this.#sync();
     }
 
-    /** `div`s, not a `ul`: options and groups of them are not `li`s. */
+    /** The markup: `div`s, not a `ul`, because options and groups of them are not `li`s. */
     html(): string {
         return `
             <div class="${css.list}" id="${this.#listId}" role="listbox" data-elem="list"></div>
@@ -367,6 +393,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         list.hidden = this.#message !== '';
     }
 
+    /** Puts the accessible name on the list. */
     #syncLabel(): void {
         const { list } = this.elems;
         if (this.label) list.setAttribute('aria-label', this.label);
@@ -413,7 +440,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         return row;
     }
 
-    /** What goes in the list: a heading starts a group with the options after it; the ones before the first heading are in none. */
+    /**
+     * What goes in the list: a heading starts a group with the options after it;
+     * the ones before the first heading are in none.
+     */
     #groupOptions(): HTMLElement[] {
         const children: HTMLElement[] = [];
         let group: HTMLElement | null = null;
@@ -459,7 +489,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /** Makes `index` the active item (none if it is not an option) and says so. `scroll` brings it into view (not for the mouse, which is over it). */
+    /** Makes an item the active one (none if it is not an option) and says so. */
     #setActive(index: number, scroll: boolean): void {
         const next =
             Number.isInteger(index) &&
@@ -476,12 +506,14 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#announceActive();
     }
 
+    /** Brings the active option into view. */
     #scrollToActive(): void {
         this.#options[this.#activeIndex]?.scrollIntoView?.({
             block: 'nearest',
         });
     }
 
+    /** Tells whoever listens which item is active, with `activechange`. */
     #announceActive(): void {
         this.dispatchEvent(
             new CustomEvent<DropdownActiveChangeDetail>(
@@ -494,7 +526,10 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /** Picks the item at `index`, unless it is disabled or a heading. The list stays as it is. */
+    /**
+     * Picks an item, unless it is disabled or a heading, and says so with
+     * `itemselect`. The list stays as it is.
+     */
     #select(index: number): void {
         if (index < 0 || index >= this.#items.length) return;
         if (!this.#canBePicked(index)) return;
@@ -511,13 +546,14 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         );
     }
 
-    /** The position of the option `target` is in, or `-1`. */
+    /** The position of the option an event came from. */
     #indexOfOption(target: EventTarget | null): number {
         const option =
             target instanceof Element ? target.closest(`.${css.option}`) : null;
         return option ? this.#options.indexOf(option as HTMLElement) : -1;
     }
 
+    /** A click on an option picks it. */
     #onClick = (event: MouseEvent): void => {
         this.#select(this.#indexOfOption(event.target));
     };
@@ -571,6 +607,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         this.#popoverOpen = true;
     }
 
+    /** Takes the host out of the top layer. */
     #hidePopover(): void {
         if (!this.#popoverOpen) return;
         this.#popoverOpen = false;
@@ -635,6 +672,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         }
     }
 
+    /** Stops following the anchor. */
     #stopTracking(): void {
         this.#tracking?.abort();
         this.#tracking = null;

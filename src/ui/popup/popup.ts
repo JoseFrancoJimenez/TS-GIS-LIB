@@ -76,6 +76,7 @@ class Popup extends WebComponent<PopupElements> {
     static readonly tagName: string = PopupConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the popup follows: `open`, `label` and `closable`. */
     static get observedAttributes(): string[] {
         return [...PopupConstants.OBSERVED_ATTRIBUTES];
     }
@@ -216,6 +217,10 @@ class Popup extends WebComponent<PopupElements> {
         this.#initialChildren = [];
     }
 
+    /**
+     * `open` opens or closes the panel and says so with `openchange`; the
+     * other attributes are passed to the panel.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
@@ -240,7 +245,7 @@ class Popup extends WebComponent<PopupElements> {
         }
     }
 
-    /** The popup is a `Panel` and adds only the position: the panel holds the content. */
+    /** The markup: the popup is a `Panel` and adds only the position, the panel holds the content. */
     html(): string {
         return `<${Panel.tagName} class="${css.panel}" data-elem="panel"></${Panel.tagName}>`;
     }

@@ -39,6 +39,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
     static readonly tagName: string = ToolbarConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the toolbar follows: `orientation` and `label`. */
     static get observedAttributes(): string[] {
         return [...ToolbarConstants.OBSERVED_ATTRIBUTES];
     }
@@ -89,7 +90,10 @@ class Toolbar extends WebComponent<ToolbarElements> {
         );
     }
 
-    /** Every attribute it observes is synced the same way. */
+    /**
+     * Every attribute it observes is synced the same way. It does nothing
+     * before the toolbar is rendered.
+     */
     attributeChangedCallback(
         _name: string,
         oldValue: string | null,
@@ -99,7 +103,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         this.#syncAria();
     }
 
-    /** The element with the `toolbar` role, which holds the items. */
+    /** The markup: the element with the `toolbar` role, which holds the items. */
     html(): string {
         return `<div class="${css.items}" role="toolbar" data-elem="items" data-slot></div>`;
     }
@@ -151,6 +155,7 @@ class Toolbar extends WebComponent<ToolbarElements> {
         }
     }
 
+    /** The control that gets the focus is the tab stop from then on. */
     #onFocusIn = (event: FocusEvent): void => {
         const target = event.target as HTMLElement;
         if (!this.#controls().includes(target)) return;
@@ -159,6 +164,10 @@ class Toolbar extends WebComponent<ToolbarElements> {
         this.#syncTabStops();
     };
 
+    /**
+     * The arrows of the orientation, Home and End move the focus through the
+     * controls. A text field keeps the arrows for its own cursor.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (
             event.defaultPrevented ||

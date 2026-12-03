@@ -104,14 +104,22 @@ class NestedList extends WebComponent<NestedListElements> {
     /** The groups to expand have to be in the items. */
     protected override readonly configureLast = ['expandedIds'];
 
+    /** The items, from the top. */
     #items: readonly NestedListItem[] = [];
+
+    /** What goes after the label of a leaf. */
     #renderLeaf: NestedListRender<NestedListLeaf> | null = null;
+
+    /** What goes next to the button of a group. */
     #renderGroup: NestedListRender<NestedListGroup> | null = null;
+
     /** The ids of all the groups there are, in document order. */
     #groupIds = new Set<string>();
     /** The ids of the groups that are expanded: always groups that exist. */
     #expanded = new Set<string>();
+    /** The parts of the row of every group drawn, by `id`. */
     #rows = new Map<string, GroupRow>();
+
     /** The row of every item drawn, to move it without drawing again. */
     #nodes = new Map<string, HTMLLIElement>();
 
@@ -188,12 +196,12 @@ class NestedList extends WebComponent<NestedListElements> {
         return this.#rows.get(id)?.header ?? this.#nodes.get(id) ?? null;
     }
 
-    /** Where an item is, or `null` if there is no such item. */
+    /** Where an item is. */
     locate(id: string): NestedListPosition | null {
         return locateItem(this.#items, id);
     }
 
-    /** Moves an item. Returns whether it changed anything: see the class. */
+    /** Moves an item. It dispatches nothing. */
     move(id: string, to: NestedListPosition): boolean {
         const items = moveItem(this.#items, id, to);
         if (!items) return false;
@@ -209,7 +217,7 @@ class NestedList extends WebComponent<NestedListElements> {
         this.#draw();
     }
 
-    /** The root list. The items are drawn into it, from `items`. */
+    /** The markup: the root list, where the items are drawn from `items`. */
     html(): string {
         return `<ul class="${css.children}" data-elem="list"></ul>`;
     }
@@ -225,6 +233,7 @@ class NestedList extends WebComponent<NestedListElements> {
         );
     }
 
+    /** The row of an item, with what it holds. */
     #buildItem(item: NestedListItem): HTMLLIElement {
         return isGroup(item) ? this.#buildGroup(item) : this.#buildLeaf(item);
     }
@@ -290,6 +299,7 @@ class NestedList extends WebComponent<NestedListElements> {
         return button;
     }
 
+    /** The label of a row. */
     #buildLabel(text: string): HTMLSpanElement {
         const label = document.createElement('span');
         label.className = css.label;
@@ -297,7 +307,7 @@ class NestedList extends WebComponent<NestedListElements> {
         return label;
     }
 
-    /** What the page draws for an item, or nothing if it draws nothing. */
+    /** What the page draws for an item. */
     #buildExtras<T extends NestedListItem>(
         render: NestedListRender<T> | null,
         item: T
@@ -340,6 +350,7 @@ class NestedList extends WebComponent<NestedListElements> {
         }
     }
 
+    /** Expands or collapses a group, if it is one. */
     #setExpanded(id: string, expanded: boolean): void {
         if (!this.#groupIds.has(id)) return;
 
@@ -358,11 +369,15 @@ class NestedList extends WebComponent<NestedListElements> {
         row.children.hidden = !expanded;
     }
 
+    /** Shows the state of every group. */
     #reflectAll(): void {
         for (const id of this.#rows.keys()) this.#reflect(id);
     }
 
-    /** The user pressed the button of a group. */
+    /**
+     * The user pressed the button of a group: it expands or collapses, and
+     * `expandchange` says so.
+     */
     #onToggle(id: string): void {
         const expanded = !this.#expanded.has(id);
         this.#setExpanded(id, expanded);

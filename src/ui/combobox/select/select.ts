@@ -56,12 +56,14 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
     static readonly tagName: string = SelectConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the select follows: the ones of any combobox. */
     static get observedAttributes(): string[] {
         return [...SelectConstants.OBSERVED_ATTRIBUTES];
     }
 
     protected readonly dropdownClass = css.dropdown;
 
+    /** The picked item. */
     #value: T | undefined;
 
     /** The items there are to pick from. */
@@ -195,6 +197,7 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         this.#syncExpanded();
     }
 
+    /** Closes the list. */
     #close(): void {
         this.dropdown.open = false;
         this.#syncExpanded();
@@ -205,15 +208,21 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         this.classList.toggle(css.open, this.syncAria());
     }
 
+    /** A click on the field opens the list, or closes it if it is open. */
     #onClick = (): void => {
         if (this.dropdown.open) this.#close();
         else this.#open();
     };
 
+    /** The field loses the focus: the list closes. */
     #onBlur = (): void => {
         this.#close();
     };
 
+    /**
+     * The arrows open the list and move through it; Enter and the space
+     * open it, or pick the active item; Escape closes it.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
         const open = this.dropdown.open;
@@ -247,7 +256,10 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         }
     };
 
-    /** The user picked an item (a click, or Enter on the active one). */
+    /**
+     * The user picked an item (a click, or Enter on the active one): it is the
+     * value, the list closes, and `valuechange` says so if the value changed.
+     */
     #onItemSelect = (event: Event): void => {
         event.stopPropagation();
         const { item } = (event as CustomEvent<DropdownSelectDetail<T>>).detail;
@@ -266,6 +278,7 @@ class Select<T = unknown> extends Combobox<T, SelectElements> {
         );
     };
 
+    /** The active item of the list changed: the field says it to assistive technology. */
     #onActiveChange = (event: Event): void => {
         event.stopPropagation();
         this.#syncExpanded();

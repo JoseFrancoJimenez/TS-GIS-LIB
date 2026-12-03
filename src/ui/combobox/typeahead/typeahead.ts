@@ -96,21 +96,31 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
     static readonly tagName: string = TypeaheadConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the typeahead follows: the ones of any combobox, and those of the search. */
     static get observedAttributes(): string[] {
         return [...TypeaheadConstants.OBSERVED_ATTRIBUTES];
     }
 
     protected readonly dropdownClass = css.dropdown;
 
+    /** Finds the items for what was typed. */
     #source: TypeaheadSource<T> = async () => [];
+
+    /** The picked item. */
     #value: T | undefined;
+
     /** The text of the field: what the user typed, or the label of the value. */
     #query = '';
 
+    /** What the search is doing: idle, loading, ready, empty or error. */
     #state: SearchState = 'idle';
+
     /** Counts the searches, so that only the last one is heard. */
     #searchId = 0;
+
+    /** The wait of `debounce` before the search starts. */
     #timer: number | undefined;
+
     /** Cancels the request of the search that is waiting for its answer. */
     #request: AbortController | null = null;
 
@@ -249,7 +259,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         if (this.rendered) this.elems.input.value = this.#query;
     }
 
-    /** The value of a number attribute, or `fallback` if it is not one. */
+    /** Reads an attribute as a number that is not negative. */
     #numberAttribute(name: string, fallback: number): number {
         const raw = this.getAttribute(name);
         const value = raw === null || raw.trim() === '' ? NaN : Number(raw);
@@ -332,7 +342,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         }
     }
 
-    /** Puts the list in `state`, with `items` if there are any to show. */
+    /** Puts the list in a state, open unless it is idle. */
     #show(state: SearchState, items: readonly T[] = []): void {
         this.#state = state;
         this.dropdown.items = items;
@@ -356,7 +366,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         this.syncAria();
     }
 
-    /** The text the list shows in place of the items, in `state`. */
+    /** The text the list shows in place of the items. */
     #messageOf(state: SearchState): string {
         switch (state) {
             case 'loading':
@@ -382,10 +392,15 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         if (this.minLength === 0 && this.#state === 'idle') this.#startSearch();
     };
 
+    /** The field loses the focus: the search is given up and the list closes. */
     #onBlur = (): void => {
         this.#abandonSearch();
     };
 
+    /**
+     * The arrows move through the list, or ask for suggestions when it is
+     * closed; Enter picks the active item; Escape gives up the search.
+     */
     #onKeyDown = (event: KeyboardEvent): void => {
         if (this.disabled) return;
         const listOpen = this.dropdown.open && this.dropdown.items.length > 0;
@@ -421,7 +436,10 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         }
     };
 
-    /** The user picked an item (a click, or Enter on the active one). */
+    /**
+     * The user picked an item (a click, or Enter on the active one): it is the
+     * value, and `valuechange` says so if the value changed.
+     */
     #onItemSelect = (event: Event): void => {
         event.stopPropagation();
         const { item } = (event as CustomEvent<DropdownSelectDetail<T>>).detail;
@@ -440,6 +458,7 @@ class Typeahead<T = unknown> extends Combobox<T, TypeaheadElements> {
         );
     };
 
+    /** The active item of the list changed: the field says it to assistive technology. */
     #onActiveChange = (event: Event): void => {
         event.stopPropagation();
         this.#syncState();

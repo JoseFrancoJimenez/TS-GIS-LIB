@@ -28,6 +28,7 @@ class Button<
     static readonly tagName: string = ButtonConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the button follows: its text, icon, title, name and state. */
     static get observedAttributes(): string[] {
         return [...ButtonConstants.OBSERVED_ATTRIBUTES];
     }
@@ -71,9 +72,7 @@ class Button<
         this.toggleAttribute('disabled', value);
     }
 
-    /**
-     * Syncs the freshly rendered `elems` with the current host attributes.
-     */
+    /** Puts the attributes of the host in the inner button: label, icon, state and name. */
     afterRender(): void {
         const { control, label } = this.elems;
         control.disabled = this.disabled;
@@ -86,7 +85,8 @@ class Button<
     }
 
     /**
-     * Synchronizes changes to observed host attributes with the inner button.
+     * Puts what changed in the inner button. It does nothing before the
+     * button is rendered.
      */
     attributeChangedCallback(
         name: string,
@@ -133,9 +133,7 @@ class Button<
         if (this.rendered) this.elems.control.blur();
     }
 
-    /**
-     * Returns the internal markup of the component.
-     */
+    /** The markup: the `<button>` with its icon and its label. */
     html(): string {
         return `
             <button type="button" class="${css.control}" data-elem="control">
@@ -145,9 +143,7 @@ class Button<
         `;
     }
 
-    /**
-     * Replaces the icon with an `<i>` using the given class names, or clears it when empty.
-     */
+    /** Replaces the icon with an `<i>` using the given class names, or clears it when empty. */
     #setIcon(classNames: string): void {
         const { icon } = this.elems;
         icon.replaceChildren();

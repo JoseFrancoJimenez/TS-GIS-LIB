@@ -6,6 +6,7 @@ import type {
 
 /** Operations on a tree of items. They never change the items they are given. */
 
+/** Whether an item is a group (it has `children`, even if there are none). */
 const isGroup = (item: NestedListItem): item is NestedListGroup =>
     'children' in item;
 
@@ -45,7 +46,7 @@ const childrenOf = (
     return parent && isGroup(parent) ? parent.children : [];
 };
 
-/** Where an item is, or `null` if there is no such item. */
+/** Where an item is. */
 const locateItem = (
     items: readonly NestedListItem[],
     id: string,

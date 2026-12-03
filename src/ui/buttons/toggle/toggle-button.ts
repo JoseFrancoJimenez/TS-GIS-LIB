@@ -11,6 +11,7 @@ import * as ToggleButtonConstants from './toggle-button.constants';
 class ToggleButton extends Button {
     static readonly tagName: string = ToggleButtonConstants.tagName;
 
+    /** The attributes the button follows: the ones of `Button` and `pressed`. */
     static get observedAttributes(): string[] {
         return [...ToggleButtonConstants.OBSERVED_ATTRIBUTES];
     }
@@ -41,6 +42,7 @@ class ToggleButton extends Button {
         if (name === 'pressed' && this.rendered) this.#syncPressed();
     }
 
+    /** A click flips the state and says so with `change`, unless the button is disabled. */
     #onClick = (): void => {
         if (this.disabled) return;
 
@@ -50,6 +52,7 @@ class ToggleButton extends Button {
         );
     };
 
+    /** Puts the state in `aria-pressed` of the inner button. */
     #syncPressed(): void {
         this.elems.control.setAttribute('aria-pressed', String(this.pressed));
     }

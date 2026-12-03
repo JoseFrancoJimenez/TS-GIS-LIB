@@ -62,6 +62,7 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
     static readonly tagName: string = LoadingIndicatorConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** The attributes the indicator follows: `loading`, `label` and `icon`. */
     static get observedAttributes(): string[] {
         return [...LoadingIndicatorConstants.OBSERVED_ATTRIBUTES];
     }
@@ -124,6 +125,10 @@ class LoadingIndicator extends WebComponent<LoadingIndicatorElements> {
         this.#syncStatus();
     }
 
+    /**
+     * Puts what changed in the card and the status. It does nothing before
+     * the indicator is rendered.
+     */
     attributeChangedCallback(
         name: string,
         oldValue: string | null,
