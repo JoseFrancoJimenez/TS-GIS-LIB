@@ -13,8 +13,8 @@ interface SliderBasicExampleElements extends ElemsRecord {
 }
 
 /**
- * A slider with the range, the step and where the thumbs start in the markup,
- * as attributes. A button of the page moves the thumbs: that does not
+ * A slider with both thumbs, the range, the step and where the thumbs start in
+ * the markup, as attributes. A button of the page moves the thumbs: that does not
  * dispatch `valuechange`, only what the user does does.
  */
 class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
@@ -40,7 +40,7 @@ class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
         return `
             ${seeFiles(SliderBasicExample.examplePath)}
             <div class="demo">
-                <${slider} min="0" max="100" step="5" lower-value="20" upper-value="80" data-elem="slider"></${slider}>
+                <${slider} thumbs="both" min="0" max="100" step="5" lower-value="20" upper-value="80" data-elem="slider"></${slider}>
                 <${button} text="Set 40 to 60" data-elem="set"></${button}>
                 <small data-elem="note">The page set 20 to 80: nothing was dispatched.</small>
             </div>

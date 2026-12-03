@@ -17,6 +17,7 @@ const DEFAULTS = {
     min: 0,
     max: 100,
     step: 1,
+    thumbs: 'upper',
     lowerLabel: 'Minimum value',
     upperLabel: 'Maximum value',
 } as const;
@@ -37,7 +38,7 @@ const TEXT_ATTRIBUTES = ['lower-label', 'upper-label'] as const;
 const OBSERVED_ATTRIBUTES = [
     ...VALUE_ATTRIBUTES,
     ...TEXT_ATTRIBUTES,
-    'gradient',
+    'thumbs',
     'disabled',
 ] as const;
 

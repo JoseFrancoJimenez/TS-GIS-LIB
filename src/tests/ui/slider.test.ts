@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Slider } from '@/ui/slider/slider';
 import type { SliderValueChangeDetail } from '@/ui/slider';
 
+/** A slider with two thumbs, unless the attributes say `thumbs`. */
 const create = (attrs: Record<string, string> = {}): Slider => {
     const element = new Slider();
-    for (const [name, value] of Object.entries(attrs)) {
+    for (const [name, value] of Object.entries({ thumbs: 'both', ...attrs })) {
         element.setAttribute(name, value);
     }
     return document.body.appendChild(element);
@@ -161,16 +162,44 @@ describe('Slider', () => {
             expect(upperRange.getAttribute('aria-valuemin')).toBe('50');
         });
 
-        it('draws a gradient on the track, and goes back to the default one', () => {
+        it('draws the colours on the track, and goes back to the default one', () => {
             const slider = create();
+            const colors = ['#f00', 'rgb(0, 0, 255)'];
+            expect(slider.colors).toEqual([]);
 
-            slider.gradient = 'linear-gradient(90deg, red, blue)';
+            slider.colors = colors;
+            expect(slider.colors).toEqual(colors);
             expect(slider.style.getPropertyValue('--slider-gradient')).toBe(
-                'linear-gradient(90deg, red, blue)'
+                'linear-gradient(90deg, rgba(255, 0, 0, 1) 0%, rgba(0, 0, 255, 1) 100%)'
             );
 
-            slider.gradient = '';
+            slider.colors = [];
             expect(slider.style.getPropertyValue('--slider-gradient')).toBe('');
+        });
+
+        it('keeps the opacity of the colours', () => {
+            const slider = create();
+            slider.colors = ['rgba(0, 0, 0, 0.5)', 'rgba(0, 0, 0, 0)'];
+
+            expect(slider.style.getPropertyValue('--slider-gradient')).toBe(
+                'linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%)'
+            );
+        });
+
+        it('throws for a colour it cannot read, and keeps the track as it was', () => {
+            const slider = create();
+            slider.colors = ['#ff0000', '#0000ff'];
+
+            for (const colour of ['red', '#ff', 'hsl(0, 100%, 50%)']) {
+                expect(() => {
+                    slider.colors = ['#ff0000', colour];
+                }).toThrow(TypeError);
+            }
+
+            expect(slider.colors).toEqual(['#ff0000', '#0000ff']);
+            expect(slider.style.getPropertyValue('--slider-gradient')).toBe(
+                'linear-gradient(90deg, rgba(255, 0, 0, 1) 0%, rgba(0, 0, 255, 1) 100%)'
+            );
         });
     });
 
@@ -204,11 +233,12 @@ describe('Slider', () => {
 
         it('sets the values before it is in the page, and shows them when it is', () => {
             const slider = new Slider().configure({
+                thumbs: 'both',
                 min: 10,
                 max: 20,
                 lowerValue: 12,
                 upperValue: 18,
-                gradient: 'linear-gradient(90deg, red, blue)',
+                colors: ['#ff0000', '#0000ff'],
             });
 
             document.body.append(slider);
@@ -346,6 +376,155 @@ describe('Slider', () => {
 
             expect(details).toEqual([]);
             expect(slider.lowerValue).toBe(0);
+        });
+    });
+
+    describe('with one thumb', () => {
+        /** A slider that does not say `thumbs`: it has the upper one. */
+        const createDefault = (attrs: Record<string, string> = {}): Slider => {
+            const element = new Slider();
+            for (const [name, value] of Object.entries(attrs)) {
+                element.setAttribute(name, value);
+            }
+            return document.body.appendChild(element);
+        };
+
+        /** A click at `clientX` on a track that is 200 wide and starts at 0. */
+        const clickRail = (slider: Slider, clientX: number): void => {
+            vi.spyOn(
+                slider.elems.rail,
+                'getBoundingClientRect'
+            ).mockReturnValue({ left: 0, width: 200 } as DOMRect);
+            slider.elems.rail.dispatchEvent(
+                new MouseEvent('click', { clientX, bubbles: true })
+            );
+        };
+
+        it('has the upper thumb unless it says lower or both', () => {
+            const upper = createDefault();
+            const lower = createDefault({ thumbs: 'lower' });
+            const both = createDefault({ thumbs: 'both' });
+
+            expect(upper.thumbs).toBe('upper');
+            expect(upper.elems.lowerRange.hidden).toBe(true);
+            expect(upper.elems.upperRange.hidden).toBe(false);
+
+            expect(lower.thumbs).toBe('lower');
+            expect(lower.elems.lowerRange.hidden).toBe(false);
+            expect(lower.elems.upperRange.hidden).toBe(true);
+
+            expect(both.thumbs).toBe('both');
+            expect(both.elems.lowerRange.hidden).toBe(false);
+            expect(both.elems.upperRange.hidden).toBe(false);
+
+            expect(createDefault({ thumbs: '2' }).thumbs).toBe('upper');
+        });
+
+        describe('the upper one', () => {
+            it('goes from min to the thumb: the value is upperValue', () => {
+                const slider = createDefault({
+                    min: '10',
+                    max: '50',
+                    'lower-value': '30',
+                    'upper-value': '40',
+                });
+
+                expect(slider.upperValue).toBe(40);
+                expect(slider.lowerValue).toBe(10);
+                expect(slider.elems.lowerRange.value).toBe('10');
+                expect(slider.elems.upperRange.value).toBe('40');
+            });
+
+            it('moves and dispatches valuechange with the lower at min', () => {
+                const slider = createDefault({ min: '10', max: '50' });
+                const details = listen(slider);
+
+                drag(slider.elems.upperRange, 25);
+
+                expect(slider.upperValue).toBe(25);
+                expect(details).toEqual([{ lower: 10, upper: 25 }]);
+            });
+
+            it('moves when the track is clicked', () => {
+                const slider = createDefault({ step: '10' });
+                const details = listen(slider);
+
+                clickRail(slider, 94);
+
+                expect(slider.upperValue).toBe(50);
+                expect(details).toEqual([{ lower: 0, upper: 50 }]);
+            });
+        });
+
+        describe('the lower one', () => {
+            it('goes from the thumb to max: the value is lowerValue', () => {
+                const slider = createDefault({
+                    thumbs: 'lower',
+                    min: '10',
+                    max: '50',
+                    'lower-value': '30',
+                    'upper-value': '40',
+                });
+
+                expect(slider.lowerValue).toBe(30);
+                expect(slider.upperValue).toBe(50);
+                expect(slider.elems.lowerRange.value).toBe('30');
+                expect(slider.elems.upperRange.value).toBe('50');
+            });
+
+            it('moves and dispatches valuechange with the upper at max', () => {
+                const slider = createDefault({
+                    thumbs: 'lower',
+                    min: '10',
+                    max: '50',
+                });
+                const details = listen(slider);
+
+                drag(slider.elems.lowerRange, 25);
+
+                expect(slider.lowerValue).toBe(25);
+                expect(details).toEqual([{ lower: 25, upper: 50 }]);
+            });
+
+            it('moves when the track is clicked', () => {
+                const slider = createDefault({ thumbs: 'lower', step: '10' });
+                const details = listen(slider);
+
+                clickRail(slider, 94);
+
+                expect(slider.lowerValue).toBe(50);
+                expect(details).toEqual([{ lower: 50, upper: 100 }]);
+            });
+        });
+
+        it('does not say how far a thumb can go: there is no other thumb', () => {
+            const slider = createDefault({ 'upper-value': '60' });
+            const { lowerRange, upperRange } = slider.elems;
+            expect(lowerRange.hasAttribute('aria-valuemax')).toBe(false);
+            expect(upperRange.hasAttribute('aria-valuemin')).toBe(false);
+
+            slider.thumbs = 'both';
+            expect(lowerRange.getAttribute('aria-valuemax')).toBe('60');
+            expect(upperRange.getAttribute('aria-valuemin')).toBe('0');
+
+            slider.thumbs = 'lower';
+            expect(lowerRange.hasAttribute('aria-valuemax')).toBe(false);
+            expect(upperRange.hasAttribute('aria-valuemin')).toBe(false);
+        });
+
+        it('shows the other thumb, where it was set, when it gets both', () => {
+            const slider = createDefault({
+                'lower-value': '30',
+                'upper-value': '60',
+            });
+            expect(slider.lowerValue).toBe(0);
+
+            slider.thumbs = 'both';
+
+            expect(slider.elems.lowerRange.hidden).toBe(false);
+            expect(slider.lowerValue).toBe(30);
+            expect(slider.upperValue).toBe(60);
+            expect(slider.elems.lowerRange.value).toBe('30');
         });
     });
 

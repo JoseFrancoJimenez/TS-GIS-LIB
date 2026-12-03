@@ -5,7 +5,6 @@ import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Slider } from '@/ui/slider';
 import type { SliderValueChangeDetail } from '@/ui/slider';
-import { buildGradient } from '@/utils/core';
 
 interface SliderGradientExampleElements extends ElemsRecord {
     slider: Slider;
@@ -15,7 +14,7 @@ interface SliderGradientExampleElements extends ElemsRecord {
 /**
  * A slider whose track shows colours, and whose thumb names are the page's: they
  * are in French, set as attributes, since the slider has no language of its own.
- * The gradient is built from the colours and the range, so it is set in
+ * The colours are a property (an array is not an attribute), so they are set in
  * `afterRender()`.
  */
 class SliderGradientExample extends WebComponent<SliderGradientExampleElements> {
@@ -29,9 +28,7 @@ class SliderGradientExample extends WebComponent<SliderGradientExampleElements> 
 
     afterRender(): void {
         const { slider } = this.elems;
-        const { min, max } = TEMPERATURE_RANGE;
-
-        slider.gradient = buildGradient(TEMPERATURE_COLORS, min, max);
+        slider.colors = TEMPERATURE_COLORS;
         slider.addEventListener('valuechange', this.#onValueChange);
     }
 
@@ -42,7 +39,7 @@ class SliderGradientExample extends WebComponent<SliderGradientExampleElements> 
         return `
             ${seeFiles(SliderGradientExample.examplePath)}
             <div class="demo">
-                <${slider} min="${min}" max="${max}"
+                <${slider} thumbs="both" min="${min}" max="${max}"
                     lower-label="Température minimale"
                     upper-label="Température maximale"
                     data-elem="slider"></${slider}>

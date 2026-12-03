@@ -16,7 +16,7 @@ slider-component:not(:defined) {
        --slider-track-height   how thick the track is (default 0.25rem)
        --slider-thumb-size     the size of the thumbs (default 0.75rem)
        --slider-gradient       what the track shows (default blue to red); the
-                               `gradient` attribute sets it
+                               `colors` of the slider set it
     ── */
     --slider-track-height: 0.25rem;
     --slider-track-color: #cbd5e1;
@@ -109,6 +109,11 @@ slider-component:not(:defined) {
 
     .slider__range--active {
         z-index: 6;
+    }
+
+    /* One thumb has nothing to move apart from. */
+    &:not([thumbs='both']) .slider__range {
+        --slider-thumb-shift: 0px;
     }
 
     .slider__range::-webkit-slider-runnable-track {

@@ -3,6 +3,9 @@ import type { ElemsRecord } from '@/components';
 /** One of the two thumbs of the slider. */
 type SliderBound = 'lower' | 'upper';
 
+/** Which thumbs the slider has: only the upper one, only the lower one, or both. */
+type SliderThumbs = 'upper' | 'lower' | 'both';
+
 /** Payload of the `valuechange` event: where the thumbs are now. */
 type SliderValueChangeDetail = { lower: number; upper: number };
 
@@ -16,4 +19,9 @@ interface SliderElements extends ElemsRecord {
     upperRange: HTMLInputElement;
 }
 
-export type { SliderBound, SliderValueChangeDetail, SliderElements };
+export type {
+    SliderBound,
+    SliderThumbs,
+    SliderValueChangeDetail,
+    SliderElements,
+};
