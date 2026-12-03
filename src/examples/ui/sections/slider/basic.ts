@@ -1,5 +1,6 @@
 import '../../shared/demo.css';
 import { seeFiles } from '../../shared';
+import { TEMPERATURE_COLORS } from './slider.constants';
 import { WebComponent } from '@/components';
 import type { ElemsRecord, RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
@@ -14,7 +15,8 @@ interface SliderBasicExampleElements extends ElemsRecord {
 
 /**
  * A slider with both thumbs, the range, the step and where the thumbs start in
- * the markup, as attributes. A button of the page moves the thumbs: that does not
+ * the markup, as attributes, and colours on its track (a property: an array is
+ * not an attribute, so they are set in `afterRender()`). A button of the page moves the thumbs: that does not
  * dispatch `valuechange`, only what the user does does.
  */
 class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
@@ -29,6 +31,7 @@ class SliderBasicExample extends WebComponent<SliderBasicExampleElements> {
     afterRender(): void {
         const { slider, set } = this.elems;
 
+        slider.colors = TEMPERATURE_COLORS;
         slider.addEventListener('valuechange', this.#onValueChange);
         set.addEventListener('click', this.#onSetClick);
     }

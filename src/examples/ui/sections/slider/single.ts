@@ -47,10 +47,10 @@ class SliderSingleExample extends WebComponent<SliderSingleExampleElements> {
             <div class="demo">
                 <small>The upper thumb (the default): from min to the thumb.</small>
                 <${slider} min="0" max="100" step="5" upper-value="40" upper-label="Up to" data-elem="upper"></${slider}>
-                <small>The lower thumb: from the thumb to max.</small>
-                <${slider} thumbs="lower" min="0" max="100" step="5" lower-value="60" lower-label="From" data-elem="lower"></${slider}>
-                <${button} text="Set up to 70, from 30" data-elem="set"></${button}>
-                <small data-elem="note">The page set up to 40 and from 60: nothing was dispatched.</small>
+                <small>The lower thumb: from the thumb to max, with a step of 0.1: a click gives 0.3, not 0.30000000000000004.</small>
+                <${slider} thumbs="lower" min="0" max="1" step="0.1" lower-value="0.6" lower-label="From" data-elem="lower"></${slider}>
+                <${button} text="Set up to 70, from 0.3" data-elem="set"></${button}>
+                <small data-elem="note">The page set up to 40 and from 0.6: nothing was dispatched.</small>
             </div>
         `;
     }
@@ -74,9 +74,9 @@ class SliderSingleExample extends WebComponent<SliderSingleExampleElements> {
         const { upper, lower, note } = this.elems;
 
         upper.upperValue = 70;
-        lower.lowerValue = 30;
+        lower.lowerValue = 0.3;
         note.textContent =
-            'The page set up to 70 and from 30: nothing was dispatched.';
+            'The page set up to 70 and from 0.3: nothing was dispatched.';
     };
 }
 

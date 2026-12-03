@@ -12,11 +12,9 @@ interface SliderDisabledExampleElements extends ElemsRecord {
 }
 
 /**
- * Sliders that cannot be moved. The first has the `disabled` attribute, and a
- * button of the page turns it on and off: while it is off the thumbs do not
- * move, with the mouse, the keys or a click on the track. The second is inside a
- * disabled `<fieldset>`, which turns off its controls, as it does with any form
- * control.
+ * A slider that cannot be moved: it has the `disabled` attribute, and a button
+ * of the page turns it on and off. While it is off the thumbs do not move, with
+ * the mouse, the keys or a click on the track.
  */
 class SliderDisabledExample extends WebComponent<SliderDisabledExampleElements> {
     static readonly tagName: string = 'slider-disabled-example';
@@ -41,10 +39,6 @@ class SliderDisabledExample extends WebComponent<SliderDisabledExampleElements> 
                 <${slider} thumbs="both" lower-value="30" upper-value="70" disabled data-elem="slider"></${slider}>
                 <${button} text="Turn it on" data-elem="toggle"></${button}>
                 <small data-elem="note">It has the disabled attribute.</small>
-                <fieldset disabled>
-                    <legend>A disabled fieldset</legend>
-                    <${slider} thumbs="both" lower-value="20" upper-value="60"></${slider}>
-                </fieldset>
             </div>
         `;
     }
