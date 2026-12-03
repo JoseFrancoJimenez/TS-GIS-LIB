@@ -39,30 +39,6 @@ const debounce = <Args extends unknown[]>(
 };
 
 /**
- * Builds a CSS linear gradient string from an array of colors and a range.
- *
- * @param colors An array of color strings
- * @param min The minimum value of the range
- * @param max The maximum value of the range
- * @returns A CSS linear gradient string
- */
-const buildGradient = (colors: string[], min: number, max: number): string => {
-    if (colors.length === 0 || max <= min) {
-        return '';
-    }
-
-    if (colors.length === 1) {
-        return colors[0];
-    }
-
-    const step = 100 / (colors.length - 1);
-
-    const stops = colors.map((color, index) => `${color} ${index * step}%`);
-
-    return `linear-gradient(90deg, ${stops.join(', ')})`;
-};
-
-/**
  * Triggers a download of the provided blob using a temporary anchor element.
  * Creates an object URL, clicks the anchor, then revokes the URL after use.
  * @param blob The file blob to download.
@@ -91,11 +67,4 @@ const nauticalMilesToKilometres = (nauticalMiles: number): number => {
     return nauticalMiles * KILOMETRES_PER_NAUTICAL_MILE;
 };
 
-export {
-    generateId,
-    clamp,
-    debounce,
-    buildGradient,
-    downloadBlob,
-    nauticalMilesToKilometres,
-};
+export { generateId, clamp, debounce, downloadBlob, nauticalMilesToKilometres };
