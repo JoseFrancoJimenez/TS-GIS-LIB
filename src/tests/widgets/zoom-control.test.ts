@@ -256,14 +256,10 @@ describe('ZoomControl', () => {
             expect(zoomBy).not.toHaveBeenCalled();
         });
 
-        it('stops following the map when it leaves the page, and starts again when it comes back', () => {
+        it('follows the view of the map once it is in the page', () => {
             const { map, handlers, change } = createMap(4);
             const zoom = create({}, map);
 
-            zoom.remove();
-            expect(handlers.size).toBe(0);
-
-            document.body.append(zoom);
             expect(handlers.size).toBe(1);
             change(12);
             expect(zoom.elems.slider.value).toBe('12');

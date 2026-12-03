@@ -4,7 +4,7 @@ import { AppState } from '../../state';
 import type { State } from '../../state';
 import type { LayerLoadErrorsElements } from './layer-load-errors.types';
 import { WebComponent } from '@/components';
-import type { RootClasses, Subscription } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { Pill } from '@/ui/pill';
 import { generateId } from '@/utils/core';
@@ -31,7 +31,7 @@ import { generateId } from '@/utils/core';
  *   there: it opens the pill if it was collapsed and gives the focus to the
  *   button that tries the layer again.
  *
- * It follows the state while it is in the page. The state is the one of the app
+ * It shows the state and follows it. The state is the one of the app
  * (`AppState`) unless the page gives another, before the pill is in the page.
  */
 class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
@@ -41,25 +41,14 @@ class LayerLoadErrors extends WebComponent<LayerLoadErrorsElements> {
     /** The state it shows and tells. Set it before the pill is in the page. */
     state: State = AppState;
 
-    #subscriptions: Subscription[] = [];
     #headingId = generateId('layer-load-errors-heading');
     /** The layers that are failing now, to tell which failure is new. */
     #failing = new Set<string>();
 
     /** Shows the layers that fail now and follows the state. */
-    override connectedCallback(): void {
-        super.connectedCallback();
+    afterRender(): void {
         this.#show(this.state.getFailedLayers());
-
-        this.#subscriptions = [
-            this.state.on('layerFailedChanged', this.#onFailedChanged),
-        ];
-    }
-
-    /** It has no use for what the state says once it is out of the page. */
-    disconnectedCallback(): void {
-        this.#subscriptions.forEach((subscription) => subscription.remove());
-        this.#subscriptions = [];
+        this.state.on('layerFailedChanged', this.#onFailedChanged);
     }
 
     /**

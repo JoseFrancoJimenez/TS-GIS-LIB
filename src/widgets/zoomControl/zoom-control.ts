@@ -24,7 +24,7 @@ const css = ZoomControlConstants.CSS_CLASSES;
  * map.shell.addContent(zoom, 'topLeft');
  * ```
  *
- * - `map` property: the map it zooms, and follows while it is in the page.
+ * - `map` property: the map it zooms, and follows.
  *   Without one everything is disabled.
  * - `slider` attribute (or property): whether it has the slider. Off by default.
  * - `label`, `zoom-in-label` and `zoom-out-label` attributes (or `label`,
@@ -49,7 +49,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
     /** The map it zooms. */
     #map: LibMap | null = null;
 
-    /** What follows the view of the map, while the element is in the page. */
+    /** What follows the view of the map. */
     #subscription: Subscription | null = null;
 
     /** The map it zooms. */
@@ -104,6 +104,7 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         slider.addEventListener('input', this.#onSliderInput);
         this.#syncSlider();
         this.#syncLabels();
+        this.#listen();
         this.#update();
     }
 
@@ -124,18 +125,6 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
 
         if (name === 'slider') this.#syncSlider();
         else this.#syncLabels();
-    }
-
-    /** It follows the map while it is in the page. */
-    override connectedCallback(): void {
-        super.connectedCallback();
-        this.#listen();
-    }
-
-    /** An element that left the page has no use for what the map says. */
-    disconnectedCallback(): void {
-        this.#subscription?.remove();
-        this.#subscription = null;
     }
 
     /** @returns The markup: zoom in, the slider, zoom out. The slider is always there, hidden unless asked for. */
@@ -168,11 +157,11 @@ class ZoomControl extends WebComponent<ZoomControlElements> {
         slider.setAttribute('aria-label', this.label);
     }
 
-    /** Follows the map while there is one and the element is in the page. */
+    /** Follows the map, once the control has rendered, while there is one. */
     #listen(): void {
         this.#subscription?.remove();
         this.#subscription =
-            this.isConnected && this.#map
+            this.rendered && this.#map
                 ? this.#map.on('viewChanged', this.#onViewChange)
                 : null;
     }

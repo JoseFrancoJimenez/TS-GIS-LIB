@@ -1,7 +1,6 @@
 import { followLayerBadges, layerBadges } from '../layer-badges';
 import { AppState } from '../../state';
 import type { LayerParams, State } from '../../state';
-import type { Subscription } from '@/components';
 import { Legend } from '@/widgets/legend';
 import type { LegendLayer } from '@/widgets/legend';
 
@@ -18,8 +17,7 @@ import type { LegendLayer } from '@/widgets/legend';
  * - A layer that the state filters, or that could not be loaded, has a badge that
  *   says so, as in the table of contents.
  *
- * It follows the state while it is in the page: it shows what the state says
- * when it is connected, and stops listening when it leaves. The state is the one
+ * It shows what the state says and follows it. The state is the one
  * of the app (`AppState`) unless the page gives another, before the legend is in
  * the page. The layers have to be in it (`initializeLayers()`) already.
  */
@@ -29,26 +27,13 @@ class LayersLegend extends Legend {
     /** The state it shows. Set it before the legend is in the page. */
     state: State = AppState;
 
-    #subscriptions: Subscription[] = [];
-
     /** Shows the layers of the state that have a legend and follows the state. */
-    override connectedCallback(): void {
-        super.connectedCallback();
+    override afterRender(): void {
+        super.afterRender();
         this.layers = this.#legendLayers();
 
-        this.#subscriptions = [
-            this.state.on(
-                'layerVisibilityChanged',
-                this.#onLayerVisibilityChanged
-            ),
-            followLayerBadges(this, this.state),
-        ];
-    }
-
-    /** It has no use for what the state says once it is out of the page. */
-    disconnectedCallback(): void {
-        this.#subscriptions.forEach((subscription) => subscription.remove());
-        this.#subscriptions = [];
+        this.state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        followLayerBadges(this, this.state);
     }
 
     /**

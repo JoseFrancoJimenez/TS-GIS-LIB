@@ -5,7 +5,7 @@ import type { FilterParams, LayerParams, State } from '../../state';
 import type { LayerConfig, VectorLayerConfig } from '../../config';
 import type { AppLayersFilterElements } from './app-layers-filter.types';
 import { WebComponent } from '@/components';
-import type { RootClasses, Subscription } from '@/components';
+import type { RootClasses } from '@/components';
 import { Button } from '@/ui/buttons';
 import { LayersFilter } from '@/widgets/layersFilter';
 import type {
@@ -55,8 +55,7 @@ const toItem = ({
  *   asks to see the table of contents. The filter does not know where the table
  *   of contents is: the page opens it.
  *
- * It follows the state while it is in the page: it shows what the state says
- * every time it is connected, and stops listening when it leaves. The state is the one
+ * It shows what the state says and follows it. The state is the one
  * of the app (`AppState`) unless the page gives another, before the filter is in
  * the page. The layers have to be in it (`initializeLayers()`) already. It is
  * only for this app, so it is not in the library.
@@ -68,32 +67,11 @@ class AppLayersFilter extends WebComponent<AppLayersFilterElements> {
     /** The state it shows and tells. Set it before the filter is in the page. */
     state: State = AppState;
 
-    #subscriptions: Subscription[] = [];
     #layers: VectorLayerConfig[] = [];
 
     /** Takes the layers of points of the state, which are what the filter offers. */
     beforeRender(): void {
         this.#layers = [...this.state.getLayers().values()].filter(isPoints);
-    }
-
-    /** Shows what the state says, which may have changed while it was out of the page, and follows it. */
-    override connectedCallback(): void {
-        super.connectedCallback();
-        this.#showState();
-
-        this.#subscriptions = [
-            this.state.on(
-                'layerVisibilityChanged',
-                this.#onLayerVisibilityChanged
-            ),
-            this.state.on('filterChanged', this.#onFilterChanged),
-        ];
-    }
-
-    /** It has no use for what the state says once it is out of the page. */
-    disconnectedCallback(): void {
-        this.#subscriptions.forEach((subscription) => subscription.remove());
-        this.#subscriptions = [];
     }
 
     /** Picks a layer, as the user does, to show its filter. It ignores a layer that is not one of points. */
@@ -105,18 +83,22 @@ class AppLayersFilter extends WebComponent<AppLayersFilterElements> {
     }
 
     /**
-     * Offers the layers, then wires the filter and the button of the notice. The
-     * layers go first: a layer picked before the filter was in the page
-     * (`showLayer()`) is picked right after this.
+     * Offers the layers and shows the state, then wires the filter and the
+     * button of the notice, and follows the state. The layers go first: a layer
+     * picked before the filter was in the page (`showLayer()`) is picked right
+     * after this.
      */
     afterRender(): void {
         const { filter, openToc } = this.elems;
 
         filter.items = this.#layers.map(toItem);
+        this.#showState();
 
         filter.addEventListener('filterchange', this.#onFilterChange);
         filter.addEventListener('itemchange', this.#onItemChange);
         openToc.addEventListener('click', this.#onOpenTocClick);
+        this.state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        this.state.on('filterChanged', this.#onFilterChanged);
     }
 
     html(): string {

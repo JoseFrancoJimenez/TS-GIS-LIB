@@ -2,7 +2,6 @@ import { followLayerBadges, layerBadges } from '../layer-badges';
 import { appConfig } from '../../config';
 import { AppState } from '../../state';
 import type { LayerFailedParams, LayerParams, State } from '../../state';
-import type { Subscription } from '@/components';
 import { Toc } from '@/widgets/toc';
 import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
 
@@ -20,8 +19,7 @@ import type { TocItem, TocVisibleChangeDetail } from '@/widgets/toc';
  *   enabled when it loads.
  * - A layer that the state filters has a mark (a funnel) that opens its filter.
  *
- * It follows the state while it is in the page: it shows what the state says
- * when it is connected, and stops listening when it leaves. The state is the one
+ * It shows what the state says and follows it. The state is the one
  * of the app (`AppState`) unless the page gives another, before the toc is in
  * the page. The layers have to be in it (`initializeLayers()`) already.
  */
@@ -31,33 +29,15 @@ class LayersToc extends Toc {
     /** The state it shows and tells. Set it before the toc is in the page. */
     state: State = AppState;
 
-    #subscriptions: Subscription[] = [];
-
-    /** Wires what the user does in the toc to the state. */
+    /** Shows the layers of the state, wires what the user does to the state, and follows what the state says. */
     override afterRender(): void {
         super.afterRender();
-        this.addEventListener('visiblechange', this.#onVisibleChange);
-    }
-
-    /** Shows the layers of the state, as they are now, and follows what the state says. */
-    override connectedCallback(): void {
-        super.connectedCallback();
         this.items = this.#layerItems();
 
-        this.#subscriptions = [
-            this.state.on(
-                'layerVisibilityChanged',
-                this.#onLayerVisibilityChanged
-            ),
-            this.state.on('layerFailedChanged', this.#onLayerFailedChanged),
-            followLayerBadges(this, this.state),
-        ];
-    }
-
-    /** It has no use for what the state says once it is out of the page. */
-    disconnectedCallback(): void {
-        this.#subscriptions.forEach((subscription) => subscription.remove());
-        this.#subscriptions = [];
+        this.addEventListener('visiblechange', this.#onVisibleChange);
+        this.state.on('layerVisibilityChanged', this.#onLayerVisibilityChanged);
+        this.state.on('layerFailedChanged', this.#onLayerFailedChanged);
+        followLayerBadges(this, this.state);
     }
 
     /**

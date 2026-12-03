@@ -350,12 +350,6 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
         if (this.#activeIndex >= 0) this.#select(this.#activeIndex);
     }
 
-    /** Shows the list if it is open and has something to show. */
-    connectedCallback(): void {
-        super.connectedCallback();
-        this.#sync();
-    }
-
     /** Gives up the top layer and stops following the anchor. */
     disconnectedCallback(): void {
         // A disconnected element leaves the top layer by itself.
@@ -381,6 +375,7 @@ class Dropdown<T = unknown> extends WebComponent<DropdownElements> {
 
         this.#syncMessage();
         this.#renderOptions();
+        this.#sync();
     }
 
     /**

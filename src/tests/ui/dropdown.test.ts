@@ -1485,18 +1485,15 @@ describe('Dropdown', () => {
             expect(show).not.toHaveBeenCalled();
         });
 
-        it('enters the top layer again when it is added to the page again', () => {
-            const { show, hide } = stubPopover();
+        it('leaves the top layer by itself when it is removed from the page', () => {
+            const { hide } = stubPopover();
             const dropdown = create();
             dropdown.open = true;
 
             dropdown.remove();
-            expect(hide).not.toHaveBeenCalled(); // removed, it leaves by itself
-            expect(dropdown.classList.contains('is-shown')).toBe(false);
 
-            document.body.append(dropdown);
-            expect(show).toHaveBeenCalledTimes(2);
-            expect(dropdown.classList.contains('is-shown')).toBe(true);
+            expect(hide).not.toHaveBeenCalled();
+            expect(dropdown.classList.contains('is-shown')).toBe(false);
         });
 
         it('works in a browser with no popovers', () => {
@@ -1639,27 +1636,6 @@ describe('Dropdown', () => {
 
             expect(dropdown.style.top).toBe('40px');
             expect(observer.disconnect).toHaveBeenCalled();
-        });
-
-        it('follows the anchor again when it comes back open', () => {
-            const dropdown = create();
-            const { anchor, box } = anchorAt({
-                bottom: 40,
-                left: 12,
-                width: 200,
-            });
-            dropdown.anchor = anchor;
-            dropdown.open = true;
-            dropdown.remove();
-
-            box.bottom = 99;
-            document.body.append(dropdown);
-
-            expect(dropdown.style.top).toBe('99px');
-            window.dispatchEvent(new Event('resize'));
-            box.bottom = 120;
-            window.dispatchEvent(new Event('resize'));
-            expect(dropdown.style.top).toBe('120px');
         });
     });
 });
