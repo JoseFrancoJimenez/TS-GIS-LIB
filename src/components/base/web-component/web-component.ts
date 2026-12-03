@@ -42,14 +42,21 @@ import type { ComponentProps, RootClasses } from './web-component.types';
  * resources are no longer needed, such as from `disconnectedCallback()`.
  * `abortSignal` always returns a live signal: after `cleanup()` it is a new one.
  *
+ * `connectedCallback()` renders the template, so a subclass does not override it
+ * to build its DOM or to wire its own elements: that is `beforeRender()` and
+ * `afterRender()`, which run once. It overrides `connectedCallback()` (calling
+ * `super`) only for what has to happen every time the element is put in the
+ * page, such as following something outside it that `disconnectedCallback()`
+ * stops following.
+ *
  * ```typescript
  * interface MyAppElems extends ElemsRecord {
  *   toolbar: HTMLElement;
  * }
  *
  * class MyApp extends WebComponent<MyAppElems> {
- *   connectedCallback() {
- *     this.render(`<div data-elem="toolbar"></div>`);
+ *   html() {
+ *     return `<div data-elem="toolbar"></div>`;
  *   }
  *
  *   afterRender() {

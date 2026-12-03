@@ -33,12 +33,17 @@ class LayersToc extends Toc {
 
     #subscriptions: Subscription[] = [];
 
-    /** Shows the layers of the state and follows what the state says. */
+    /** Wires what the user does in the toc to the state. */
+    override afterRender(): void {
+        super.afterRender();
+        this.addEventListener('visiblechange', this.#onVisibleChange);
+    }
+
+    /** Shows the layers of the state, as they are now, and follows what the state says. */
     override connectedCallback(): void {
         super.connectedCallback();
         this.items = this.#layerItems();
 
-        this.addEventListener('visiblechange', this.#onVisibleChange);
         this.#subscriptions = [
             this.state.on(
                 'layerVisibilityChanged',
@@ -62,19 +67,17 @@ class LayersToc extends Toc {
     #layerItems(): TocItem[] {
         const { state } = this;
 
-        return appConfig.groups.map(
-            (group): TocItem => ({
-                id: group.id,
-                label: group.label,
-                children: group.layers.map((layer) => ({
-                    id: layer.id,
-                    label: layer.label,
-                    visible: state.getLayer(layer.id).visible,
-                    disabled: state.isLayerFailed(layer.id),
-                    badges: layerBadges(state, layer.id),
-                })),
-            })
-        );
+        return appConfig.groups.map((group): TocItem => ({
+            id: group.id,
+            label: group.label,
+            children: group.layers.map((layer) => ({
+                id: layer.id,
+                label: layer.label,
+                visible: state.getLayer(layer.id).visible,
+                disabled: state.isLayerFailed(layer.id),
+                badges: layerBadges(state, layer.id),
+            })),
+        }));
     }
 
     #onVisibleChange = (event: Event): void => {

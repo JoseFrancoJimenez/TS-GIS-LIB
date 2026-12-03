@@ -56,7 +56,7 @@ const toItem = ({
  *   of contents is: the page opens it.
  *
  * It follows the state while it is in the page: it shows what the state says
- * when it is connected, and stops listening when it leaves. The state is the one
+ * every time it is connected, and stops listening when it leaves. The state is the one
  * of the app (`AppState`) unless the page gives another, before the filter is in
  * the page. The layers have to be in it (`initializeLayers()`) already. It is
  * only for this app, so it is not in the library.
@@ -71,19 +71,15 @@ class AppLayersFilter extends WebComponent<AppLayersFilterElements> {
     #subscriptions: Subscription[] = [];
     #layers: VectorLayerConfig[] = [];
 
-    /** Offers the layers of points of the state, and follows the state. None is picked yet. */
-    override connectedCallback(): void {
-        const connectedBefore = this.rendered;
-
+    /** Takes the layers of points of the state, which are what the filter offers. */
+    beforeRender(): void {
         this.#layers = [...this.state.getLayers().values()].filter(isPoints);
-        super.connectedCallback();
+    }
 
-        // Connected again, the layers are new objects and nothing is picked.
-        if (connectedBefore) {
-            this.elems.filter.items = this.#layers.map(toItem);
-            this.elems.filter.pick(null);
-            this.#showState();
-        }
+    /** Shows what the state says, which may have changed while it was out of the page, and follows it. */
+    override connectedCallback(): void {
+        super.connectedCallback();
+        this.#showState();
 
         this.#subscriptions = [
             this.state.on(
@@ -109,15 +105,14 @@ class AppLayersFilter extends WebComponent<AppLayersFilterElements> {
     }
 
     /**
-     * Offers the layers and shows the state, then wires the filter and the
-     * button of the notice. The layers go first: a layer picked before the
-     * filter was in the page (`showLayer()`) is picked right after this.
+     * Offers the layers, then wires the filter and the button of the notice. The
+     * layers go first: a layer picked before the filter was in the page
+     * (`showLayer()`) is picked right after this.
      */
     afterRender(): void {
         const { filter, openToc } = this.elems;
 
         filter.items = this.#layers.map(toItem);
-        this.#showState();
 
         filter.addEventListener('filterchange', this.#onFilterChange);
         filter.addEventListener('itemchange', this.#onItemChange);
