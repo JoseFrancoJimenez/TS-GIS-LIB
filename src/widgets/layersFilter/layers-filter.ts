@@ -62,6 +62,8 @@ const css = LayersFilterConstants.CSS_CLASSES;
  *   the rest goes at the end.
  *
  * CSS variables: the ones of the `Select` and of the `Slider` work on the host.
+ * The line of each filter that is applied has the class
+ * `layers-filter__active-item`.
  */
 class LayersFilter extends WebComponent<LayersFilterElements> {
     static readonly tagName: string = LayersFilterConstants.tagName;
@@ -354,6 +356,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         remove.addEventListener('click', () => this.#remove(item.id));
 
         const line = document.createElement('li');
+        line.className = css.activeItem;
         line.append(text, remove);
         return line;
     }

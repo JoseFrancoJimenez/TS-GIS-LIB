@@ -12,6 +12,7 @@ const CSS_CLASSES = {
     input: 'layers-filter__input',
     buttons: 'layers-filter__buttons',
     active: 'layers-filter__active',
+    activeItem: 'layers-filter__active-item',
     activeText: 'layers-filter__active-text',
 } as const;
 
