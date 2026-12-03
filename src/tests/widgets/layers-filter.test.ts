@@ -189,16 +189,20 @@ describe('LayersFilter', () => {
             expect(filter.elems.lowerLabel.textContent).toBe('Minimum value');
         });
 
+        it('has a slider with two thumbs: the range of the item', () => {
+            const filter = create();
+
+            expect(filter.elems.slider.thumbs).toBe('both');
+        });
+
         it('puts the colours of the item on the track, and the default track when it has none', () => {
             const filter = create();
 
             pick(filter, stations);
-            expect(filter.elems.slider.gradient).toBe(
-                'linear-gradient(90deg, #000000 0%, #ffffff 100%)'
-            );
+            expect(filter.elems.slider.colors).toEqual(stations.colors);
 
             pick(filter, quakes);
-            expect(filter.elems.slider.gradient).toBe('');
+            expect(filter.elems.slider.colors).toEqual([]);
         });
 
         it('does not filter anything: that is what Apply is for', () => {

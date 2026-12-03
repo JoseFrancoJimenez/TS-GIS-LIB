@@ -14,7 +14,7 @@ import { Button } from '@/ui/buttons';
 import { Select } from '@/ui/combobox';
 import type { SelectValueChangeDetail } from '@/ui/combobox';
 import { Slider } from '@/ui/slider';
-import { buildGradient, clamp } from '@/utils/core';
+import { clamp } from '@/utils/core';
 
 const { DEFAULT_TEXTS, ICONS } = LayersFilterConstants;
 const css = LayersFilterConstants.CSS_CLASSES;
@@ -67,18 +67,30 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     static readonly tagName: string = LayersFilterConstants.tagName;
     static readonly rootClass: RootClasses = css.root;
 
+    /** What can be filtered. */
     #items: readonly LayersFilterItem[] = [];
+
     /** The item that is picked, one of `#items`. */
     #picked: LayersFilterItem | null = null;
+
+    /** The range each item is filtered by, by `id`. An item that is not filtered is not here. */
     #filters = new Map<string, LayersFilterRange>();
+
+    /** The `id` of the items that cannot be filtered now. */
     #disabled = new Set<string>();
+
+    /** What the filter says. */
     #texts: LayersFilterTexts = DEFAULT_TEXTS;
 
-    /** What can be filtered. */
+    /** What can be filtered. No item is picked until the user, or `pick()`, picks one. */
     get items(): readonly LayersFilterItem[] {
         return this.#items;
     }
 
+    /**
+     * @param items - The items. The one that is picked stays picked if it is
+     * still among them; the filters of the items that are gone are not listed.
+     */
     set items(items: readonly LayersFilterItem[]) {
         this.#items = [...items];
         if (this.rendered) this.#showItems();
@@ -94,12 +106,18 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         return this.#texts;
     }
 
+    /** @param texts - The texts to change; the ones left out keep their default. */
     set texts(texts: Partial<LayersFilterTexts>) {
         this.#texts = { ...DEFAULT_TEXTS, ...texts };
         if (this.rendered) this.#syncTexts();
     }
 
-    /** Picks an item, or none for `null`, as the user does. It ignores an `id` that is not an item. */
+    /**
+     * Picks an item as the user does, or none. It dispatches nothing. It waits
+     * for the filter to be rendered, and ignores an `id` that is not an item.
+     *
+     * @param id - The `id` of the item, or `null` for none.
+     */
     pick(id: string | null): void {
         this.whenRendered(() => {
             if (id === null) {
@@ -111,7 +129,14 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         });
     }
 
-    /** Says which range an item is filtered by now, `null` for none. It dispatches nothing. */
+    /**
+     * Says which range an item is filtered by, as when something else filtered
+     * it: the list and, if it is the picked item, the slider show it. It
+     * dispatches nothing.
+     *
+     * @param id - The `id` of the item.
+     * @param filter - The range, or `null` for no filter.
+     */
     setFilter(id: string, filter: LayersFilterRange | null): void {
         if (filter) this.#filters.set(id, { ...filter });
         else this.#filters.delete(id);
@@ -121,14 +146,20 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         if (this.#picked?.id === id) this.#showRange(this.#picked);
     }
 
-    /** Turns off the slider and the buttons of an item that cannot be filtered now, or back on. */
+    /**
+     * Turns off the slider, the numbers and the buttons of an item that cannot
+     * be filtered now, or back on. It matters while that item is the picked one.
+     *
+     * @param id - The `id` of the item.
+     * @param disabled - `true` when it cannot be filtered.
+     */
     setDisabled(id: string, disabled: boolean): void {
         if (disabled) this.#disabled.add(id);
         else this.#disabled.delete(id);
         if (this.rendered && this.#picked?.id === id) this.#syncDisabled();
     }
 
-    /** Wires the field, the numbers and the buttons, and shows the items there are. */
+    /** Listens to the field, the slider, the numbers and the buttons, and shows the texts and the items. */
     afterRender(): void {
         const { select, slider, lowerInput, upperInput, apply, reset } =
             this.elems;
@@ -147,6 +178,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         this.#showItems();
     }
 
+    /** @returns The markup: the field, the `notice` slot, the controls, the list and the default slot. */
     html(): string {
         const { tagName: select } = Select;
         const { tagName: slider } = Slider;
@@ -158,7 +190,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
             <div data-slot="notice"></div>
 
             <div class="${css.controls}" data-elem="controls">
-                <${slider} data-elem="slider"></${slider}>
+                <${slider} thumbs="both" data-elem="slider"></${slider}>
                 <div class="${css.inputs}">
                     <label class="${css.inputGroup}">
                         <span class="${css.inputLabel}" data-elem="lowerLabel"></span>
@@ -216,6 +248,8 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     /**
      * Makes an item the one that the slider and the buttons are for, or none:
      * without one, there is no slider and no buttons.
+     *
+     * @param item - The item, or `null` for none.
      */
     #pick(item: LayersFilterItem | null): void {
         const { select, controls } = this.elems;
@@ -239,8 +273,10 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     }
 
     /**
-     * The slider is the range the item is filtered by now, or the whole range
-     * of its number, with its colours on the track.
+     * Sets the slider for an item: the range it is filtered by, or the whole
+     * range of its number, with its colours on the track.
+     *
+     * @param item - The item.
      */
     #showRange(item: LayersFilterItem): void {
         const { min, max, step = 1, unit, colors } = item;
@@ -256,7 +292,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
             step,
             lowerValue: lower,
             upperValue: upper,
-            gradient: colors ? buildGradient([...colors], min, max) : '',
+            colors: colors ?? [],
             lowerLabel: lowerLabel(unit),
             upperLabel: upperLabel(unit),
         });
@@ -294,6 +330,13 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         active.hidden = lines.length === 0;
     }
 
+    /**
+     * One line of the list of the filtered items.
+     *
+     * @param item - The item.
+     * @param range - The range it is filtered by.
+     * @returns The line: the item and its range, and a button that removes the filter.
+     */
     #buildActive(
         item: LayersFilterItem,
         { lower, upper }: LayersFilterRange
@@ -315,7 +358,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         return line;
     }
 
-    /** Keeps the items whose number is in the range of the slider. */
+    /** Filters the picked item by the range of the slider, and says so with `filterchange`. */
     #apply(): void {
         const item = this.#picked;
         if (!item) return;
@@ -328,7 +371,9 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
 
     /**
      * Takes the filter off an item: the slider, if it is the picked one, is the
-     * whole range. It says so only if the item was filtered.
+     * whole range. It says so with `filterchange` only if the item was filtered.
+     *
+     * @param id - The `id` of the item.
      */
     #remove(id: string): void {
         const wasFiltered = this.#filters.delete(id);
@@ -338,6 +383,12 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         if (wasFiltered) this.#dispatchFilterChange(id, null);
     }
 
+    /**
+     * Tells the page that an item is filtered, or not any more.
+     *
+     * @param id - The `id` of the item.
+     * @param filter - The range it is filtered by, or `null` for none.
+     */
     #dispatchFilterChange(id: string, filter: LayersFilterRange | null): void {
         this.dispatchEvent(
             new CustomEvent<LayersFilterChangeDetail>(
@@ -350,7 +401,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         );
     }
 
-    /** The user picked an item: its slider is the one that is on. */
+    /** The user picked an item: it is shown, and `itemchange` says so. */
     #onItemPick = (event: Event): void => {
         event.stopPropagation();
         const { value } = (
@@ -371,7 +422,7 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         this.#syncInputs();
     };
 
-    /** Enter applies the number and leaves the field. */
+    /** Enter takes the number of a field, and leaves the field. */
     #onNumberKeydown = (event: KeyboardEvent): void => {
         if (event.key !== 'Enter') return;
 
@@ -383,6 +434,8 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
     /**
      * The number of a field moves its thumb, as far as the range and the other
      * thumb let it. One that is not a number goes back to where the thumb is.
+     *
+     * @param event - The `blur` of a field, or the Enter that leaves it.
      */
     #onNumberCommit = (event: Event): void => {
         const { slider, lowerInput } = this.elems;
@@ -407,10 +460,12 @@ class LayersFilter extends WebComponent<LayersFilterElements> {
         this.#syncInputs();
     };
 
+    /** The user pressed Apply. */
     #onApplyClick = (): void => {
         this.#apply();
     };
 
+    /** The user pressed Reset: the picked item is not filtered. */
     #onResetClick = (): void => {
         if (this.#picked) this.#remove(this.#picked.id);
     };

@@ -243,9 +243,7 @@ describe('AppLayersFilter', () => {
 
             pick(filter, stations);
 
-            expect(parts(filter).slider.gradient).toBe(
-                'linear-gradient(90deg, #000000 0%, #ffffff 100%)'
-            );
+            expect(parts(filter).slider.colors).toEqual(['#000000', '#ffffff']);
         });
 
         it('does not turn the layer on or off: the table of contents is what does', () => {
