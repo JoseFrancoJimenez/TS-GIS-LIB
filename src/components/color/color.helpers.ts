@@ -12,11 +12,11 @@ const RGB_TEXT = new RegExp(
     'i'
 );
 
-/** A channel from 0 to 255 as two hexadecimal digits. */
+/** A channel as two hexadecimal digits. */
 const channelToHex = (channel: number): string =>
     channel.toString(16).padStart(2, '0');
 
-/** The channels of `#rgb` or `#rrggbb` (the `#` is optional), opaque; `null` if the text is not that. */
+/** The channels of a hexadecimal colour. */
 const parseHex = (text: string): ColorChannels | null => {
     const digits = text.replace(/^#/, '');
     if (!HEX_DIGITS.test(digits)) return null;
@@ -29,7 +29,7 @@ const parseHex = (text: string): ColorChannels | null => {
     return [byte(0), byte(2), byte(4), 1];
 };
 
-/** The channels of `rgb()` or `rgba()`; `null` if the text is not one of them. */
+/** The channels of `rgb()` or `rgba()`. */
 const parseRgb = (text: string): ColorChannels | null => {
     const match = RGB_TEXT.exec(text);
     if (!match) return null;
@@ -38,12 +38,7 @@ const parseRgb = (text: string): ColorChannels | null => {
     return [red, green, blue, match[4] === undefined ? 1 : alpha];
 };
 
-/**
- * Builds a CSS linear gradient (left to right) with the colours spread evenly.
- *
- * @param colors The colours, from the first stop to the last
- * @returns The gradient; the colour itself for one, and `''` for none
- */
+/** Builds a CSS linear gradient (left to right) with the colours spread evenly. */
 const buildGradient = (colors: readonly Color[]): string => {
     if (colors.length === 0) return '';
     if (colors.length === 1) return colors[0].toRgba();

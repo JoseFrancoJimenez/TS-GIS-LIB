@@ -42,7 +42,7 @@ class Color {
 
     /**
      * From `[red, green, blue]` or `[red, green, blue, alpha]`.
-     * @throws {TypeError} If it is not an array of three or four numbers.
+     * Throws a `TypeError` if it is not an array of three or four numbers.
      */
     static fromArray(channels: readonly number[]): Color {
         const valid =
@@ -55,7 +55,7 @@ class Color {
 
     /**
      * From `#rgb` or `#rrggbb` (the `#` is optional), and the opacity (0 to 1).
-     * @throws {TypeError} If the text is not a hexadecimal colour.
+     * Throws a `TypeError` if the text is not a hexadecimal colour.
      */
     static fromHex(hex: string, alpha = 1): Color {
         const channels = parseHex(hex.trim());
@@ -66,7 +66,7 @@ class Color {
 
     /**
      * From the text of a colour: `#rgb`, `#rrggbb`, `rgb()` or `rgba()`.
-     * @throws {TypeError} If the text is none of them.
+     * Throws a `TypeError` if the text is none of them.
      */
     static parse(text: string): Color {
         const value = text.trim();
@@ -76,7 +76,7 @@ class Color {
         return new Color(...channels);
     }
 
-    /** The same colour with another opacity, from 0 to 1. */
+    /** The same colour with another opacity. */
     withAlpha(alpha: number): Color {
         return new Color(this.red, this.green, this.blue, alpha);
     }
