@@ -22,13 +22,6 @@ const DEFAULTS = {
     upperLabel: 'Maximum value',
 } as const;
 
-/**
- * The decimals a value that comes from a click on the track keeps, which hides
- * the error of the float (`0 + 3 * 0.1` is 0.30000000000000004). A `step` below
- * 0.01 is not supported.
- */
-const VALUE_DECIMALS = 2;
-
 /** The attributes that say where the thumbs are and what they can reach. */
 const VALUE_ATTRIBUTES = [
     'min',
@@ -56,7 +49,6 @@ export {
     tagName,
     CSS_CLASSES,
     DEFAULTS,
-    VALUE_DECIMALS,
     VALUE_ATTRIBUTES,
     TEXT_ATTRIBUTES,
     OBSERVED_ATTRIBUTES,
